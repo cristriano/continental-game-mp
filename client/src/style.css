@@ -5022,3 +5022,11 @@ body,
   }
   .handCards .playing-card { width: 50px !important; height: 74px !important; }
 }
+
+/* Ghost drag: JS positions it via transform:translate3d (GPU). Anchor it to the
+   viewport origin so the transform is predictable, and hint the compositor. */
+.touchGhost {
+  left: 0 !important;
+  top: 0 !important;
+  will-change: transform !important;
+}

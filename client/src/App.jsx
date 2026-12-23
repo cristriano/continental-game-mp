@@ -560,7 +560,10 @@ export default function App() {
     const rect = e.currentTarget.getBoundingClientRect();
     const offsetX = e.clientX - (rect.left + rect.width / 2);
     const offsetY = e.clientY - (rect.top + rect.height / 2);
-    setPeekedCardId(card.id);
+    // No "peek/lift" on touch-down: at this point we don't know yet whether the
+    // user will tap or drag, and lifting the card on every touch felt wrong.
+    // Drag feedback is the ghost that follows the finger; tap feedback is the
+    // normal selected state from toggleCard on click.
     clearTimeout(touchDragRef.current.timer);
     dragRef.current = { ids, source: "hand" };
     touchDragRef.current = { active:true, ready:true, dragging:false, ids, startX:e.clientX, startY:e.clientY, x:e.clientX, y:e.clientY, offsetX, offsetY, timer:null };
@@ -600,14 +603,15 @@ export default function App() {
       d.x = e.clientX;
       d.y = e.clientY;
 
-      // Move the ghost via DOM + rAF — no React re-render per frame.
+      // Move the ghost via GPU-accelerated transform + rAF — no React re-render
+      // per frame, and transform (not left/top) so the browser composites it on
+      // the GPU for buttery-smooth following of the finger.
       const gx = e.clientX - (d.offsetX || 0);
       const gy = e.clientY - (d.offsetY || 0);
       if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
       ghostRafRef.current = requestAnimationFrame(() => {
         if (ghostRef.current) {
-          ghostRef.current.style.left = `${gx}px`;
-          ghostRef.current.style.top = `${gy}px`;
+          ghostRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -115%)`;
         }
       });
 
@@ -783,7 +787,7 @@ export default function App() {
               );
             })}
           </div>
-          {ghost && <div ref={ghostRef} className="touchGhost touchGhostCards" style={{left:0, top:0}}>{ghost.cards?.length ? ghost.cards.map((c, i) => <div className="touchGhostCard" style={{"--ghost-index": i}} key={c.id || i}><PlayingCard card={c} /></div>) : (ghost.count > 1 ? `${ghost.count} cartas` : "1 carta")}</div>}
+          {ghost && <div ref={ghostRef} className="touchGhost touchGhostCards" style={{transform:"translate3d(-9999px,-9999px,0) translate(-50%,-115%)"}}>{ghost.cards?.length ? ghost.cards.map((c, i) => <div className="touchGhostCard" style={{"--ghost-index": i}} key={c.id || i}><PlayingCard card={c} /></div>) : (ghost.count > 1 ? `${ghost.count} cartas` : "1 carta")}</div>}
           </section>
           {cardFlight && <div className={`cardFlight ${cardFlight.direction}`} style={cardFlight.style}><PlayingCard card={cardFlight.card} back={cardFlight.back} /></div>}
       </main>
