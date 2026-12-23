@@ -877,11 +877,14 @@ export default function NewApp() {
               <CenterPiles
                 drawCount={game.drawCount ?? 0}
                 topDiscard={topDiscard}
-                canDraw={canDraw && !actionBlocked}
+                // visual state follows the phase only; gating it on
+                // actionBlocked made the piles flash dim while an action
+                // (e.g. a reorder) was in flight. Clicks are guarded below.
+                canDraw={canDraw}
                 highlight={canDraw}
                 hint={hint}
-                onDrawDeck={() => action("drawDeck")}
-                onDrawDiscard={() => action("drawDiscard")}
+                onDrawDeck={() => !actionBlocked && action("drawDeck")}
+                onDrawDiscard={() => !actionBlocked && action("drawDiscard")}
                 deckRef={deckPileRef}
                 discardRef={discardPileRef}
                 onDiscardDragOver={e => canDiscard && e.preventDefault()}
@@ -904,8 +907,8 @@ export default function NewApp() {
               : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}
             <button className="btn" onClick={sortBySequence}>Sequência</button>
             <button className="btn" onClick={sortByGroups}>Pares/Trios</button>
-            <button className="btn" disabled={!canDiscard || selected.size !== 1 || actionBlocked} onClick={discardSelected}>Descartar</button>
-            <button className="btn accent" disabled={!canDiscard || selected.size < 3 || me?.hasDropped || actionBlocked} onClick={meldSelected}>Abater</button>
+            <button className="btn" disabled={!canDiscard || selected.size !== 1} onClick={discardSelected}>Descartar</button>
+            <button className="btn accent" disabled={!canDiscard || selected.size < 3 || me?.hasDropped} onClick={meldSelected}>Abater</button>
           </div>
           <div ref={handPanelRef} className="hand-panel" data-player-seat={viewerSeatId}>
             <Hand
