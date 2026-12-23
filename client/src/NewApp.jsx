@@ -81,6 +81,15 @@ export default function NewApp() {
   const [ghost, setGhost] = useState(null);
   const ghostRef = useRef(null);
   const ghostRafRef = useRef(0);
+  // Torofun-style live reorder while touch-dragging: which cards are hidden
+  // (the dragged ones) and where the gap sits. Mirrored in a ref so the
+  // pointer handlers always read the latest value without re-binding.
+  const [dragInfo, setDragInfo] = useState(null);
+  const dragInfoRef = useRef(null);
+  function updateDragInfo(next) {
+    dragInfoRef.current = next;
+    setDragInfo(next);
+  }
   const suppressNextClickRef = useRef(false);
   const [pendingAction, setPendingAction] = useState(false);
   const reconnectAttemptedRef = useRef(false);
@@ -543,6 +552,16 @@ export default function NewApp() {
   }
 
   useEffect(() => {
+    function measureSlotW(panel) {
+      const els = [...panel.querySelectorAll(".hand-card")];
+      if (els.length < 2) return els[0]?.offsetWidth || 0;
+      const first = els[0];
+      const last = els[els.length - 1];
+      const firstC = first.offsetLeft + first.offsetWidth / 2;
+      const lastC = last.offsetLeft + last.offsetWidth / 2;
+      return (lastC - firstC) / (els.length - 1);
+    }
+
     function cleanupTouchDrag() {
       clearTimeout(touchDragRef.current.timer);
       if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
@@ -551,6 +570,8 @@ export default function NewApp() {
       setGhost(null);
       setDragOverIdx(null);
       setDropTarget(null);
+      dragInfoRef.current = null;
+      setDragInfo(null);
       document.body.classList.remove("touch-dragging");
     }
 
@@ -570,6 +591,13 @@ export default function NewApp() {
         document.body.classList.add("touch-dragging");
         // Set ghost content ONCE at drag start (single re-render).
         setGhost({ cards: (me?.cards || []).filter(c => d.ids.includes(c.id)).slice(0,3), count: d.ids.length });
+        // open the live-reorder gap at the dragged card's original slot
+        d.idSet = new Set(d.ids);
+        d.rot = 0;
+        const full = me?.cards || [];
+        const firstFullIdx = Math.max(0, full.findIndex((c) => c.id === d.ids[0]));
+        const draggedBefore = full.slice(0, firstFullIdx).filter((c) => d.idSet.has(c.id)).length;
+        updateDragInfo({ hiddenIds: d.ids, insertIdx: firstFullIdx - draggedBefore, count: d.ids.length, slotW: 0 });
       }
       if (!d.dragging) return;
       e.preventDefault();
@@ -581,12 +609,44 @@ export default function NewApp() {
       // the GPU for buttery-smooth following of the finger.
       const gx = e.clientX - (d.offsetX || 0);
       const gy = e.clientY - (d.offsetY || 0);
+      // tilt the ghost with horizontal velocity (Torofun-style), smoothed
+      const now = performance.now();
+      const dt = Math.max(1, now - (d.lastT || now));
+      const vx = (e.clientX - (d.lastX ?? e.clientX)) / dt;
+      d.lastX = e.clientX;
+      d.lastT = now;
+      const targetRot = Math.max(-20, Math.min(20, vx * 90));
+      d.rot = (d.rot || 0) * 0.7 + targetRot * 0.3;
       if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
       ghostRafRef.current = requestAnimationFrame(() => {
         if (ghostRef.current) {
-          ghostRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -115%)`;
+          ghostRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -95%) rotate(${d.rot.toFixed(1)}deg)`;
         }
       });
+
+      // live-reorder gap (Torofun-style): only while the finger is over the
+      // hand band; outside it the hand closes the gap and re-forms the fan
+      const panel = handPanelRef.current;
+      if (panel) {
+        const rect = panel.getBoundingClientRect();
+        const inBand = e.clientY > rect.top - 40 && e.clientY < rect.bottom + 30;
+        if (inBand) {
+          const fx = e.clientX - rect.left;
+          const els = [...panel.querySelectorAll(".hand-card")];
+          let idx = 0;
+          for (const el of els) {
+            const cardId = me?.cards?.[Number(el.dataset.handIdx)]?.id;
+            if (d.idSet?.has(cardId)) continue;
+            if (fx > el.offsetLeft + el.offsetWidth / 2) idx++;
+          }
+          const cur = dragInfoRef.current;
+          if (!cur || cur.insertIdx !== idx || !cur.slotW) {
+            updateDragInfo({ hiddenIds: d.ids, insertIdx: idx, count: d.ids.length, slotW: measureSlotW(panel) });
+          }
+        } else if (dragInfoRef.current) {
+          updateDragInfo(null);
+        }
+      }
 
       // Highlights only re-render when the drop target actually changes.
       const el = document.elementFromPoint(e.clientX, e.clientY);
@@ -629,13 +689,20 @@ export default function NewApp() {
           ? (dropX < rect.left + rect.width / 2 ? "left" : "right")
           : (dropY < rect.top + rect.height / 2 ? "left" : "right");
         action("addToMeld", { cardId: ids[0], targetPlayerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex), side });
-      } else if (handEl && me?.cards?.length && ids.length) {
-        const targetIdx = Number(handEl.dataset.handIdx);
+      } else if ((handEl || dragInfoRef.current) && me?.cards?.length && ids.length) {
         const moving = me.cards.filter(c => ids.includes(c.id));
         const remaining = me.cards.filter(c => !ids.includes(c.id));
-        const beforeTarget = me.cards.findIndex(c => c.id === me.cards[targetIdx]?.id);
-        const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
-        const insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
+        let insertAt;
+        const slot = dragInfoRef.current;
+        if (slot) {
+          // drop into the live gap the finger opened while dragging
+          insertAt = Math.max(0, Math.min(remaining.length, slot.insertIdx));
+        } else {
+          const targetIdx = Number(handEl.dataset.handIdx);
+          const beforeTarget = me.cards.findIndex(c => c.id === me.cards[targetIdx]?.id);
+          const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
+          insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
+        }
         sendReorder([...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)]);
       } else if (tableEl && canDiscard && !me?.hasDropped && ids.length >= 3) {
         setSelected(new Set());
@@ -804,6 +871,7 @@ export default function NewApp() {
               selected={selected}
               peekedId={peekedCardId}
               dragOverIdx={dragOverIdx}
+              dragInfo={dragInfo}
               onPointerDownCard={startTouchCard}
               onClickCard={(card) => {
                 if (suppressNextClickRef.current) { suppressNextClickRef.current = false; return; }

@@ -9,6 +9,13 @@ import { PlayingCard } from "./PlayingCard.jsx";
  *  cards, selected(Set), peekedId, dragOverIdx,
  *  onPointerDownCard(e, card), onClickCard(card), onDoubleClickCard(card),
  *  canInteract
+ *  draggable + onDragStartCard/onDragOverCard/onDropCard/onDragEndCard (HTML5, mouse)
+ *
+ * dragInfo (touch drag, Torofun-style live reorder):
+ *  { hiddenIds: string[], insertIdx: number, count: number, slotW: number } | null
+ *  While set, the dragged cards are hidden and the remaining cards slide via
+ *  transform (--dx) to open a gap at insertIdx; a chevron marks the drop slot.
+ *  insertIdx is in "remaining" coordinates (cards without the dragged ones).
  */
 export function Hand({
   cards = [],
@@ -19,14 +26,27 @@ export function Hand({
   onClickCard,
   onDoubleClickCard,
   canInteract = true,
-  // HTML5 drag & drop (desktop mouse). Touch uses the pointer handlers above.
   draggable = false,
   onDragStartCard,
   onDragOverCard,
   onDropCard,
   onDragEndCard,
+  dragInfo = null,
 }) {
   const n = cards.length || 1;
+  const hidden = dragInfo?.hiddenIds || [];
+  const remaining = dragInfo ? cards.filter((c) => !hidden.includes(c.id)) : cards;
+  const m = dragInfo ? hidden.length : 0;
+  const j = dragInfo ? Math.max(0, Math.min(dragInfo.insertIdx, remaining.length)) : 0;
+  const slotW = dragInfo?.slotW || 0;
+
+  // the chevron marks the gap: left edge of the first card after the gap,
+  // or the right edge of the last card when dropping at the end
+  const markerId = dragInfo && remaining.length
+    ? (j < remaining.length ? remaining[j].id : remaining[remaining.length - 1].id)
+    : null;
+  const markerSide = j >= remaining.length ? "right" : "left";
+
   return (
     <div className="hand" style={{ "--hand-count": n }}>
       {cards.map((card, idx) => {
@@ -35,6 +55,13 @@ export function Hand({
         const offset = idx - mid;
         const rotate = n > 1 ? offset * Math.min(4, 26 / n) : 0;
         const translateY = n > 1 ? Math.abs(offset) * Math.min(2.2, 10 / n) : 0;
+        const isDragged = !!dragInfo && hidden.includes(card.id);
+        let dx = 0;
+        if (dragInfo && !isDragged) {
+          const ri = remaining.indexOf(card);
+          const targetSlot = ri < j ? ri : ri + m;
+          dx = (targetSlot - idx) * slotW;
+        }
         const isSel = selected?.has(card.id);
         return (
           <div
@@ -44,25 +71,28 @@ export function Hand({
               isSel ? "selected" : "",
               peekedId === card.id ? "peeked" : "",
               dragOverIdx === idx ? "drag-over" : "",
+              isDragged ? "hand-dragging" : "",
             ].join(" ")}
             style={{
               "--i": idx,
               "--n": n,
               "--rot": `${rotate}deg`,
               "--lift": `${translateY}px`,
+              "--dx": `${dx}px`,
               zIndex: isSel ? 40 : idx,
             }}
             data-hand-idx={idx}
-            onPointerDown={canInteract ? (e) => onPointerDownCard?.(e, card) : undefined}
+            onPointerDown={canInteract && !isDragged ? (e) => onPointerDownCard?.(e, card) : undefined}
             onClick={canInteract ? () => onClickCard?.(card) : undefined}
             onDoubleClick={canInteract ? () => onDoubleClickCard?.(card) : undefined}
-            draggable={draggable}
-            onDragStart={draggable ? (e) => onDragStartCard?.(e, card, idx) : undefined}
+            draggable={draggable && !isDragged}
+            onDragStart={draggable && !isDragged ? (e) => onDragStartCard?.(e, card, idx) : undefined}
             onDragOver={draggable ? (e) => onDragOverCard?.(e, idx) : undefined}
             onDrop={draggable ? (e) => onDropCard?.(e, idx) : undefined}
             onDragEnd={draggable ? () => onDragEndCard?.() : undefined}
           >
             <PlayingCard card={card} size="md" selected={isSel} />
+            {markerId === card.id && <span className={`gap-chevron ${markerSide}`} aria-hidden="true" />}
           </div>
         );
       })}

@@ -63,16 +63,16 @@
 .hand-card {
   position: relative;
   margin-left: calc(-1 * var(--fan-overlap, 16px));
-  transform: rotate(var(--rot, 0deg)) translateY(var(--lift, 0px));
+  transform: translateX(var(--dx, 0px)) rotate(var(--rot, 0deg)) translateY(var(--lift, 0px));
   transform-origin: 50% 120%;
   transition: transform .18s ease, margin .18s ease;
   cursor: pointer;
   touch-action: none; /* drag yields to JS from the first touch (iOS fix) */
 }
 .hand-card:first-child { margin-left: 0; }
-.hand-card.selected { transform: rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 10px)); z-index: 40; }
+.hand-card.selected { transform: translateX(var(--dx, 0px)) rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 10px)); z-index: 40; }
 .hand-card.drag-over { outline: 2px dashed var(--metal-2); outline-offset: 2px; border-radius: var(--r-card); }
-.hand-card.peeked { transform: rotate(0deg) translateY(-14px) scale(1.06); z-index: 45; }
+.hand-card.peeked { transform: translateX(var(--dx, 0px)) rotate(0deg) translateY(-14px) scale(1.06); z-index: 45; }
 
 /* fan overlap tightens as the hand grows (via --hand-count set inline) */
 .hand { --fan-overlap: 16px; }
@@ -132,7 +132,7 @@
     pointer-events: auto;
     /* flatter fan at short heights: less rotation, tips arc upward
        instead of dipping below the viewport */
-    transform: rotate(calc(var(--rot, 0deg) * 0.55)) translateY(calc(var(--lift, 0px) * -0.8));
+    transform: translateX(var(--dx, 0px)) rotate(calc(var(--rot, 0deg) * 0.55)) translateY(calc(var(--lift, 0px) * -0.8));
   }
   .card.size-md { width: 42px; height: 62px; }
 

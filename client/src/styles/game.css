@@ -76,7 +76,26 @@
   padding: 2px 8px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.5);
 }
 body.touch-dragging { cursor: grabbing; }
-body.touch-dragging .hand-card { transition: none; }
+/* NOTE: .hand-card keeps its transform transition while dragging — that is
+   what makes the other cards slide smoothly to open the live-reorder gap. */
+
+/* ---------- Torofun-style live reorder while touch-dragging ---------- */
+/* the dragged card leaves its slot (hidden) and the others slide via --dx */
+.hand-dragging { visibility: hidden; }
+/* chevron marking the drop slot, bobbing above the gap */
+.gap-chevron {
+  position: absolute; top: -18px; width: 0; height: 0; pointer-events: none;
+  border-left: 7px solid transparent; border-right: 7px solid transparent;
+  border-top: 9px solid var(--metal-2);
+  filter: drop-shadow(0 0 5px rgba(127,212,216,.9));
+  animation: gapChevronBob 1s ease-in-out infinite;
+}
+.gap-chevron.left { left: -5px; }
+.gap-chevron.right { right: -5px; }
+@keyframes gapChevronBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
 
 /* ---------- Card flight animation ---------- */
 .card-flight {
