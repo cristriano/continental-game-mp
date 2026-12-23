@@ -19,10 +19,17 @@ const corsOrigin = (origin, callback) => {
     if (configuredOrigins.includes(origin)) return callback(null, true);
     return callback(new Error(`CORS blocked origin: ${origin}`));
   }
-  // No CLIENT_ORIGIN configured: fail closed. In dev only, allow localhost/LAN
-  // so phones/tablets on the same Wi-Fi can connect without env vars.
-  if (!isProduction && DEV_ORIGIN_RE.test(origin)) return callback(null, true);
-  return callback(new Error(`CORS blocked origin: ${origin}`));
+  // No CLIENT_ORIGIN configured.
+  if (!isProduction) {
+    // Dev: allow localhost/LAN so phones/tablets on the same Wi-Fi can connect.
+    if (DEV_ORIGIN_RE.test(origin)) return callback(null, true);
+    return callback(new Error(`CORS blocked origin: ${origin}`));
+  }
+  // Production without CLIENT_ORIGIN: degrade instead of break. Log loudly and
+  // allow, so a forgotten env var never takes the game down (12/2026 incident).
+  // Set CLIENT_ORIGIN to restore strict allowlist enforcement.
+  console.warn(`[CORS] CLIENT_ORIGIN not set — allowing origin: ${origin}`);
+  return callback(null, true);
 };
 
 app.use(cors({ origin: corsOrigin }));

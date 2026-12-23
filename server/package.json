@@ -4,13 +4,13 @@
     "start": "node src/server.js"
   },
   "dependencies": {
-    "cors": "latest",
-    "express": "latest",
-    "socket.io": "latest",
-    "nanoid": "latest"
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "nanoid": "^5.1.11",
+    "socket.io": "^4.8.3"
   },
   "devDependencies": {
-    "nodemon": "latest"
+    "nodemon": "^3.1.14"
   },
   "type": "module"
 }

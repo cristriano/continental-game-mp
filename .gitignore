@@ -6,3 +6,4 @@ client/dist
 server/dist
 .env
 .DS_Store
+*Zone.Identifier*
