@@ -81,8 +81,8 @@ export function removePlayer(game, socketId) {
   return true;
 }
 
-export function reconnectHuman(game, seatId, seatToken, socketId, name = "") {
-  let seat = game.players.find(p => p.id === seatId && p.type === "human");
+export function reconnectHuman(game, seatId, seatToken, socketId) {
+  const seat = game.players.find(p => p.id === seatId && p.type === "human");
   if (seat && seatToken && seat.seatToken === seatToken) {
     // If the same saved seat token is opened in another tab/window while the
     // original seat is still connected, do NOT steal that seat. This was the
@@ -96,23 +96,6 @@ export function reconnectHuman(game, seatId, seatToken, socketId, name = "") {
     seat.socketId = socketId;
     seat.connected = true;
     return seat;
-  }
-
-  // Fallback for local testing: if the browser refreshed before the token was
-  // saved, recover the disconnected seat by exact player name instead of
-  // treating the user as a new player and saying the room is full.
-  const wantedName = String(name || "").trim().toLowerCase();
-  if (wantedName) {
-    seat = game.players.find(p =>
-      p.type === "human" &&
-      !p.connected &&
-      String(p.name || "").trim().toLowerCase() === wantedName
-    );
-    if (seat) {
-      seat.socketId = socketId;
-      seat.connected = true;
-      return seat;
-    }
   }
 
   throw new Error("Reconnect failed");
@@ -207,7 +190,7 @@ function drawDeckDirect(game, playerId) {
   player.cards.push(card);
   game.turn = playerId;
   game.phase = PHASE.DISCARD;
-  game.log.unshift(`${player.name} comprou ${label(card)} do baralho.`);
+  game.log.unshift(`${player.name} comprou uma carta do baralho.`);
   return game;
 }
 
@@ -499,6 +482,7 @@ export function nextRound(game, playerId = null) {
     if (!playerId) return game;
     return requestNewGame(game, playerId);
   }
+  if (game.phase !== PHASE.ROUND_END) throw new Error("Round still in progress");
   return dealRound(game, game.roundIndex + 1);
 }
 

@@ -23,6 +23,27 @@ import {
   passContra,
 } from "../engine/gameEngine.js";
 
+// Simple in-memory rate limiter for abusable operations (room creation,
+// joining, bot adding). Game actions are intentionally not limited here.
+const rateBuckets = new Map();
+function rateLimit(key, max, windowMs) {
+  const now = Date.now();
+  const bucket = rateBuckets.get(key);
+  if (!bucket || now - bucket.windowStart > windowMs) {
+    rateBuckets.set(key, { count: 1, windowStart: now });
+    return true;
+  }
+  bucket.count++;
+  return bucket.count <= max;
+}
+// Periodic cleanup so the map does not grow forever.
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of rateBuckets) {
+    if (now - bucket.windowStart > 10 * 60 * 1000) rateBuckets.delete(key);
+  }
+}, 60 * 1000).unref();
+
 function emitRoom(io, roomCode, game) {
   const sockets = io.sockets.adapter.rooms.get(roomCode) || new Set();
   for (const socketId of sockets) {
@@ -54,6 +75,7 @@ export function registerGameSocket(io) {
   io.on("connection", socket => {
     socket.on("create_room", ({ name } = {}, ack) => {
       try {
+        if (!rateLimit(`create:${socket.id}`, 5, 60_000)) throw new Error("Too many rooms created, please slow down");
         const { code, game, seat, seatToken } = createRoom(socket.id, name);
         socket.join(code);
         ack?.({ ok:true, code, seatId: seat.id, seatToken });
@@ -65,6 +87,7 @@ export function registerGameSocket(io) {
 
     socket.on("join_room", ({ code, name } = {}, ack) => {
       try {
+        if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Too many join attempts, please slow down");
         const { game, seat, seatToken } = joinRoom(code, socket.id, name);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
@@ -74,9 +97,9 @@ export function registerGameSocket(io) {
       }
     });
 
-    socket.on("reconnect_room", ({ code, seatId, seatToken, name } = {}, ack) => {
+    socket.on("reconnect_room", ({ code, seatId, seatToken } = {}, ack) => {
       try {
-        const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id, name);
+        const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });
         emitRoom(io, game.roomCode, game);
@@ -88,8 +111,13 @@ export function registerGameSocket(io) {
 
     socket.on("add_bot", ({ code } = {}, ack) => {
       try {
-        addBotToRoom(code);
+        if (!rateLimit(`bot:${socket.id}`, 10, 60_000)) throw new Error("Too many bot additions, please slow down");
         const game = getRoom(code);
+        if (!game) throw new Error("Room not found");
+        const player = game.players.find(p => p.socketId === socket.id);
+        if (!player) throw new Error("Player not in room");
+        if (game.phase !== "lobby") throw new Error("Bots can only be added in the lobby");
+        addBotToRoom(code);
         ack?.({ ok:true });
         emitRoom(io, game.roomCode, game);
       } catch (e) {

@@ -8,12 +8,20 @@ const app = express();
 const configuredOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(",").map(x => x.trim()).filter(Boolean)
   : null;
+const isProduction = process.env.NODE_ENV === "production";
+const DEV_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/;
 
 const corsOrigin = (origin, callback) => {
-  // Local/dev default: allow localhost and LAN IPs so phones/tablets on the
-  // same Wi‑Fi can connect to Socket.IO without editing env vars.
-  if (!configuredOrigins) return callback(null, true);
-  if (!origin || configuredOrigins.includes(origin)) return callback(null, true);
+  // Non-browser requests (curl, health checks, server-to-server) send no Origin.
+  if (!origin) return callback(null, true);
+  // Explicit allowlist always wins (recommended for production).
+  if (configuredOrigins) {
+    if (configuredOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error(`CORS blocked origin: ${origin}`));
+  }
+  // No CLIENT_ORIGIN configured: fail closed. In dev only, allow localhost/LAN
+  // so phones/tablets on the same Wi-Fi can connect without env vars.
+  if (!isProduction && DEV_ORIGIN_RE.test(origin)) return callback(null, true);
   return callback(new Error(`CORS blocked origin: ${origin}`));
 };
 

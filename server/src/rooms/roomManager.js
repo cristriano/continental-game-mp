@@ -14,30 +14,14 @@ export function createRoom(socketId, name) {
 export function joinRoom(code, socketId, name) {
   const game = rooms.get(code?.toUpperCase());
   if (!game) throw new Error("Room not found");
-
-  // Local refresh fallback: when a disconnected player uses Join Room with the
-  // same name, reclaim that previous seat instead of consuming a new one.
-  const wantedName = String(name || "").trim().toLowerCase();
-  if (wantedName) {
-    const disconnectedSeat = game.players.find(p =>
-      p.type === "human" &&
-      !p.connected &&
-      String(p.name || "").trim().toLowerCase() === wantedName
-    );
-    if (disconnectedSeat) {
-      const seat = reconnectHuman(game, disconnectedSeat.id, disconnectedSeat.seatToken, socketId, name);
-      return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
-    }
-  }
-
   const seat = addHuman(game, socketId, name);
   return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
 }
 
-export function reconnectRoom(code, seatId, seatToken, socketId, name) {
+export function reconnectRoom(code, seatId, seatToken, socketId) {
   const game = rooms.get(code?.toUpperCase());
   if (!game) throw new Error("Room not found");
-  const seat = reconnectHuman(game, seatId, seatToken, socketId, name);
+  const seat = reconnectHuman(game, seatId, seatToken, socketId);
   return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
 }
 
