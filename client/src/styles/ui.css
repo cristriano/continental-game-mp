@@ -100,12 +100,9 @@
 .seat-stack { display: flex; }
 .seat-stack.h .card { margin-left: -15px; }
 .seat-stack.h .card:first-child { margin-left: 0; }
-.seat-stack.v { flex-direction: column; max-height: 120px; overflow: hidden; }
+.seat-stack.v { flex-direction: column; max-height: 210px; overflow: hidden; }
 .seat-stack.v .card { margin-top: -24px; }
 .seat-stack.v .card:first-child { margin-top: 0; }
-.seat.compact .seat-avatar { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; }
-.seat.compact .seat-plate { min-width: 0; padding: 2px 6px; }
-.seat.compact .seat-stack { display: none; }
 
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 

@@ -2,17 +2,17 @@ import { PlayingCard } from "./PlayingCard.jsx";
 
 /**
  * PlayerSeat — an opponent (or the local player) around the table.
- * Torofun-dark style: framed avatar, name plate, card-count, and a short
- * stack of card-backs. `orientation` = "top" | "left" | "right" | "bottom".
- * `compact` renders the small chip variant used on narrow screens.
+ * Torofun-dark style: framed avatar, name plate, card-count, and a stack
+ * of card-backs representing the whole hand (one back per card, up to
+ * maxStack). `orientation` = "top" | "left" | "right" | "bottom".
+ * Top seats lay out in a row (avatar + plate + horizontal stack).
  */
 export function PlayerSeat({
   player,
   orientation = "top",
   active = false,
   isYou = false,
-  compact = false,
-  maxStack = 5,
+  maxStack = 20,
 }) {
   if (!player) return null;
   const count = player.cardCount ?? player.cards?.length ?? 0;
@@ -20,7 +20,7 @@ export function PlayerSeat({
   const vertical = orientation === "left" || orientation === "right";
 
   return (
-    <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""} ${compact ? "compact" : ""}`} data-player-seat={player.id}>
+    <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""}`} data-player-seat={player.id}>
       <div className="seat-avatar frame" aria-hidden="true">
         {isYou ? "★" : "♟"}
       </div>

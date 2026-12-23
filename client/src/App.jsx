@@ -766,7 +766,7 @@ export default function App() {
 
   // ---------- presentation ----------
 
-  function renderSeat(player, orientation, compact = false) {
+  function renderSeat(player, orientation) {
     if (!player || player.type === "empty") {
       return (
         <div className={`seat seat-${orientation} empty-seat`}>
@@ -779,7 +779,6 @@ export default function App() {
       <PlayerSeat
         player={player}
         orientation={orientation}
-        compact={compact}
         active={game.turn === player.id}
       />
     );
@@ -848,7 +847,7 @@ export default function App() {
       >
         <div className="table-wood-frame">
           <div className="table-inner">
-            {!inLobby && renderSeat(positions.top, "top", true)}
+            {!inLobby && renderSeat(positions.top, "top")}
             {!inLobby && renderSeat(positions.left, "left")}
             {!inLobby && renderSeat(positions.right, "right")}
 

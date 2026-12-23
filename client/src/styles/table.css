@@ -186,7 +186,7 @@
   .seat-count { font-size: 13px; }
   .seat-plate { min-width: 64px; }
   .seat-stack.h .card { margin-left: -18px; }
-  .seat-stack.v { max-height: 150px; }
+  .seat-stack.v { max-height: 240px; }
   .seat-stack.v .card { margin-top: -30px; }
   .table-hint { font-size: 12px; }
   .pile-label { font-size: 10px; }
