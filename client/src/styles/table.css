@@ -158,3 +158,38 @@
   .hand { height: 84px; }
   .top-bar .title { font-size: .9rem; }
 }
+
+/* ============================================================
+   DESKTOP / large screens — cap the felt width and scale the
+   pieces up so the table doesn't look lost on a big monitor.
+   The min-height guard keeps clear of the short-landscape overlay.
+   ============================================================ */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .top-bar { padding-inline: max(var(--sp-3), calc((100% - 1240px) / 2)); }
+  .table-felt { width: 100%; max-width: 1240px; margin-inline: auto; }
+
+  :root { --seat-avatar: 50px; --timer-size: 54px; }
+
+  .card.size-xs { width: 30px; height: 42px; }
+  .card.size-sm { width: 42px; height: 62px; }
+  .card.size-md { width: 58px; height: 86px; }
+  .card.size-lg { width: 74px; height: 110px; }
+  .card.size-md .corner .v, .card.size-lg .corner .v { font-size: 16px; }
+  .card.size-sm .corner .v, .card.size-xs .corner .v { font-size: 11px; }
+  .card.size-md .pip, .card.size-lg .pip { font-size: 28px; }
+  .card.size-sm .pip, .card.size-xs .pip { font-size: 16px; }
+
+  .hand { height: 120px; }
+  .seat-name { font-size: 11px; max-width: 110px; }
+  .seat-count { font-size: 13px; }
+  .seat-plate { min-width: 64px; }
+  .seat-stack.h .card { margin-left: -18px; }
+  .seat-stack.v { max-height: 150px; }
+  .seat-stack.v .card { margin-top: -30px; }
+  .table-hint { font-size: 12px; }
+  .pile-label { font-size: 10px; }
+  .timer-text { font-size: 15px; }
+  .top-bar .title { font-size: 1.25rem; }
+  .top-bar .round-info { font-size: .75rem; }
+  .btn { font-size: .72rem; padding: 8px 14px; }
+}
