@@ -90,6 +90,9 @@ export default function NewApp() {
     dragInfoRef.current = next;
     setDragInfo(next);
   }
+  // bumped when a drop is confirmed: remounts the hand so the new order
+  // renders without transitions (no slide-back artifact)
+  const [handEpoch, setHandEpoch] = useState(0);
   const suppressNextClickRef = useRef(false);
   const [pendingAction, setPendingAction] = useState(false);
   const reconnectAttemptedRef = useRef(false);
@@ -124,7 +127,25 @@ export default function NewApp() {
     };
     const onDisconnect = () => setConnected(false);
     const onConnectError = (err) => { setConnected(false); setError(`Cannot connect to server: ${err.message}`); };
-    const onGame = (state) => setGame(state);
+    const onGame = (state) => {
+      // A pending drop is confirmed by the game state that includes the new
+      // order. Clear the live-gap overlay in the SAME batch as setGame so the
+      // hand renders once, directly in the new order — the dragged card never
+      // reappears at its old slot (the "return to initial" artifact).
+      const pend = dragInfoRef.current;
+      if (pend?.pendingDrop) {
+        const st = state.players?.find((p) => p.id === state.viewerSeatId);
+        const ids = st?.cards?.map((c) => c.id) || [];
+        const exp = pend.expectedIds;
+        const match = !exp || (ids.length === exp.length && ids.every((id, i) => id === exp[i]));
+        if (match) {
+          dragInfoRef.current = null;
+          setDragInfo(null);
+          setHandEpoch((e) => e + 1);
+        }
+      }
+      setGame(state);
+    };
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on("connect_error", onConnectError);
@@ -570,8 +591,12 @@ export default function NewApp() {
       setGhost(null);
       setDragOverIdx(null);
       setDropTarget(null);
-      dragInfoRef.current = null;
-      setDragInfo(null);
+      // keep the gap open while a drop is awaiting server confirmation
+      // (cleared by onGame when the new order arrives, or by the timeout)
+      if (!dragInfoRef.current?.pendingDrop) {
+        dragInfoRef.current = null;
+        setDragInfo(null);
+      }
       document.body.classList.remove("touch-dragging");
     }
 
@@ -649,10 +674,12 @@ export default function NewApp() {
       }
 
       // Highlights only re-render when the drop target actually changes.
+      // While the live-reorder gap is open, the chevron already marks the
+      // slot — skip the old dashed outline on hand cards (visual noise).
       const el = document.elementFromPoint(e.clientX, e.clientY);
       const handEl = el?.closest?.("[data-hand-idx]");
       const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
-      const newDragIdx = handEl ? Number(handEl.dataset.handIdx) : null;
+      const newDragIdx = handEl && !dragInfoRef.current ? Number(handEl.dataset.handIdx) : null;
       const newDrop = meldEl ? { playerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex) } : null;
       setDragOverIdx(prev => (prev === newDragIdx ? prev : newDragIdx));
       setDropTarget(prev => {
@@ -703,7 +730,22 @@ export default function NewApp() {
           const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
           insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
         }
-        sendReorder([...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)]);
+        const reordered = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
+        if (slot) {
+          // keep the gap open until the server confirms the new order (onGame);
+          // the timeout is a safety net if the action is rejected or lost
+          const pending = { ...slot, pendingDrop: true, expectedIds: reordered.map((c) => c.id) };
+          dragInfoRef.current = pending;
+          setDragInfo(pending);
+          setTimeout(() => {
+            if (dragInfoRef.current?.pendingDrop) {
+              dragInfoRef.current = null;
+              setDragInfo(null);
+              setHandEpoch((e) => e + 1);
+            }
+          }, 1500);
+        }
+        sendReorder(reordered);
       } else if (tableEl && canDiscard && !me?.hasDropped && ids.length >= 3) {
         setSelected(new Set());
         setPeekedCardId(null);
@@ -872,6 +914,7 @@ export default function NewApp() {
               peekedId={peekedCardId}
               dragOverIdx={dragOverIdx}
               dragInfo={dragInfo}
+              handEpoch={handEpoch}
               onPointerDownCard={startTouchCard}
               onClickCard={(card) => {
                 if (suppressNextClickRef.current) { suppressNextClickRef.current = false; return; }

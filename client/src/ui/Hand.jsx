@@ -12,10 +12,15 @@ import { PlayingCard } from "./PlayingCard.jsx";
  *  draggable + onDragStartCard/onDragOverCard/onDropCard/onDragEndCard (HTML5, mouse)
  *
  * dragInfo (touch drag, Torofun-style live reorder):
- *  { hiddenIds: string[], insertIdx: number, count: number, slotW: number } | null
+ *  { hiddenIds: string[], insertIdx: number, count: number, slotW: number,
+ *    pendingDrop?: bool, expectedIds?: string[] } | null
  *  While set, the dragged cards are hidden and the remaining cards slide via
  *  transform (--dx) to open a gap at insertIdx; a chevron marks the drop slot.
  *  insertIdx is in "remaining" coordinates (cards without the dragged ones).
+ *  pendingDrop: finger lifted, waiting for the server to confirm the order —
+ *  the gap stays open but the chevron hides; onGame then clears dragInfo and
+ *  bumps handEpoch so the hand remounts directly in the new order.
+ *  handEpoch: remount key for the transition-free confirm render.
  */
 export function Hand({
   cards = [],
@@ -32,6 +37,7 @@ export function Hand({
   onDropCard,
   onDragEndCard,
   dragInfo = null,
+  handEpoch = 0,
 }) {
   const n = cards.length || 1;
   const hidden = dragInfo?.hiddenIds || [];
@@ -41,14 +47,15 @@ export function Hand({
   const slotW = dragInfo?.slotW || 0;
 
   // the chevron marks the gap: left edge of the first card after the gap,
-  // or the right edge of the last card when dropping at the end
-  const markerId = dragInfo && remaining.length
+  // or the right edge of the last card when dropping at the end.
+  // hidden while a drop awaits server confirmation (pendingDrop)
+  const markerId = dragInfo && !dragInfo.pendingDrop && remaining.length
     ? (j < remaining.length ? remaining[j].id : remaining[remaining.length - 1].id)
     : null;
   const markerSide = j >= remaining.length ? "right" : "left";
 
   return (
-    <div className="hand" style={{ "--hand-count": n }}>
+    <div className="hand" key={handEpoch} style={{ "--hand-count": n }}>
       {cards.map((card, idx) => {
         // fan geometry: spread + slight rotation, tighter as the hand grows
         const mid = (n - 1) / 2;
@@ -82,6 +89,7 @@ export function Hand({
               zIndex: isSel ? 40 : idx,
             }}
             data-hand-idx={idx}
+            data-card-id={card.id}
             onPointerDown={canInteract && !isDragged ? (e) => onPointerDownCard?.(e, card) : undefined}
             onClick={canInteract ? () => onClickCard?.(card) : undefined}
             onDoubleClick={canInteract ? () => onDoubleClickCard?.(card) : undefined}
