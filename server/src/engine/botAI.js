@@ -1,4 +1,4 @@
-import { VALUE_RANK, SUITS } from "./constants.js";
+import { VALUE_RANK, SUITS } from "../../../shared/constants.js";
 import { validateContract, canAddCardToMeld, normalizeMeldGroup, isValidSequence, orderSequenceCards, combinations } from "./validation.js";
 import { cardPoints } from "./scoring.js";
 

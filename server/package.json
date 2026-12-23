@@ -1,7 +1,8 @@
 {
   "scripts": {
     "dev": "node src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test tests/"
   },
   "dependencies": {
     "cors": "^2.8.6",

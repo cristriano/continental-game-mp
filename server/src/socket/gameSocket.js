@@ -145,11 +145,15 @@ export function registerGameSocket(io) {
       try {
         game = getRoom(code);
         if (!game) throw new Error("Room not found");
-        if (game.processingAction && type !== "reorderHand") throw new Error("Action already processing, try again");
-        game.processingAction = true;
         const player = game.players.find(p => p.socketId === socket.id);
         if (!player) throw new Error("Player not in room");
 
+        // State mutations below are synchronous, so handlers never interleave
+        // mid-mutation on Node's event loop. Turn/phase validation in the engine
+        // (assertTurn) is the real guard against out-of-turn actions. The old
+        // global `processingAction` flag was removed: it only caused spurious
+        // rejections of legitimate actions while bots were playing, and its
+        // reorderHand bypass was a corruption risk without real benefit.
         if (type === "drawDeck") drawDeck(game, player.id);
         else if (type === "drawDiscard") drawDiscard(game, player.id);
         else if (type === "discard") discardCard(game, player.id, payload.cardId);
@@ -163,12 +167,13 @@ export function registerGameSocket(io) {
 
         ack?.({ ok:true });
         emitRoom(io, code, game);
-        await runBotsIfNeeded(io, code);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
-      } finally {
-        if (game) game.processingAction = false;
+        return;
       }
+      // Bot turns run only after the human action fully completed, and never
+      // block other players' handlers.
+      await runBotsIfNeeded(io, code);
     });
 
     socket.on("disconnect", () => {

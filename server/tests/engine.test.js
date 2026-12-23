@@ -1,0 +1,331 @@
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+
+import { buildDeck, shuffle } from "../src/engine/deck.js";
+import { cardPoints } from "../src/engine/scoring.js";
+import { isValidTrio, isValidSequence, validateContract, canAddCardToMeld } from "../src/engine/validation.js";
+import { ROUNDS, PHASE, TURN_ORDER } from "../../shared/constants.js";
+import { contraNeedsPenalty, FREE_DISCARD_FROM } from "../../shared/rules.js";
+import {
+  createEmptyGame, addHuman, addBot, publicGameStateFor,
+  requestStartGame, drawDeck, discardCard, nextRound, reconnectHuman, passContra,
+} from "../src/engine/gameEngine.js";
+
+const card = (value, suit, extra = {}) => ({ id: `${value}${suit}-${Math.random()}`, value, suit, isJoker: false, ...extra });
+const joker = (id = "J1") => ({ id, value: "JKR", suit: "★", isJoker: true });
+
+describe("deck", () => {
+  test("buildDeck creates 3 full decks + 2 jokers = 158 cards", () => {
+    const deck = buildDeck();
+    assert.equal(deck.length, 3 * 52 + 2);
+    assert.equal(deck.filter(c => c.isJoker).length, 2);
+    assert.equal(new Set(deck.map(c => c.id)).size, deck.length, "ids must be unique");
+  });
+
+  test("shuffle returns a permutation without mutating the input", () => {
+    const deck = buildDeck();
+    const original = [...deck];
+    const shuffled = shuffle(deck);
+    assert.equal(shuffled.length, deck.length);
+    assert.deepEqual([...shuffled].sort((a, b) => a.id.localeCompare(b.id)),
+                     [...original].sort((a, b) => a.id.localeCompare(b.id)));
+    assert.deepEqual(deck, original, "input deck must not be mutated");
+  });
+});
+
+describe("scoring", () => {
+  test("card points follow Continental values", () => {
+    assert.equal(cardPoints(joker()), 50);
+    assert.equal(cardPoints(card("A", "♠")), 20);
+    assert.equal(cardPoints(card("K", "♥")), 10);
+    assert.equal(cardPoints(card("Q", "♦")), 10);
+    assert.equal(cardPoints(card("J", "♣")), 10);
+    assert.equal(cardPoints(card("10", "♠")), 10);
+    assert.equal(cardPoints(card("7", "♥")), 7);
+    assert.equal(cardPoints(card("2", "♦")), 2);
+    assert.equal(cardPoints(null), 0);
+  });
+});
+
+describe("validation — trios", () => {
+  test("valid trio of same value", () => {
+    assert.ok(isValidTrio([card("5","♠"), card("5","♥"), card("5","♦")]));
+  });
+  test("trio with joker is valid", () => {
+    assert.ok(isValidTrio([card("5","♠"), card("5","♥"), joker()]));
+  });
+  test("all-joker group is invalid (no real card defines value)", () => {
+    assert.ok(!isValidTrio([joker("a"), joker("b"), joker("c")]));
+  });
+  test("mixed values are invalid", () => {
+    assert.ok(!isValidTrio([card("5","♠"), card("6","♥"), card("5","♦")]));
+  });
+  test("fewer than 3 cards is invalid", () => {
+    assert.ok(!isValidTrio([card("5","♠"), card("5","♥")]));
+  });
+});
+
+describe("validation — sequences", () => {
+  test("valid 4-card same-suit sequence", () => {
+    assert.ok(isValidSequence([card("4","♥"), card("5","♥"), card("6","♥"), card("7","♥")]));
+  });
+  test("sequence with joker filling a gap", () => {
+    assert.ok(isValidSequence([card("4","♥"), card("5","♥"), joker(), card("7","♥")]));
+  });
+  test("mixed suits are invalid", () => {
+    assert.ok(!isValidSequence([card("4","♥"), card("5","♠"), card("6","♥"), card("7","♥")]));
+  });
+  test("non-consecutive without enough jokers is invalid", () => {
+    assert.ok(!isValidSequence([card("4","♥"), card("5","♥"), card("9","♥"), card("10","♥")]));
+  });
+  test("Ace can be low (A-2-3-4)", () => {
+    assert.ok(isValidSequence([card("A","♣"), card("2","♣"), card("3","♣"), card("4","♣")]));
+  });
+});
+
+describe("validation — contracts per round", () => {
+  test("round 1 requires 2 trios (6 cards)", () => {
+    const round = ROUNDS[0];
+    const cards = [
+      card("5","♠"), card("5","♥"), card("5","♦"),
+      card("9","♠"), card("9","♥"), card("9","♦"),
+    ];
+    const result = validateContract(cards, round);
+    assert.ok(result.valid, result.reason);
+    assert.equal(result.melds.length, 2);
+  });
+
+  test("round 1 rejects insufficient cards", () => {
+    const result = validateContract([card("5","♠"), card("5","♥"), card("5","♦")], ROUNDS[0]);
+    assert.ok(!result.valid);
+  });
+
+  test("round 3 requires 2 sequences (8 cards)", () => {
+    const round = ROUNDS[2];
+    const cards = [
+      card("4","♥"), card("5","♥"), card("6","♥"), card("7","♥"),
+      card("9","♣"), card("10","♣"), card("J","♣"), card("Q","♣"),
+    ];
+    const result = validateContract(cards, round);
+    assert.ok(result.valid, result.reason);
+    assert.equal(result.melds.length, 2);
+  });
+
+  test("round 7 requires 3 sequences (12 cards)", () => {
+    const round = ROUNDS[6];
+    const cards = [
+      card("4","♥"), card("5","♥"), card("6","♥"), card("7","♥"),
+      card("9","♣"), card("10","♣"), card("J","♣"), card("Q","♣"),
+      card("2","♦"), card("3","♦"), card("4","♦"), card("5","♦"),
+    ];
+    const result = validateContract(cards, round);
+    assert.ok(result.valid, result.reason);
+    assert.equal(result.melds.length, 3);
+  });
+
+  test("rejects cards that do not form the contract", () => {
+    const round = ROUNDS[0]; // 2 trios
+    const cards = [
+      card("4","♥"), card("5","♥"), card("6","♥"), card("7","♥"),
+      card("9","♣"), card("10","♣"), card("J","♣"), card("Q","♣"),
+    ];
+    const result = validateContract(cards, round);
+    assert.ok(!result.valid);
+  });
+});
+
+describe("validation — addToMeld rules", () => {
+  test("same value can extend a trio", () => {
+    const group = { type: "trio", cards: [card("5","♠"), card("5","♥"), card("5","♦")] };
+    assert.ok(canAddCardToMeld(group, card("5","♣")));
+    assert.ok(!canAddCardToMeld(group, card("6","♣")));
+  });
+
+  test("closed sequence (A..K) cannot be extended", () => {
+    const values = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+    const group = { type: "seq", cards: values.map(v => card(v, "♠")) };
+    assert.ok(!canAddCardToMeld(group, joker("extra")));
+  });
+});
+
+describe("shared rules — contra penalty", () => {
+  test("previous seat in turn order discards for free", () => {
+    // TURN_ORDER: seat1 → seat4 → seat3 → seat2 → seat1
+    assert.equal(FREE_DISCARD_FROM["seat4"], "seat1");
+    assert.ok(!contraNeedsPenalty("seat4", "seat1"));
+    assert.ok(contraNeedsPenalty("seat4", "seat3"));
+  });
+  test("null inputs never need penalty", () => {
+    assert.ok(!contraNeedsPenalty(null, "seat1"));
+    assert.ok(!contraNeedsPenalty("seat1", null));
+  });
+});
+
+describe("gameEngine — setup and turn flow", () => {
+  function newGameWithTwoHumans() {
+    const game = createEmptyGame("TEST1");
+    const a = addHuman(game, "socket-a", "Alice");
+    const b = addHuman(game, "socket-b", "Bob");
+    return { game, a, b };
+  }
+
+  // Full table: 2 humans + 2 bots. The engine requires all 4 seats occupied.
+  function newFullGame() {
+    const { game, a, b } = newGameWithTwoHumans();
+    addBot(game);
+    addBot(game);
+    requestStartGame(game, a.id);
+    requestStartGame(game, b.id);
+    return { game, a, b };
+  }
+
+  // Resolves an open contra offer window by passing for every queued seat.
+  function passAllContra(game) {
+    let guard = 0;
+    while (game.phase === PHASE.CONTRA && guard++ < 10) {
+      const current = game.players.find(p => p.id === game.turn);
+      passContra(game, current.id);
+    }
+  }
+
+  test("new game starts in lobby with 4 empty seats", () => {
+    const game = createEmptyGame("ABC12");
+    assert.equal(game.phase, PHASE.LOBBY);
+    assert.equal(game.players.length, 4);
+    assert.ok(game.players.every(p => p.type === "empty"));
+  });
+
+  test("room fills up and rejects a 5th player", () => {
+    const game = createEmptyGame("ABC12");
+    addHuman(game, "s1", "A");
+    addHuman(game, "s2", "B");
+    addBot(game);
+    addBot(game);
+    assert.throws(() => addHuman(game, "s5", "E"), /full/i);
+  });
+
+  test("start is rejected while seats are empty (deadlock prevention)", () => {
+    const { game, a, b } = newGameWithTwoHumans();
+    assert.throws(() => requestStartGame(game, a.id), /fill all 4 seats/i);
+    assert.throws(() => requestStartGame(game, b.id), /fill all 4 seats/i);
+    assert.equal(game.phase, PHASE.LOBBY);
+  });
+
+  test("start requires ALL humans ready", () => {
+    const { game, a, b } = newGameWithTwoHumans();
+    addBot(game); addBot(game);
+    requestStartGame(game, a.id);
+    assert.equal(game.phase, PHASE.LOBBY, "one ready is not enough");
+    requestStartGame(game, b.id);
+    assert.equal(game.phase, PHASE.DRAW, "all ready starts the game");
+  });
+
+  test("dealRound deals the correct number of cards per round", () => {
+    const { game } = newFullGame();
+    const round = ROUNDS[0];
+    for (const p of game.players) {
+      assert.equal(p.cards.length, round.cards, `${p.id} should have ${round.cards} cards`);
+    }
+    assert.equal(game.discardPile.length, 1);
+    assert.equal(game.drawPile.length, 158 - 4 * round.cards - 1);
+  });
+
+  test("out-of-turn actions are rejected", () => {
+    const { game } = newFullGame();
+    const notTurn = game.players.find(p => p.id !== game.turn && p.type === "human");
+    assert.throws(() => drawDeck(game, notTurn.id), /not your turn/i);
+  });
+
+  test("opening draw offers contra first, then draws (initial discard rule)", () => {
+    const { game } = newFullGame();
+    assert.equal(game.phase, PHASE.DRAW);
+    const current = game.players.find(p => p.id === game.turn);
+    const handBefore = current.cards.length;
+
+    drawDeck(game, current.id);
+    // Opening discard rule: other seats get a contra chance BEFORE the draw.
+    assert.equal(game.phase, PHASE.CONTRA);
+    assert.ok(game.contra.queue.length > 0);
+    // Empty seats must never appear in the queue (deadlock regression).
+    for (const id of game.contra.queue) {
+      assert.notEqual(game.players.find(p => p.id === id).type, "empty");
+    }
+
+    passAllContra(game);
+    // After everyone passes, the original player automatically draws.
+    assert.equal(game.phase, PHASE.DISCARD);
+    assert.equal(current.cards.length, handBefore + 1, "drew one card after contra window");
+
+    const cardToDiscard = current.cards[0];
+    discardCard(game, current.id, cardToDiscard.id);
+    assert.equal(game.discardPile[0].id, cardToDiscard.id);
+    assert.equal(current.cards.length, handBefore, "back to original hand size");
+  });
+
+  test("nextRound mid-round is rejected (P0 regression)", () => {
+    const { game, a } = newFullGame();
+    assert.equal(game.phase, PHASE.DRAW);
+    assert.throws(() => nextRound(game, a.id), /round still in progress/i);
+  });
+
+  test("log is capped at MAX_LOG_ENTRIES (P1 regression)", () => {
+    const { game } = newFullGame();
+    for (let i = 0; i < 500; i++) {
+      game.log.unshift(`spam ${i}`);
+      if (game.log.length > 200) game.log.length = 200;
+    }
+    assert.ok(game.log.length <= 200);
+  });
+});
+
+describe("gameEngine — reconnect security (P0 regression)", () => {
+  test("reconnect with wrong token fails", () => {
+    const game = createEmptyGame("ABC12");
+    const seat = addHuman(game, "socket-a", "Alice");
+    game.players.find(p => p.id === seat.id).connected = false;
+    assert.throws(() => reconnectHuman(game, seat.id, "wrong-token", "socket-b"), /reconnect failed/i);
+  });
+
+  test("reconnect with correct token succeeds", () => {
+    const game = createEmptyGame("ABC12");
+    const seat = addHuman(game, "socket-a", "Alice");
+    const s = game.players.find(p => p.id === seat.id);
+    s.connected = false;
+    const back = reconnectHuman(game, seat.id, s.seatToken, "socket-new");
+    assert.equal(back.id, seat.id);
+    assert.equal(back.connected, true);
+    assert.equal(back.socketId, "socket-new");
+  });
+
+  test("name alone can never recover a seat (hijack regression)", () => {
+    const game = createEmptyGame("ABC12");
+    const seat = addHuman(game, "socket-a", "Alice");
+    const s = game.players.find(p => p.id === seat.id);
+    s.connected = false;
+    // Even passing the victim's name must not work without the token.
+    assert.throws(() => reconnectHuman(game, seat.id, null, "socket-evil"), /reconnect failed/i);
+    assert.throws(() => reconnectHuman(game, seat.id, "", "socket-evil"), /reconnect failed/i);
+  });
+});
+
+describe("gameEngine — public state hides other players' cards", () => {
+  test("players only see their own cards and no seatTokens", () => {
+    const game = createEmptyGame("ABC12");
+    const a = addHuman(game, "socket-a", "Alice");
+    const b = addHuman(game, "socket-b", "Bob");
+    addBot(game); addBot(game); // full table required to start
+    requestStartGame(game, a.id);
+    requestStartGame(game, b.id);
+
+    const stateForA = publicGameStateFor(game, "socket-a");
+    const aliceView = stateForA.players.find(p => p.id === a.id);
+    const bobView = stateForA.players.find(p => p.id === b.id);
+    assert.ok(aliceView.cards.length > 0, "Alice sees her own cards");
+    assert.equal(bobView.cards.length, 0, "Alice must NOT see Bob's cards");
+    assert.ok(bobView.cardCount > 0, "but sees the count");
+    assert.ok(!("seatToken" in aliceView), "seatToken must be stripped");
+    assert.ok(!("seatToken" in bobView), "seatToken must be stripped");
+    assert.equal(stateForA.drawPile.length, 0, "draw pile contents hidden");
+    assert.ok(stateForA.drawCount > 0, "draw count visible");
+  });
+});

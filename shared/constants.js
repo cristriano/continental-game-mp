@@ -1,3 +1,8 @@
+// Shared game constants — single source of truth for BOTH server and client.
+// Imported by the server via relative path (Node resolves freely) and by the
+// client via Vite (see client/vite.config.js fs.allow).
+// Do NOT duplicate these values on either side.
+
 export const ROUNDS = [
   { index:0, label:"Mão 1", code:"TT",  goalPT:"2 Trios",               cards:7,  trios:2, seqs:0 },
   { index:1, label:"Mão 2", code:"TR",  goalPT:"1 Trio + 1 Sequência",  cards:8,  trios:1, seqs:1 },
@@ -11,7 +16,9 @@ export const ROUNDS = [
 export const SUITS = ["♠","♥","♦","♣"];
 export const VALUES = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 export const VALUE_RANK = Object.fromEntries(VALUES.map((v,i)=>[v,i]));
-export const TURN_ORDER_DEFAULT = ["seat1","seat4","seat3","seat2"];
+
+// Counter-clockwise table order: seat1 → seat4 → seat3 → seat2.
+export const TURN_ORDER = ["seat1","seat4","seat3","seat2"];
 
 export const PHASE = {
   LOBBY:"lobby",
@@ -22,3 +29,7 @@ export const PHASE = {
   ROUND_END:"round_end",
   GAME_END:"game_end",
 };
+
+// Presentation-only helpers (used by the client UI).
+export const RED_SUITS = new Set(["♥","♦"]);
+export const SUIT_ORDER = {"♠":0,"♥":1,"♦":2,"♣":3};

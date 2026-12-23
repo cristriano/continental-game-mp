@@ -1,4 +1,5 @@
-import { SUITS, VALUES } from "./constants.js";
+import { randomInt } from "node:crypto";
+import { SUITS, VALUES } from "../../../shared/constants.js";
 
 export function buildDeck() {
   const deck = [];
@@ -15,9 +16,11 @@ export function buildDeck() {
 }
 
 export function shuffle(cards) {
+  // Fisher-Yates with a cryptographic RNG: Math.random() is predictable and
+  // must never decide the order of a deck in a multiplayer game.
   const a = [...cards];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;

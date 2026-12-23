@@ -1,20 +1,27 @@
 import { nanoid } from "nanoid";
-import { ROUNDS, PHASE, TURN_ORDER_DEFAULT } from "./constants.js";
+import { ROUNDS, PHASE, TURN_ORDER } from "../../../shared/constants.js";
+import { contraNeedsPenalty } from "../../../shared/rules.js";
 import { buildDeck, shuffle } from "./deck.js";
 import { validateContract, canAddCardToMeld, normalizeMeldGroup } from "./validation.js";
 import { cardPoints } from "./scoring.js";
 import { chooseDrawSource, chooseBestDiscard, shouldBotBuyContra, tryAutoPlaceOnMelds, findContractMelds } from "./botAI.js";
 
-const FREE_DISCARD_FROM = Object.fromEntries(TURN_ORDER_DEFAULT.map((name,i)=>[name,TURN_ORDER_DEFAULT[(i-1+TURN_ORDER_DEFAULT.length)%TURN_ORDER_DEFAULT.length]]));
-function contraNeedsPenalty(buyer, discardedBy) { return !!buyer && !!discardedBy && FREE_DISCARD_FROM[buyer] !== discardedBy; }
+const MAX_LOG_ENTRIES = 200;
+function logEvent(game, message) {
+  game.log.unshift(message);
+  if (game.log.length > MAX_LOG_ENTRIES) game.log.length = MAX_LOG_ENTRIES;
+}
+
 function contraBuyersAfterDiscard(game, discardedBy) {
   const buyers = [];
   let cur = nextTurn(game, discardedBy);
   while (cur !== discardedBy) { buyers.push(cur); cur = nextTurn(game, cur); }
   return buyers;
 }
+
 function canBuyContra(game, buyerId, discardedBy) {
   const player = getPlayer(game, buyerId);
+  if (player.type === "empty") return false; // empty seats never enter the contra queue
   const free = !contraNeedsPenalty(buyerId, discardedBy);
   return free || !player.hasDropped;
 }
@@ -25,7 +32,7 @@ export function createEmptyGame(roomCode) {
     phase: PHASE.LOBBY,
     roundIndex: 0,
     turn: "seat1",
-    turnOrder: [...TURN_ORDER_DEFAULT],
+    turnOrder: [...TURN_ORDER],
     drawPile: [],
     discardPile: [],
     log: [],
@@ -139,12 +146,18 @@ export function startGame(game) {
 
 export function requestStartGame(game, playerId) {
   if (game.phase !== PHASE.LOBBY) throw new Error("Game already started");
+  // The engine deals and rotates through all 4 seats unconditionally, so a
+  // game must never start with empty seats — otherwise turns and the contra
+  // queue land on seats nobody controls and the game deadlocks. Fill empty
+  // seats with bots before starting.
+  const emptySeats = game.players.filter(p => p.type === "empty").length;
+  if (emptySeats > 0) throw new Error(`Fill all 4 seats before starting (add bots for the ${emptySeats} empty seat${emptySeats > 1 ? "s" : ""})`);
   const player = getPlayer(game, playerId);
   if (player.type !== "human") throw new Error("Only humans need to ready up");
   const ready = ensureReady(game);
   const wasReady = !!ready.start[playerId];
   ready.start[playerId] = true;
-  if (!wasReady) game.log.unshift(`${player.name} está pronto para começar (${readyCount(game, "start")}/${readyNeeded(game)}).`);
+  if (!wasReady) logEvent(game, `${player.name} está pronto para começar (${readyCount(game, "start")}/${readyNeeded(game)}).`);
   if (allHumansReady(game, "start")) return startGame(game);
   return game;
 }
@@ -156,7 +169,7 @@ export function requestNewGame(game, playerId) {
   const ready = ensureReady(game);
   const wasReady = !!ready.newGame[playerId];
   ready.newGame[playerId] = true;
-  if (!wasReady) game.log.unshift(`${player.name} está pronto para novo jogo (${readyCount(game, "newGame")}/${readyNeeded(game)}).`);
+  if (!wasReady) logEvent(game, `${player.name} está pronto para novo jogo (${readyCount(game, "newGame")}/${readyNeeded(game)}).`);
   if (allHumansReady(game, "newGame")) return startGame(game);
   return game;
 }
@@ -190,7 +203,7 @@ function drawDeckDirect(game, playerId) {
   player.cards.push(card);
   game.turn = playerId;
   game.phase = PHASE.DISCARD;
-  game.log.unshift(`${player.name} comprou uma carta do baralho.`);
+  logEvent(game, `${player.name} comprou uma carta do baralho.`);
   return game;
 }
 
@@ -218,7 +231,7 @@ export function drawDiscard(game, playerId) {
   player.cards.push(card);
   game.phase = PHASE.DISCARD;
   game.forcedDiscard = { playerId, avoidId: card.id };
-  game.log.unshift(`${player.name} pegou ${label(card)} do descarte.`);
+  logEvent(game, `${player.name} pegou ${label(card)} do descarte.`);
   return game;
 }
 
@@ -234,7 +247,7 @@ export function discardCard(game, playerId, cardId) {
   game.discardPile.unshift(card);
   game.initialDiscardOfferPending = false;
   game.forcedDiscard = null;
-  game.log.unshift(`${player.name} descartou ${label(card)}.`);
+  logEvent(game, `${player.name} descartou ${label(card)}.`);
   if (player.hasDropped && player.cards.length === 0) return endRound(game, playerId);
   return startContraOffers(game, card, playerId);
 }
@@ -264,7 +277,7 @@ function startInitialDiscardOffers(game, card, pendingPlayerId, afterAction) {
     return afterAction === "drawDeck" ? drawDeckDirect(game, pendingPlayerId) : continueAfterContra(game, pendingPlayerId, false, null);
   }
 
-  game.log.unshift(`Carta inicial ${label(card)} disponível para contra antes de ${getPlayer(game, pendingPlayerId).name} comprar do baralho.`);
+  logEvent(game, `Carta inicial ${label(card)} disponível para contra antes de ${getPlayer(game, pendingPlayerId).name} comprar do baralho.`);
   game.contra = { cardId: card.id, discardedBy:"initial", pendingTurn: pendingPlayerId, queue, afterAction };
   game.turn = queue[0];
   game.phase = PHASE.CONTRA;
@@ -282,7 +295,7 @@ export function buyContra(game, playerId) {
   const penalty = needsPenalty ? game.drawPile.shift() : null;
   player.cards.push(card);
   if (penalty) player.cards.push(penalty);
-  game.log.unshift(needsPenalty && penalty ? `${player.name} comprou CONTRA ${label(card)} + pena.` : `${player.name} comprou CONTRA ${label(card)} sem pena.`);
+  logEvent(game, needsPenalty && penalty ? `${player.name} comprou CONTRA ${label(card)} + pena.` : `${player.name} comprou CONTRA ${label(card)} sem pena.`);
   const wasNormalNext = playerId === game.contra.pendingTurn && !needsPenalty;
   const avoidId = wasNormalNext ? card.id : null;
   return continueAfterContra(game, game.contra.pendingTurn, wasNormalNext, avoidId);
@@ -325,7 +338,7 @@ export function meldCards(game, playerId, cardIds) {
   player.cards = player.cards.filter(c => !idSet.has(c.id));
   player.meldedGroups = result.melds.map(normalizeMeldGroup);
   player.hasDropped = true;
-  game.log.unshift(`${player.name} abateu ${result.melds.length} grupo(s).`);
+  logEvent(game, `${player.name} abateu ${result.melds.length} grupo(s).`);
   if (player.cards.length === 0) return endRound(game, playerId);
   return game;
 }
@@ -355,7 +368,7 @@ export function addToMeld(game, playerId, cardId, targetPlayerId, groupIndex, si
   player.cards.splice(cardIdx, 1);
   group.cards.push(card);
   target.meldedGroups[groupIndex] = normalizeMeldGroup(group);
-  game.log.unshift(`${player.name} acrescentou ${label(rawCard)} ao abatimento de ${target.name}.`);
+  logEvent(game, `${player.name} acrescentou ${label(rawCard)} ao abatimento de ${target.name}.`);
   if (player.hasDropped && player.cards.length === 0) return endRound(game, playerId);
   return game;
 }
@@ -408,10 +421,10 @@ export function playBotTurn(game, botId) {
     if (source === "discard" && game.discardPile.length) {
       const card = game.discardPile.shift();
       bot.cards.push(card); avoidId = card.id;
-      game.log.unshift(`${bot.name} pegou ${label(card)} do descarte.`);
+      logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`);
     } else {
       const card = game.drawPile.shift();
-      if (card) { bot.cards.push(card); game.log.unshift(`${bot.name} comprou do baralho.`); }
+      if (card) { bot.cards.push(card); logEvent(game, `${bot.name} comprou do baralho.`); }
     }
   }
   if (!bot.hasDropped) {
@@ -421,7 +434,7 @@ export function playBotTurn(game, botId) {
       bot.cards = bot.cards.filter(c => !used.has(c.id));
       bot.meldedGroups = result.melds.map(normalizeMeldGroup);
       bot.hasDropped = true;
-      game.log.unshift(`${bot.name} abateu.`);
+      logEvent(game, `${bot.name} abateu.`);
     }
   }
   game = tryAutoPlaceOnMelds(game, botId);
@@ -431,7 +444,7 @@ export function playBotTurn(game, botId) {
   bot.cards = bot.cards.filter(c => c.id !== discard.id);
   game.discardPile.unshift(discard);
   game.forcedDiscard = null;
-  game.log.unshift(`${bot.name} descartou ${label(discard)}.`);
+  logEvent(game, `${bot.name} descartou ${label(discard)}.`);
   if (bot.hasDropped && bot.cards.length === 0) return endRound(game, botId);
   return startContraOffers(game, discard, botId);
 }
@@ -468,9 +481,9 @@ export function endRound(game, winnerId) {
   const roundWinner = getPlayer(game,winnerId).name;
   if (isLastRound) {
     const champion = game.finalRanking?.[0]?.name || roundWinner;
-    game.log.unshift(`${roundWinner} venceu a mão. ${champion} venceu o jogo!`);
+    logEvent(game, `${roundWinner} venceu a mão. ${champion} venceu o jogo!`);
   } else {
-    game.log.unshift(`${roundWinner} venceu a mão.`);
+    logEvent(game, `${roundWinner} venceu a mão.`);
   }
   return game;
 }
