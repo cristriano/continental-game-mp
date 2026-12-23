@@ -4937,3 +4937,88 @@ body,
 .touchCardWrap .playing-card {
   touch-action: none !important;
 }
+
+/* ============================================================
+   MOBILE LAYOUT (iPhone / narrow touch screens) — clean block.
+   Placed LAST so it wins over the older conflicting media queries.
+   Goals: bots no longer clipped at the edges, less dead green space,
+   hand fan fits the screen width, respect iPhone safe areas.
+   ============================================================ */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 940px) {
+  .appShell {
+    height: 100dvh !important;
+    width: 100vw !important;
+    grid-template-columns: 1fr !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    padding-left: env(safe-area-inset-left, 0px) !important;
+    padding-right: env(safe-area-inset-right, 0px) !important;
+  }
+  .roundLog { display: none !important; }
+
+  .gameArea {
+    height: 100% !important;
+    max-width: 100% !important;
+    padding: 4px 8px 6px !important;
+    gap: 6px !important;
+    /* banner / topbar / table(flex) / melds / hand */
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto !important;
+  }
+
+  /* Compact banner + topbar to reclaim vertical space */
+  .roundBanner { padding: 4px 10px !important; border-radius: 12px !important; }
+  .roundTitle { font-size: 1rem !important; }
+  .roundCards strong { font-size: 1.1rem !important; }
+  .topBar { gap: 6px !important; flex-wrap: wrap !important; }
+  .topBar h1 { font-size: .95rem !important; }
+  .roomActions { gap: 5px !important; }
+  .roomActions .blue, .roomActions .gold { padding: 5px 8px !important; font-size: .72rem !important; border-radius: 9px !important; }
+
+  /* ---- Opponents as compact chips (fixes edge clipping) ---- */
+  .table { min-height: 0 !important; }
+  .botArea { gap: 4px !important; }
+  .botArea.top {
+    top: 2px !important; left: 50% !important; transform: translateX(-50%) !important;
+    flex-direction: row !important; max-width: 92vw !important;
+  }
+  .botArea.left { left: 2px !important; top: 50% !important; transform: translateY(-50%) !important; }
+  .botArea.right { right: 2px !important; top: 50% !important; transform: translateY(-50%) !important; }
+
+  .botPlayer {
+    padding: 5px 6px !important; gap: 4px !important; border-radius: 12px !important;
+    max-width: 30vw !important;
+  }
+  .botPlayer.vertical { flex-direction: column !important; }
+  .botName { font-size: .62rem !important; padding: 2px 6px !important; max-width: 22vw !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  .cardCount { font-size: .6rem !important; padding: 2px 6px !important; }
+
+  /* Short vertical card stacks so side bots never overflow the screen */
+  .cardBackStack.vertical .overlap { margin-top: -34px !important; }
+  .cardBackStack.vertical .overlap:first-child { margin-top: 0 !important; }
+  .cardBackStack .playing-card.small { width: 30px !important; height: 42px !important; }
+  .botArea.left .cardBackStack.vertical,
+  .botArea.right .cardBackStack.vertical { max-height: 120px !important; overflow: hidden !important; }
+  .botArea.top .cardBackStack.horizontal .overlap { margin-left: -18px !important; }
+  .botArea.top .cardBackStack.horizontal .overlap:first-child { margin-left: 0 !important; }
+
+  /* Center piles stay reachable */
+  .centerPiles { top: 50% !important; transform: translate(-50%, -50%) !important; }
+  .piles { gap: 22px !important; }
+  .phaseHint { font-size: .68rem !important; padding: 4px 10px !important; }
+
+  /* ---- Hand: fan that fits the width ---- */
+  .playerMeldRow { min-height: 0 !important; }
+  .handPanel {
+    height: auto !important; min-height: 128px !important;
+    padding: 6px 8px 8px !important; border-radius: 14px !important;
+  }
+  .handHeader { flex-wrap: wrap !important; gap: 4px !important; font-size: .68rem !important; }
+  .handActions { gap: 4px !important; flex-wrap: wrap !important; }
+  .handActions .blue, .handActions .gold { padding: 4px 7px !important; font-size: .68rem !important; border-radius: 8px !important; }
+  .handCards {
+    height: 92px !important; gap: 0 !important;
+    justify-content: center !important; align-items: flex-end !important;
+    overflow: visible !important;
+  }
+  .handCards .playing-card { width: 50px !important; height: 74px !important; }
+}

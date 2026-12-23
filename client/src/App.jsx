@@ -66,7 +66,13 @@ export default function App() {
   const [dragOverIdx, setDragOverIdx] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const touchDragRef = useRef({ active:false, ready:false, dragging:false, ids:[], startX:0, startY:0, x:0, y:0, timer:null });
-  const [touchGhost, setTouchGhost] = useState(null);
+  // Ghost content is set ONCE when a drag starts; its position is then updated
+  // directly on the DOM (via ghostRef) inside requestAnimationFrame. This avoids
+  // a full React re-render on every pointermove, which made dragging feel laggy
+  // on phones. Highlights (dragOverIdx/dropTarget) only re-render on change.
+  const [ghost, setGhost] = useState(null);
+  const ghostRef = useRef(null);
+  const ghostRafRef = useRef(0);
   const suppressNextClickRef = useRef(false);
   const [pendingAction, setPendingAction] = useState(false);
   const reconnectAttemptedRef = useRef(false);
@@ -563,9 +569,10 @@ export default function App() {
   useEffect(() => {
     function cleanupTouchDrag() {
       clearTimeout(touchDragRef.current.timer);
+      if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
       touchDragRef.current = { active:false, ready:false, dragging:false, ids:[], startX:0, startY:0, x:0, y:0, offsetX:0, offsetY:0, timer:null };
       dragRef.current = { ids: [], source: null };
-      setTouchGhost(null);
+      setGhost(null);
       setDragOverIdx(null);
       setDropTarget(null);
       document.body.classList.remove("touch-dragging");
@@ -585,18 +592,37 @@ export default function App() {
         setPeekedCardId(null);
         suppressNextClickRef.current = true;
         document.body.classList.add("touch-dragging");
+        // Set ghost content ONCE at drag start (single re-render).
+        setGhost({ cards: (me?.cards || []).filter(c => d.ids.includes(c.id)).slice(0,3), count: d.ids.length });
       }
       if (!d.dragging) return;
       e.preventDefault();
       d.x = e.clientX;
       d.y = e.clientY;
-      setTouchGhost({ x:e.clientX - (d.offsetX || 0), y:e.clientY - (d.offsetY || 0), count:d.ids.length, cards:(me?.cards || []).filter(c => d.ids.includes(c.id)).slice(0,3) });
 
+      // Move the ghost via DOM + rAF — no React re-render per frame.
+      const gx = e.clientX - (d.offsetX || 0);
+      const gy = e.clientY - (d.offsetY || 0);
+      if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
+      ghostRafRef.current = requestAnimationFrame(() => {
+        if (ghostRef.current) {
+          ghostRef.current.style.left = `${gx}px`;
+          ghostRef.current.style.top = `${gy}px`;
+        }
+      });
+
+      // Highlights only re-render when the drop target actually changes.
       const el = document.elementFromPoint(e.clientX, e.clientY);
       const handEl = el?.closest?.("[data-hand-idx]");
       const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
-      setDragOverIdx(handEl ? Number(handEl.dataset.handIdx) : null);
-      setDropTarget(meldEl ? { playerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex) } : null);
+      const newDragIdx = handEl ? Number(handEl.dataset.handIdx) : null;
+      const newDrop = meldEl ? { playerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex) } : null;
+      setDragOverIdx(prev => (prev === newDragIdx ? prev : newDragIdx));
+      setDropTarget(prev => {
+        if (!prev && !newDrop) return prev;
+        if (prev && newDrop && prev.playerId === newDrop.playerId && prev.groupIndex === newDrop.groupIndex) return prev;
+        return newDrop;
+      });
     }
 
     function onPointerUp(e) {
@@ -757,7 +783,7 @@ export default function App() {
               );
             })}
           </div>
-          {touchGhost && <div className="touchGhost touchGhostCards" style={{left:touchGhost.x, top:touchGhost.y}}>{touchGhost.cards?.length ? touchGhost.cards.map((c, i) => <div className="touchGhostCard" style={{"--ghost-index": i}} key={c.id || i}><PlayingCard card={c} /></div>) : (touchGhost.count > 1 ? `${touchGhost.count} cartas` : "1 carta")}</div>}
+          {ghost && <div ref={ghostRef} className="touchGhost touchGhostCards" style={{left:0, top:0}}>{ghost.cards?.length ? ghost.cards.map((c, i) => <div className="touchGhostCard" style={{"--ghost-index": i}} key={c.id || i}><PlayingCard card={c} /></div>) : (ghost.count > 1 ? `${ghost.count} cartas` : "1 carta")}</div>}
           </section>
           {cardFlight && <div className={`cardFlight ${cardFlight.direction}`} style={cardFlight.style}><PlayingCard card={cardFlight.card} back={cardFlight.back} /></div>}
       </main>
