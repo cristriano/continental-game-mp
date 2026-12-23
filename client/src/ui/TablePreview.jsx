@@ -59,7 +59,7 @@ export function TablePreview() {
         <button className="btn accent">Abater</button>
       </div>
       <Hand cards={hand} selected={new Set(["c2"])} canInteract={false} />
-      <div style={{ display: "flex", gap: 10, justifyContent: "center", padding: "4px 0 10px", alignItems: "center" }}>
+      <div className="preview-sizes" style={{ display: "flex", gap: 10, justifyContent: "center", padding: "4px 0 10px", alignItems: "center" }}>
         <span style={{ fontSize: 10, color: "var(--text-2)" }}>Tamanhos de carta:</span>
         <PlayingCard card={hand[0]} size="xs" />
         <PlayingCard card={hand[1]} size="sm" />

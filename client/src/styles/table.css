@@ -100,22 +100,55 @@
 .btn.ghost { background: transparent; box-shadow: none; }
 
 /* ============================================================
-   LANDSCAPE — use the width: seats on left/top/right edges
+   LANDSCAPE — grid overlay: the felt takes the whole area and the
+   hand + actions float over its bottom edge (Torofun-style),
+   instead of squeezing the table in a vertical flex column.
    ============================================================ */
 @media (orientation: landscape) and (max-height: 500px) {
-  .game-root { flex-direction: column; }
-  .top-bar { padding: 4px 12px; }
+  .game-root {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .top-bar { grid-row: 1; grid-column: 1; padding: 3px 10px; }
   .top-bar .title { font-size: .9rem; }
-  .table-felt { padding: 4px 8px; }
+  .table-felt { grid-row: 2; grid-column: 1; padding: 4px 8px; min-height: 0; }
   .table-wood-frame { border-radius: 16px; }
+
+  .table-bottom {
+    grid-row: 2; grid-column: 1;
+    align-self: end;
+    width: 100%;
+    z-index: 20;
+    pointer-events: none; /* taps pass through to the felt... */
+    background: linear-gradient(to top, rgba(1,8,10,.92), rgba(1,8,10,.55) 55%, transparent);
+    padding-top: 16px;
+  }
+  .table-bottom > * { pointer-events: auto; }
+  /* ...except on the cards themselves; empty fan areas stay click-through */
+  .hand { height: 88px; pointer-events: none; }
+  .hand-card {
+    --fan-overlap: 12px;
+    pointer-events: auto;
+    /* flatter fan at short heights: less rotation, tips arc upward
+       instead of dipping below the viewport */
+    transform: rotate(calc(var(--rot, 0deg) * 0.55)) translateY(calc(var(--lift, 0px) * -0.8));
+  }
+  .card.size-md { width: 42px; height: 62px; }
+
+  /* keep the center piles clear of the overlaid hand */
+  .center-piles { top: 40%; }
+  /* timer moves to the top-left corner (the bottom is covered by the hand) */
+  .table-timer { top: 8px; bottom: auto; left: 8px; }
+
+  /* preview-only card-size samples have no room in landscape.
+     !important because the preview div carries an inline display:flex */
+  .preview-sizes { display: none !important; }
+
+  :root { --seat-avatar: 34px; --timer-size: 40px; }
   .seat-left { left: 8px; }
   .seat-right { right: 8px; }
   .seat-top { flex-direction: row; }
-  .hand { height: 74px; }
-  .hand-card { --fan-overlap: 12px; }
-  .card.size-md { width: 40px; height: 60px; }
-  .table-timer { bottom: 6px; left: 6px; }
-  :root { --seat-avatar: 34px; --timer-size: 40px; }
 }
 
 /* very narrow portrait (small phones) */
