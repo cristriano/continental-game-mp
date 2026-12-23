@@ -1,0 +1,42 @@
+import { PlayingCard } from "./PlayingCard.jsx";
+
+/**
+ * PlayerSeat — an opponent (or the local player) around the table.
+ * Torofun-dark style: framed avatar, name plate, card-count, and a short
+ * stack of card-backs. `orientation` = "top" | "left" | "right" | "bottom".
+ * `compact` renders the small chip variant used on narrow screens.
+ */
+export function PlayerSeat({
+  player,
+  orientation = "top",
+  active = false,
+  isYou = false,
+  compact = false,
+  maxStack = 5,
+}) {
+  if (!player) return null;
+  const count = player.cardCount ?? player.cards?.length ?? 0;
+  const shown = Math.min(count, maxStack);
+  const vertical = orientation === "left" || orientation === "right";
+
+  return (
+    <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""} ${compact ? "compact" : ""}`}>
+      <div className="seat-avatar frame" aria-hidden="true">
+        {isYou ? "★" : "♟"}
+      </div>
+      <div className="seat-plate wood frame">
+        <span className="seat-name">{isYou ? "Você" : player.name}</span>
+        <span className="seat-count">{count}</span>
+      </div>
+      {active && <span className="seat-turn">▶</span>}
+      {shown > 0 && (
+        <div className={`seat-stack ${vertical ? "v" : "h"}`} aria-hidden="true">
+          {Array.from({ length: shown }).map((_, i) => (
+            <PlayingCard key={i} back size="xs" />
+          ))}
+        </div>
+      )}
+      {player.hasDropped && <span className="seat-drop">✓ abateu</span>}
+    </div>
+  );
+}

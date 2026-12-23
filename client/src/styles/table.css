@@ -1,0 +1,127 @@
+/* ============================================================
+   Table layout — rebuild. Responsive by orientation.
+   portrait:  seats top/left/right, hand bottom
+   landscape: seats left/top/right edges (uses the width), hand bottom-center
+   ============================================================ */
+
+.game-root {
+  position: relative;
+  height: 100dvh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--felt-glow);
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  overflow: hidden;
+}
+
+/* top bar (title, round, score, actions) */
+.top-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--wood-h);
+  border-bottom: 2px solid var(--metal-frame);
+  box-shadow: 0 2px 10px rgba(0,0,0,.5);
+  z-index: 10;
+  flex-wrap: wrap;
+}
+.top-bar .title { font-size: var(--fs-title); font-weight: 900; letter-spacing: .12em; color: var(--text-gold); text-shadow: 0 2px 3px #000, var(--glow-metal); }
+.top-bar .round-info { font-size: var(--fs-label); color: var(--text-2); font-weight: 900; text-align: center; }
+.top-bar .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* the felt table with wooden frame */
+.table-felt { flex: 1; min-height: 0; padding: var(--sp-2); display: flex; }
+.table-wood-frame {
+  flex: 1; min-height: 0;
+  border-radius: var(--r-table);
+  padding: 5px;
+  background: var(--wood-grain), var(--wood-v);
+  border: 2px solid var(--metal-frame);
+  box-shadow: var(--shadow-frame);
+  display: flex;
+}
+.table-inner {
+  position: relative; flex: 1; min-height: 0;
+  border-radius: calc(var(--r-table) - 6px);
+  background: var(--felt-glow);
+  border: 1px solid rgba(0,0,0,.6);
+  box-shadow: inset 0 0 60px rgba(0,0,0,.55);
+  overflow: hidden;
+}
+.table-timer { position: absolute; bottom: 8px; left: 8px; z-index: 6; }
+.table-bottom { flex-shrink: 0; }
+
+/* ---------- Hand (fanned) ---------- */
+.hand {
+  position: relative;
+  height: 96px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 var(--sp-2) var(--sp-2);
+}
+.hand-card {
+  position: relative;
+  margin-left: calc(-1 * var(--fan-overlap, 16px));
+  transform: rotate(var(--rot, 0deg)) translateY(var(--lift, 0px));
+  transform-origin: 50% 120%;
+  transition: transform .18s ease, margin .18s ease;
+  cursor: pointer;
+  touch-action: none; /* drag yields to JS from the first touch (iOS fix) */
+}
+.hand-card:first-child { margin-left: 0; }
+.hand-card.selected { transform: rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 10px)); z-index: 40; }
+.hand-card.drag-over { outline: 2px dashed var(--metal-2); outline-offset: 2px; border-radius: var(--r-card); }
+.hand-card.peeked { transform: rotate(0deg) translateY(-14px) scale(1.06); z-index: 45; }
+
+/* fan overlap tightens as the hand grows (via --hand-count set inline) */
+.hand { --fan-overlap: 16px; }
+.hand[style*="--hand-count: 8"] { --fan-overlap: 20px; }
+.hand[style*="--hand-count: 9"] { --fan-overlap: 22px; }
+.hand[style*="--hand-count: 10"] { --fan-overlap: 24px; }
+.hand[style*="--hand-count: 11"] { --fan-overlap: 26px; }
+.hand[style*="--hand-count: 12"] { --fan-overlap: 28px; }
+.hand[style*="--hand-count: 13"] { --fan-overlap: 30px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  font-family: inherit; font-size: var(--fs-label); font-weight: 900;
+  padding: 6px 11px; border-radius: 8px;
+  border: 1px solid var(--metal-frame);
+  background: var(--wood-v); color: var(--text-1);
+  box-shadow: 0 2px 5px rgba(0,0,0,.5);
+  transition: transform .1s, box-shadow .1s, background .15s;
+}
+.btn:active { transform: translateY(1px); }
+.btn.accent {
+  background: var(--metal-grad); color: #02181a; border-color: var(--metal-0);
+  text-shadow: none;
+}
+.btn.ghost { background: transparent; box-shadow: none; }
+
+/* ============================================================
+   LANDSCAPE — use the width: seats on left/top/right edges
+   ============================================================ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-root { flex-direction: column; }
+  .top-bar { padding: 4px 12px; }
+  .top-bar .title { font-size: .9rem; }
+  .table-felt { padding: 4px 8px; }
+  .table-wood-frame { border-radius: 16px; }
+  .seat-left { left: 8px; }
+  .seat-right { right: 8px; }
+  .seat-top { flex-direction: row; }
+  .hand { height: 74px; }
+  .hand-card { --fan-overlap: 12px; }
+  .card.size-md { width: 40px; height: 60px; }
+  .table-timer { bottom: 6px; left: 6px; }
+  :root { --seat-avatar: 34px; --timer-size: 40px; }
+}
+
+/* very narrow portrait (small phones) */
+@media (orientation: portrait) and (max-width: 380px) {
+  :root { --seat-avatar: 34px; --timer-size: 40px; }
+  .card.size-md { width: 42px; height: 62px; }
+  .hand { height: 84px; }
+  .top-bar .title { font-size: .9rem; }
+}

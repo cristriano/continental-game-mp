@@ -1,0 +1,96 @@
+/* ============================================================
+   CONTINENTAL — Design System (rebuild)
+   Direção B: "Azul Petróleo" — Torofun escuro.
+   Feltro petróleo profundo, madeira preta, prata-azulada.
+   Todos os valores visuais viveM aqui como custom properties.
+   ============================================================ */
+:root {
+  /* --- Felt (table surface) --- */
+  --felt-0: #0a3038;
+  --felt-1: #07262b;
+  --felt-2: #03151a;
+  --felt-3: #010809;
+  --felt-glow: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%);
+
+  /* --- Wood / frames (near-black) --- */
+  --wood-0: #161618;
+  --wood-1: #0e0e10;
+  --wood-2: #050506;
+  --wood-3: #000000;
+  --wood-grain: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, transparent 2px 7px);
+  --wood-v: linear-gradient(180deg, var(--wood-0) 0%, var(--wood-1) 55%, var(--wood-3) 100%);
+  --wood-h: linear-gradient(90deg, var(--wood-0) 0%, var(--wood-1) 55%, var(--wood-3) 100%);
+
+  /* --- Metal accent (prata-azulada, replaces bright gold) --- */
+  --metal-0: #c8f0f2;
+  --metal-1: #9fd8dc;
+  --metal-2: #7fd4d8;
+  --metal-3: #3d5a66;
+  --metal-4: #23383f;
+  --metal-grad: linear-gradient(180deg, var(--metal-1), var(--metal-3));
+  --metal-frame: #3d5a66;
+
+  /* --- Text --- */
+  --text-0: #e6f4f5;   /* primary */
+  --text-1: #b8d4d8;   /* secondary (cream-blue) */
+  --text-2: #5a8a90;   /* muted */
+  --text-3: #3a5a60;   /* faint */
+  --text-gold: #7fd4d8; /* accent text */
+
+  /* --- Cards --- */
+  --card-face-0: #eef0ea;
+  --card-face-1: #c8c8bc;
+  --card-ink: #15151a;
+  --card-red: #a01818;
+  --card-back-0: #0e1f3d;
+  --card-back-1: #16406e;
+  --card-back-edge: #060f20;
+  --card-border: #888;
+
+  /* --- Status --- */
+  --ok: #86efac;
+  --ok-dim: rgba(134,239,172,.14);
+  --warn: #fca5a5;
+  --danger: #f87171;
+  --info: #7fd4d8;
+
+  /* --- Shadows --- */
+  --shadow-card: 0 3px 8px rgba(0,0,0,.6);
+  --shadow-frame: 0 0 0 1px #000, 0 4px 14px rgba(0,0,0,.7), inset 0 0 12px rgba(0,0,0,.6);
+  --shadow-deep: 0 24px 70px rgba(0,0,0,.85);
+  --glow-metal: 0 0 14px rgba(127,212,216,.25);
+
+  /* --- Radii --- */
+  --r-card: 6px;
+  --r-chip: 10px;
+  --r-panel: 14px;
+  --r-table: 22px;
+
+  /* --- Spacing scale --- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+
+  /* --- Typography --- */
+  --font-display: Georgia, 'Times New Roman', serif;
+  --fs-title: 1.05rem;
+  --fs-label: .62rem;
+  --fs-body: .8rem;
+
+  /* --- Layout --- */
+  --seat-avatar: 42px;
+  --timer-size: 48px;
+}
+
+/* Reset mínimo */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-display);
+  background: var(--felt-3);
+  color: var(--text-1);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font-family: inherit; cursor: pointer; }
+button:disabled { opacity: .4; cursor: not-allowed; }
