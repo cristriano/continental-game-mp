@@ -605,7 +605,11 @@ export default function App() {
       if (!d.dragging) { cleanupTouchDrag(); return; }
       e.preventDefault();
       const ids = d.ids || [];
-      const el = document.elementFromPoint(e.clientX, e.clientY);
+      // iOS Safari sometimes reports clientX/clientY as 0 on pointerup.
+      // Fall back to the last coordinates tracked during pointermove.
+      const dropX = e.clientX || d.x;
+      const dropY = e.clientY || d.y;
+      const el = document.elementFromPoint(dropX, dropY);
       const handEl = el?.closest?.("[data-hand-idx]");
       const discardEl = el?.closest?.("[data-discard-drop]");
       const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
@@ -619,8 +623,8 @@ export default function App() {
         const rect = meldEl.getBoundingClientRect();
         const horizontal = rect.width >= rect.height;
         const side = horizontal
-          ? (e.clientX < rect.left + rect.width / 2 ? "left" : "right")
-          : (e.clientY < rect.top + rect.height / 2 ? "left" : "right");
+          ? (dropX < rect.left + rect.width / 2 ? "left" : "right")
+          : (dropY < rect.top + rect.height / 2 ? "left" : "right");
         action("addToMeld", { cardId: ids[0], targetPlayerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex), side });
       } else if (handEl && me?.cards?.length && ids.length) {
         const targetIdx = Number(handEl.dataset.handIdx);

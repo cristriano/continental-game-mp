@@ -4924,3 +4924,16 @@ body,
     box-shadow: 0 0 18px rgba(96, 165, 250, .55), 0 7px 18px rgba(0, 0, 0, .32) !important;
   }
 }
+
+/* === Touch drag fix (iOS Safari) ===
+   touch-action is sampled by the browser at pointerdown. If hand cards allow
+   pan/scroll, iOS starts a scroll gesture and fires pointercancel instead of
+   pointerup on release — the card drags visually (ghost follows the finger)
+   but the drop never registers. Desktop is unaffected (mouse ignores
+   touch-action), which is why it only failed on phones.
+   Hand cards must yield the gesture to JS from the very first touch.
+   Placed last so it wins over the older pan-x media queries above. */
+.touchCardWrap,
+.touchCardWrap .playing-card {
+  touch-action: none !important;
+}
