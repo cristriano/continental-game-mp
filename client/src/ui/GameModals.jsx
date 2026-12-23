@@ -1,5 +1,5 @@
 import { ROUNDS } from "../../../shared/constants.js";
-import { cardLabel, displayName, totalsByPlayer, rankingForGame } from "../components/cardUtils.js";
+import { cardLabel, displayName, totalsByPlayer, rankingForGame } from "../cardUtils.js";
 
 /**
  * Game modals in the rebuild style: contra decision, round/game end,

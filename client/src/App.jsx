@@ -1,17 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket } from "./socket";
-import "./style.css";
 import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
-import { cardLabel, displayName } from "./components/cardUtils.js";
-import { PlayingCard } from "./components/PlayingCard.jsx";
-import { MiniMelds } from "./components/MiniMelds.jsx";
-import { BotPlayer } from "./components/BotPlayer.jsx";
-import { RoundBanner } from "./components/RoundBanner.jsx";
-import { Lobby } from "./components/Lobby.jsx";
-import { RoundEndModal } from "./components/RoundEndModal.jsx";
-import { Scoreboard } from "./components/Scoreboard.jsx";
-import { ContractStatus } from "./components/ContractStatus.jsx";
+import { displayName } from "./cardUtils.js";
+import { PlayingCard } from "./ui/PlayingCard.jsx";
+import { PlayerSeat } from "./ui/PlayerSeat.jsx";
+import { CenterPiles } from "./ui/CenterPiles.jsx";
+import { Hand } from "./ui/Hand.jsx";
+import { Melds } from "./ui/Melds.jsx";
+import { NewLobby } from "./ui/NewLobby.jsx";
+import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel } from "./ui/GameModals.jsx";
+import "./styles/theme.css";
+import "./styles/ui.css";
+import "./styles/table.css";
+import "./styles/game.css";
+
+// App — the Continental multiplayer client: game logic (socket, state,
+// reconnect, drag, actions, card-flight animations) with the rebuild
+// presentation (Torofun-dark "Azul Petróleo"). Replaced the old green UI;
+// the old frontend lives on in git history and the backup-frontend-atual branch.
 
 function getSeatStorage() {
   // Seat identity must be per-tab/window. localStorage is shared between tabs,
@@ -58,6 +65,7 @@ export default function App() {
   const [seatToken, setSeatToken] = useState(seatStore.getItem("continental_seatToken") || null);
   const [game, setGame] = useState(null);
   const [showBoard, setShowBoard] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(socket.connected);
   const [selected, setSelected] = useState(new Set());
@@ -73,6 +81,18 @@ export default function App() {
   const [ghost, setGhost] = useState(null);
   const ghostRef = useRef(null);
   const ghostRafRef = useRef(0);
+  // Torofun-style live reorder while touch-dragging: which cards are hidden
+  // (the dragged ones) and where the gap sits. Mirrored in a ref so the
+  // pointer handlers always read the latest value without re-binding.
+  const [dragInfo, setDragInfo] = useState(null);
+  const dragInfoRef = useRef(null);
+  function updateDragInfo(next) {
+    dragInfoRef.current = next;
+    setDragInfo(next);
+  }
+  // bumped when a drop is confirmed: remounts the hand so the new order
+  // renders without transitions (no slide-back artifact)
+  const [handEpoch, setHandEpoch] = useState(0);
   const suppressNextClickRef = useRef(false);
   const [pendingAction, setPendingAction] = useState(false);
   const reconnectAttemptedRef = useRef(false);
@@ -83,43 +103,6 @@ export default function App() {
   const flightTimerRef = useRef(null);
   const flightQueueTimersRef = useRef([]);
   const [cardFlight, setCardFlight] = useState(null);
-
-  useEffect(() => {
-    const setViewportVars = () => {
-      const width = window.visualViewport?.width || window.innerWidth;
-      const height = window.visualViewport?.height || window.innerHeight;
-      document.documentElement.style.setProperty("--app-height", `${height}px`);
-      document.documentElement.style.setProperty("--app-width", `${width}px`);
-
-      // Real iPhone landscape has a very small visual viewport because of the browser UI.
-      // Scale the whole board only in short landscape screens so it fits without scrolling.
-      const isLandscape = width > height;
-      const isShort = height <= 520;
-      if (isLandscape && isShort) {
-        const baseW = 820;
-        const baseH = 390;
-        const scale = Math.min(width / baseW, height / baseH, 1);
-        document.documentElement.style.setProperty("--landscape-scale", `${scale}`);
-        document.documentElement.style.setProperty("--landscape-base-width", `${baseW}px`);
-        document.documentElement.style.setProperty("--landscape-base-height", `${baseH}px`);
-      } else {
-        document.documentElement.style.removeProperty("--landscape-scale");
-        document.documentElement.style.removeProperty("--landscape-base-width");
-        document.documentElement.style.removeProperty("--landscape-base-height");
-      }
-    };
-    setViewportVars();
-    window.addEventListener("resize", setViewportVars);
-    window.addEventListener("orientationchange", setViewportVars);
-    window.visualViewport?.addEventListener("resize", setViewportVars);
-    window.visualViewport?.addEventListener("scroll", setViewportVars);
-    return () => {
-      window.removeEventListener("resize", setViewportVars);
-      window.removeEventListener("orientationchange", setViewportVars);
-      window.visualViewport?.removeEventListener("resize", setViewportVars);
-      window.visualViewport?.removeEventListener("scroll", setViewportVars);
-    };
-  }, []);
 
   useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
   useEffect(() => { if (code) globalStore.setItem("continental_roomCode", code); }, [code]);
@@ -144,7 +127,25 @@ export default function App() {
     };
     const onDisconnect = () => setConnected(false);
     const onConnectError = (err) => { setConnected(false); setError(`Cannot connect to server: ${err.message}`); };
-    const onGame = (state) => setGame(state);
+    const onGame = (state) => {
+      // A pending drop is confirmed by the game state that includes the new
+      // order. Clear the live-gap overlay in the SAME batch as setGame so the
+      // hand renders once, directly in the new order — the dragged card never
+      // reappears at its old slot (the "return to initial" artifact).
+      const pend = dragInfoRef.current;
+      if (pend?.pendingDrop) {
+        const st = state.players?.find((p) => p.id === state.viewerSeatId);
+        const ids = st?.cards?.map((c) => c.id) || [];
+        const exp = pend.expectedIds;
+        const match = !exp || (ids.length === exp.length && ids.every((id, i) => id === exp[i]));
+        if (match) {
+          dragInfoRef.current = null;
+          setDragInfo(null);
+          setHandEpoch((e) => e + 1);
+        }
+      }
+      setGame(state);
+    };
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on("connect_error", onConnectError);
@@ -353,6 +354,8 @@ export default function App() {
   const startButtonLabel = game?.phase === "lobby"
     ? (meStartReady ? `Pronto (${startReadyCount}/${startReadyNeeded})` : `Start Game (${startReadyCount}/${startReadyNeeded})`)
     : "Start Game";
+  const inLobby = game?.phase === "lobby";
+  const neededCards = round ? round.trios * 3 + round.seqs * 4 : 0;
 
   const positions = useMemo(() => {
     if (!game) return {};
@@ -570,6 +573,16 @@ export default function App() {
   }
 
   useEffect(() => {
+    function measureSlotW(panel) {
+      const els = [...panel.querySelectorAll(".hand-card")];
+      if (els.length < 2) return els[0]?.offsetWidth || 0;
+      const first = els[0];
+      const last = els[els.length - 1];
+      const firstC = first.offsetLeft + first.offsetWidth / 2;
+      const lastC = last.offsetLeft + last.offsetWidth / 2;
+      return (lastC - firstC) / (els.length - 1);
+    }
+
     function cleanupTouchDrag() {
       clearTimeout(touchDragRef.current.timer);
       if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
@@ -578,6 +591,12 @@ export default function App() {
       setGhost(null);
       setDragOverIdx(null);
       setDropTarget(null);
+      // keep the gap open while a drop is awaiting server confirmation
+      // (cleared by onGame when the new order arrives, or by the timeout)
+      if (!dragInfoRef.current?.pendingDrop) {
+        dragInfoRef.current = null;
+        setDragInfo(null);
+      }
       document.body.classList.remove("touch-dragging");
     }
 
@@ -597,6 +616,13 @@ export default function App() {
         document.body.classList.add("touch-dragging");
         // Set ghost content ONCE at drag start (single re-render).
         setGhost({ cards: (me?.cards || []).filter(c => d.ids.includes(c.id)).slice(0,3), count: d.ids.length });
+        // open the live-reorder gap at the dragged card's original slot
+        d.idSet = new Set(d.ids);
+        d.rot = 0;
+        const full = me?.cards || [];
+        const firstFullIdx = Math.max(0, full.findIndex((c) => c.id === d.ids[0]));
+        const draggedBefore = full.slice(0, firstFullIdx).filter((c) => d.idSet.has(c.id)).length;
+        updateDragInfo({ hiddenIds: d.ids, insertIdx: firstFullIdx - draggedBefore, count: d.ids.length, slotW: 0 });
       }
       if (!d.dragging) return;
       e.preventDefault();
@@ -608,18 +634,52 @@ export default function App() {
       // the GPU for buttery-smooth following of the finger.
       const gx = e.clientX - (d.offsetX || 0);
       const gy = e.clientY - (d.offsetY || 0);
+      // tilt the ghost with horizontal velocity (Torofun-style), smoothed
+      const now = performance.now();
+      const dt = Math.max(1, now - (d.lastT || now));
+      const vx = (e.clientX - (d.lastX ?? e.clientX)) / dt;
+      d.lastX = e.clientX;
+      d.lastT = now;
+      const targetRot = Math.max(-20, Math.min(20, vx * 90));
+      d.rot = (d.rot || 0) * 0.7 + targetRot * 0.3;
       if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
       ghostRafRef.current = requestAnimationFrame(() => {
         if (ghostRef.current) {
-          ghostRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -115%)`;
+          ghostRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -95%) rotate(${d.rot.toFixed(1)}deg)`;
         }
       });
 
+      // live-reorder gap (Torofun-style): only while the finger is over the
+      // hand band; outside it the hand closes the gap and re-forms the fan
+      const panel = handPanelRef.current;
+      if (panel) {
+        const rect = panel.getBoundingClientRect();
+        const inBand = e.clientY > rect.top - 40 && e.clientY < rect.bottom + 30;
+        if (inBand) {
+          const fx = e.clientX - rect.left;
+          const els = [...panel.querySelectorAll(".hand-card")];
+          let idx = 0;
+          for (const el of els) {
+            const cardId = me?.cards?.[Number(el.dataset.handIdx)]?.id;
+            if (d.idSet?.has(cardId)) continue;
+            if (fx > el.offsetLeft + el.offsetWidth / 2) idx++;
+          }
+          const cur = dragInfoRef.current;
+          if (!cur || cur.insertIdx !== idx || !cur.slotW) {
+            updateDragInfo({ hiddenIds: d.ids, insertIdx: idx, count: d.ids.length, slotW: measureSlotW(panel) });
+          }
+        } else if (dragInfoRef.current) {
+          updateDragInfo(null);
+        }
+      }
+
       // Highlights only re-render when the drop target actually changes.
+      // While the live-reorder gap is open, the chevron already marks the
+      // slot — skip the old dashed outline on hand cards (visual noise).
       const el = document.elementFromPoint(e.clientX, e.clientY);
       const handEl = el?.closest?.("[data-hand-idx]");
       const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
-      const newDragIdx = handEl ? Number(handEl.dataset.handIdx) : null;
+      const newDragIdx = handEl && !dragInfoRef.current ? Number(handEl.dataset.handIdx) : null;
       const newDrop = meldEl ? { playerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex) } : null;
       setDragOverIdx(prev => (prev === newDragIdx ? prev : newDragIdx));
       setDropTarget(prev => {
@@ -656,14 +716,36 @@ export default function App() {
           ? (dropX < rect.left + rect.width / 2 ? "left" : "right")
           : (dropY < rect.top + rect.height / 2 ? "left" : "right");
         action("addToMeld", { cardId: ids[0], targetPlayerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex), side });
-      } else if (handEl && me?.cards?.length && ids.length) {
-        const targetIdx = Number(handEl.dataset.handIdx);
+      } else if ((handEl || dragInfoRef.current) && me?.cards?.length && ids.length) {
         const moving = me.cards.filter(c => ids.includes(c.id));
         const remaining = me.cards.filter(c => !ids.includes(c.id));
-        const beforeTarget = me.cards.findIndex(c => c.id === me.cards[targetIdx]?.id);
-        const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
-        const insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
-        sendReorder([...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)]);
+        let insertAt;
+        const slot = dragInfoRef.current;
+        if (slot) {
+          // drop into the live gap the finger opened while dragging
+          insertAt = Math.max(0, Math.min(remaining.length, slot.insertIdx));
+        } else {
+          const targetIdx = Number(handEl.dataset.handIdx);
+          const beforeTarget = me.cards.findIndex(c => c.id === me.cards[targetIdx]?.id);
+          const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
+          insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
+        }
+        const reordered = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
+        if (slot) {
+          // keep the gap open until the server confirms the new order (onGame);
+          // the timeout is a safety net if the action is rejected or lost
+          const pending = { ...slot, pendingDrop: true, expectedIds: reordered.map((c) => c.id) };
+          dragInfoRef.current = pending;
+          setDragInfo(pending);
+          setTimeout(() => {
+            if (dragInfoRef.current?.pendingDrop) {
+              dragInfoRef.current = null;
+              setDragInfo(null);
+              setHandEpoch((e) => e + 1);
+            }
+          }, 1500);
+        }
+        sendReorder(reordered);
       } else if (tableEl && canDiscard && !me?.hasDropped && ids.length >= 3) {
         setSelected(new Set());
         setPeekedCardId(null);
@@ -682,115 +764,203 @@ export default function App() {
     };
   }, [me, canDiscard, selected, code, pendingAction]);
 
+  // ---------- presentation ----------
+
+  function renderSeat(player, orientation, compact = false) {
+    if (!player || player.type === "empty") {
+      return (
+        <div className={`seat seat-${orientation} empty-seat`}>
+          <div className="seat-avatar">+</div>
+          <div className="seat-plate"><span className="seat-name">Livre</span></div>
+        </div>
+      );
+    }
+    return (
+      <PlayerSeat
+        player={player}
+        orientation={orientation}
+        compact={compact}
+        active={game.turn === player.id}
+      />
+    );
+  }
+
   if (!game && pendingAction && reconnectAttemptedRef.current) {
     return (
-      <div className="lobby">
-        <h1>CONTINENTAL MULTIPLAYER</h1>
-        <p className={connected ? "ok" : "bad"}>Server: {connected ? "connected" : "disconnected"}</p>
-        <div className="lobbyBox">
-          <h2 style={{color:'#ffd700', margin:0}}>A reconectar...</h2>
-          <p style={{color:'rgba(255,255,255,.7)'}}>A tentar voltar à sala {code || globalStore.getItem("continental_roomCode") || ""}.</p>
-          <button className="blue" onClick={leaveLocalRoom}>Cancelar / sair da sala</button>
+      <div className="lobby-screen">
+        <h1 className="lobby-title">CONTINENTAL</h1>
+        <p className={connected ? "lobby-status ok" : "lobby-status bad"}>{connected ? "● online" : "● offline"}</p>
+        <div className="lobby-panel">
+          <div className="modal-title">A reconectar...</div>
+          <p className="lobby-hint">A tentar voltar à sala {code || globalStore.getItem("continental_roomCode") || ""}.</p>
+          <button className="btn full" onClick={leaveLocalRoom}>Cancelar / sair da sala</button>
         </div>
       </div>
     );
   }
 
-  if (!game) return <Lobby connected={connected} error={error} name={name} setName={setName} code={code} setCode={setCode} createRoom={()=>emit("create_room", { name })} joinRoom={joinOrReconnect} />;
+  if (!game) {
+    return (
+      <NewLobby
+        connected={connected}
+        error={error}
+        name={name}
+        setName={setName}
+        code={code}
+        setCode={setCode}
+        createRoom={() => emit("create_room", { name })}
+        joinRoom={joinOrReconnect}
+      />
+    );
+  }
+
+  const hint = canContra
+    ? "Decide se queres comprar contra"
+    : canDraw
+      ? "Compre uma carta para continuar"
+      : canDiscard
+        ? "Descarte ou abata"
+        : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
 
   return (
-    <div className="appShell">
-      <aside className="roundLog">
-        <div className="logHeader"><strong>LOG DA RODADA</strong><span>{game.log?.length || 0}</span></div>
-        <div className="logList">{game.log?.map((l,i)=><div key={`${i}-${l}`} className={`logItem ${i===0 ? "latest" : ""}`}>{l}</div>)}</div>
-      </aside>
+    <div className="game-root">
+      <div className="top-bar">
+        <span className="title">CONTINENTAL</span>
+        <span className="round-info">{inLobby ? `Sala ${game.roomCode}` : `${round.label} · ${round.goalPT} · ${round.cards} cartas`}</span>
+        <div className="actions">
+          <span className="net-status"><span className={connected ? "net-dot ok" : "net-dot bad"} />{connected ? "online" : "offline"}</span>
+          {!inLobby && <button className="btn" onClick={() => setShowBoard(v => !v)}>Placar</button>}
+          {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
+          <button className="btn" onClick={copyInviteLink}>Link</button>
+          {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Add Bot</button>}
+          {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
+          <button className="btn ghost" onClick={leaveLocalRoom}>Sair</button>
+        </div>
+      </div>
 
-      <main className={`gameArea phase-${game.phase || "unknown"}`}>
-        <RoundBanner round={round} />
-        <div className="topBar">
-          <h1>CONTINENTAL</h1>
-          <span className={isMyTurn ? "status my" : "status"}>{isMyTurn ? "SUA VEZ" : `VEZ: ${displayName(game.players.find(p=>p.id===game.turn), viewerSeatId).toUpperCase()}`}</span>
-          <div className="roomActions">
-            <span className={connected ? "netStatus ok" : "netStatus bad"}>{connected ? "online" : "offline"}</span><button className="blue" onClick={()=>setShowBoard(v=>!v)}>📊 Placar</button><button className="blue" onClick={copyInviteLink}>Link: {game.roomCode}</button>
-            <button className="blue" disabled={roomFull || game.phase !== "lobby" || pendingAction} onClick={()=>emit("add_bot", { code })}>Add Bot</button>
-            <button className="gold" disabled={game.phase !== "lobby" || pendingAction || meStartReady} onClick={()=>emit("start_game", { code })}>{startButtonLabel}</button><button className="blue" onClick={leaveLocalRoom}>Sair</button>
+      {error && <div className="toast-error">{error}</div>}
+
+      <div
+        className="table-felt"
+        data-table-drop="true"
+        onDragOver={e => canDiscard && !me?.hasDropped && e.preventDefault()}
+        onDrop={onMeldZoneDrop}
+      >
+        <div className="table-wood-frame">
+          <div className="table-inner">
+            {!inLobby && renderSeat(positions.top, "top", true)}
+            {!inLobby && renderSeat(positions.left, "left")}
+            {!inLobby && renderSeat(positions.right, "right")}
+
+            {!inLobby && <Melds player={positions.top} orientation="horizontal" className="melds-top" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
+            {!inLobby && <Melds player={positions.left} orientation="vertical" className="melds-left" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
+            {!inLobby && <Melds player={positions.right} orientation="vertical" className="melds-right" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
+
+            {inLobby ? (
+              <div className="lobby-center">
+                <div className="modal-sub">CÓDIGO DA SALA</div>
+                <div className="lobby-room-code">{game.roomCode}</div>
+                <div className="lobby-seats">
+                  {(game.players || []).map(p => (
+                    <div key={p.id} className={p.type === "empty" ? "lobby-seat empty" : "lobby-seat"}>
+                      <span>{p.type === "empty" ? "Livre" : displayName(p, viewerSeatId)}</span>
+                      <span className={startReady[p.id] ? "seat-state ready" : "seat-state"}>
+                        {p.type === "empty" ? "à espera" : p.type === "bot" ? "bot" : startReady[p.id] ? "pronto ✓" : "a preparar..."}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="lobby-hint">{roomFull ? "Sala cheia — já podes iniciar o jogo!" : "Partilha o link ou adiciona bots para preencher a sala."}</p>
+                <button className="btn" onClick={copyInviteLink}>Copiar link de convite</button>
+              </div>
+            ) : (
+              <CenterPiles
+                drawCount={game.drawCount ?? 0}
+                topDiscard={topDiscard}
+                // visual state follows the phase only; gating it on
+                // actionBlocked made the piles flash dim while an action
+                // (e.g. a reorder) was in flight. Clicks are guarded below.
+                canDraw={canDraw}
+                highlight={canDraw}
+                hint={hint}
+                onDrawDeck={() => !actionBlocked && action("drawDeck")}
+                onDrawDiscard={() => !actionBlocked && action("drawDiscard")}
+                deckRef={deckPileRef}
+                discardRef={discardPileRef}
+                onDiscardDragOver={e => canDiscard && e.preventDefault()}
+                onDiscardDrop={onDiscardDrop}
+              />
+            )}
           </div>
         </div>
+      </div>
 
-        {error && <div className="toastError">{error}</div>}
-        {canContra && (
-          <div className="contraModal">
-            <div className="contraTitle">⚡ Comprar contra?</div>
-            <div className="contraText">{cardLabel(contraCard)} foi descartado</div>
-            <div className={contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy) ? "contraPenalty penalty" : "contraPenalty free"}>
-              {contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy) ? "+ pena" : "sem pena — depois tens de descartar"}
-            </div>
-            <div className="contraActions">
-              <button className="gold" disabled={actionBlocked} onClick={()=>action("buyContra")}>Comprar</button>
-              <button className="blue" disabled={actionBlocked} onClick={()=>action("passContra")}>Passar</button>
-            </div>
+      {!inLobby && (
+        <div className="table-bottom">
+          {me?.hasDropped && me?.meldedGroups?.length > 0 && (
+            <Melds player={me} orientation="horizontal" className="melds-mine" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+          )}
+          <div className="hand-actions">
+            <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
+            {selected.size > 0 && (me?.hasDropped
+              ? <span className="sel-badge warn">Já abateste</span>
+              : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}
+            <button className="btn" onClick={sortBySequence}>Sequência</button>
+            <button className="btn" onClick={sortByGroups}>Pares/Trios</button>
+            <button className="btn" disabled={!canDiscard || selected.size !== 1} onClick={discardSelected}>Descartar</button>
+            <button className="btn accent" disabled={!canDiscard || selected.size < 3 || me?.hasDropped} onClick={meldSelected}>Abater</button>
           </div>
-        )}
-        <RoundEndModal game={game} meId={viewerSeatId} onNextRound={()=>action("nextRound")} />
-        {showBoard && <Scoreboard game={game} meId={viewerSeatId} onClose={()=>setShowBoard(false)} />}
-
-        <section className="table" data-table-drop="true" onDragOver={e=>canDiscard && !me?.hasDropped && e.preventDefault()} onDrop={onMeldZoneDrop}>
-          <BotPlayer player={positions.top} pos="top" active={game.turn === positions.top?.id} meId={viewerSeatId} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-          <BotPlayer player={positions.left} pos="left" active={game.turn === positions.left?.id} meId={viewerSeatId} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-          <BotPlayer player={positions.right} pos="right" active={game.turn === positions.right?.id} meId={viewerSeatId} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-
-          <div className="centerPiles">
-            <div className={canDraw ? "phaseHint draw" : canDiscard ? "phaseHint discard" : "phaseHint"}>
-              {canContra ? "Decide se queres comprar contra" : canDraw ? "Compre uma carta para continuar" : canDiscard ? "Descarte ou abata" : `Aguardando ${displayName(game.players.find(p=>p.id===game.turn), viewerSeatId)}...`}
-            </div>
-            <small>{game.drawCount ?? 0} cartas no baralho</small>
-            <div className="piles">
-              <div ref={deckPileRef} className={canDraw ? "pile clickable" : "pile"} onClick={()=>canDraw && !actionBlocked && action("drawDeck")}>
-                <div className="deckWithCount"><PlayingCard back clickable={canDraw} /><span>{game.drawCount > 99 ? "99+" : game.drawCount}</span></div>
-                <strong>COMPRAR</strong>
-              </div>
-              <div ref={discardPileRef} className={canDraw ? "pile clickable" : "pile"} data-discard-drop="true" onClick={()=>canDraw && !actionBlocked && action("drawDiscard")} onDragOver={e=>canDiscard && e.preventDefault()} onDrop={onDiscardDrop}>
-                <PlayingCard card={topDiscard} clickable={canDraw} />
-                <strong>DESCARTE</strong>
-              </div>
-            </div>
+          <div ref={handPanelRef} className="hand-panel" data-player-seat={viewerSeatId}>
+            <Hand
+              cards={me?.cards || []}
+              selected={selected}
+              peekedId={peekedCardId}
+              dragOverIdx={dragOverIdx}
+              dragInfo={dragInfo}
+              handEpoch={handEpoch}
+              onPointerDownCard={startTouchCard}
+              onClickCard={(card) => {
+                if (suppressNextClickRef.current) { suppressNextClickRef.current = false; return; }
+                toggleCard(card.id);
+              }}
+              onDoubleClickCard={(card) => canDiscard && !actionBlocked && action("discard", { cardId: card.id })}
+              draggable
+              onDragStartCard={onCardDragStart}
+              onDragOverCard={onCardDragOver}
+              onDropCard={onCardDrop}
+              onDragEndCard={onDragEnd}
+            />
           </div>
-        </section>
+        </div>
+      )}
 
-        <div className={`playerMeldRow ${me?.hasDropped && me?.meldedGroups?.length ? "hasMelds" : ""}`}><MiniMelds player={me} orientation="horizontal" meId={viewerSeatId} onGroupDrop={onGroupDrop} dropTarget={dropTarget} /></div>
+      {ghost && (
+        <div ref={ghostRef} className="drag-ghost" style={{ transform: "translate3d(-9999px,-9999px,0) translate(-50%,-115%)" }}>
+          <div className="drag-ghost-cards">
+            {(ghost.cards || []).map((c, i) => <PlayingCard key={c.id || i} card={c} size="md" />)}
+            {ghost.count > 1 && <span className="drag-ghost-count">{ghost.count}</span>}
+          </div>
+        </div>
+      )}
 
-        <section ref={handPanelRef} className="handPanel" data-player-seat={viewerSeatId}>
-          <div className="handHeader">
-            <div><span className="greenDot" /> SUA MÃO {isMyTurn && <span className="turnBadge inline">▶ ATIVO</span>}</div>
-            <div className="handActions">
-              <span>{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
-              {selected.size > 0 && <ContractStatus selectedCount={selected.size} me={me} round={round} />}
-              <button className="blue" onClick={sortBySequence}>Sequência</button><button className="blue" onClick={sortByGroups}>Pares/Trios</button><button className="blue" disabled={!canDiscard || selected.size !== 1 || actionBlocked} onClick={discardSelected}>Descartar</button>
-              <button className="gold" disabled={!canDiscard || selected.size < 3 || me?.hasDropped || actionBlocked} onClick={meldSelected}>Abater</button>
-            </div>
-          </div>
-          <div className="handCards" style={{
-            "--hand-count": me?.cards?.length || 1,
-            "--mobile-card-width": `${Math.max(40, Math.min(58, 34 + 220 / Math.max(me?.cards?.length || 1, 1)))}px`,
-            "--mobile-card-height": `${Math.max(62, Math.min(86, 52 + 360 / Math.max(me?.cards?.length || 1, 1)))}px`,
-            "--mobile-landscape-card-width": `${Math.max(34, Math.min(50, 28 + 240 / Math.max(me?.cards?.length || 1, 1)))}px`,
-            "--mobile-landscape-card-height": `${Math.max(52, Math.min(76, 46 + 320 / Math.max(me?.cards?.length || 1, 1)))}px`,
-          }}>
-            {me?.cards?.map((card, idx) => {
-              const handCount = me?.cards?.length || 1;
-              const handSpread = handCount <= 1 ? 50 : 10 + (idx / (handCount - 1)) * 80;
-              const handFan = handCount <= 1 ? 0 : ((idx / (handCount - 1)) - 0.5) * 18;
-              return (
-                <div key={card.id} className={`touchCardWrap ${selected.has(card.id) ? "isSelected" : ""} ${peekedCardId === card.id ? "isPeeked" : ""} ${dragOverIdx===idx ? "isDragOver" : ""}`} style={{"--hand-index": idx, "--hand-left": `${handSpread}%`, "--hand-rotation": `${handFan}deg`}} data-hand-idx={idx} onPointerDown={e=>startTouchCard(e, card)}>
-                  <PlayingCard card={card} selected={selected.has(card.id)} clickable draggable onClick={()=>{ if (suppressNextClickRef.current) { suppressNextClickRef.current=false; return; } toggleCard(card.id); }} onDoubleClick={()=>canDiscard && !actionBlocked && action("discard", { cardId: card.id })} onDragStart={e=>onCardDragStart(e, card, idx)} onDragOver={e=>onCardDragOver(e, idx)} onDrop={e=>onCardDrop(e, idx)} onDragEnd={onDragEnd} dragOver={dragOverIdx===idx} />
-                </div>
-              );
-            })}
-          </div>
-          {ghost && <div ref={ghostRef} className="touchGhost touchGhostCards" style={{transform:"translate3d(-9999px,-9999px,0) translate(-50%,-115%)"}}>{ghost.cards?.length ? ghost.cards.map((c, i) => <div className="touchGhostCard" style={{"--ghost-index": i}} key={c.id || i}><PlayingCard card={c} /></div>) : (ghost.count > 1 ? `${ghost.count} cartas` : "1 carta")}</div>}
-          </section>
-          {cardFlight && <div className={`cardFlight ${cardFlight.direction}`} style={cardFlight.style}><PlayingCard card={cardFlight.card} back={cardFlight.back} /></div>}
-      </main>
+      {cardFlight && (
+        <div className={`card-flight ${cardFlight.direction}`} style={cardFlight.style}>
+          <PlayingCard card={cardFlight.card} back={cardFlight.back} size="md" />
+        </div>
+      )}
+
+      {canContra && (
+        <ContraModal
+          card={contraCard}
+          needsPenalty={contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy)}
+          blocked={actionBlocked}
+          onBuy={() => action("buyContra")}
+          onPass={() => action("passContra")}
+        />
+      )}
+      <RoundEndModalNew game={game} meId={viewerSeatId} onNextRound={() => action("nextRound")} />
+      {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
+      {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}
     </div>
   );
 }
