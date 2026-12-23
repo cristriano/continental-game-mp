@@ -61,7 +61,8 @@ async function runBotsIfNeeded(io, roomCode) {
       const current = game.players.find(p => p.id === game.turn);
       if (!current || current.type !== "bot") break;
       if (!["bot","draw","discard","contra"].includes(game.phase)) break;
-      await new Promise(resolve => setTimeout(resolve, 650));
+      // BOT_DELAY_MS lets tests speed bots up; production keeps the 650ms default.
+      await new Promise(resolve => setTimeout(resolve, Number(process.env.BOT_DELAY_MS) || 650));
       if (game.phase === "contra") playBotContraDecision(game, current.id);
       else playBotTurn(game, current.id);
       emitRoom(io, roomCode, game);

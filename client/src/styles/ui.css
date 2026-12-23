@@ -11,6 +11,7 @@
   flex-shrink: 0;
   box-shadow: var(--shadow-card);
   transition: transform .12s ease, box-shadow .12s ease;
+  overflow: hidden; /* safety: face content never spills outside the card */
 }
 .card.size-xs { width: 24px; height: 34px; }
 .card.size-sm { width: 34px; height: 50px; }
@@ -31,8 +32,13 @@
 .card .corner { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
 .card .corner.bottom { align-items: flex-end; transform: rotate(180deg); }
 .card .corner .v { font-size: .72em; }
+.card .corner .s { font-size: .72em; }
 .card.size-md .corner .v, .card.size-lg .corner .v { font-size: 13px; }
-.card.size-sm .corner .v, .card.size-xs .corner .v { font-size: 9px; }
+.card.size-md .corner .s, .card.size-lg .corner .s { font-size: 12px; }
+.card.size-sm .corner .v { font-size: 9px; }
+.card.size-sm .corner .s { font-size: 8px; }
+.card.size-xs .corner .v { font-size: 7px; }
+.card.size-xs .corner .s { font-size: 7px; }
 .card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5em; opacity: .9; pointer-events: none; }
 .card.size-md .pip, .card.size-lg .pip { font-size: 22px; }
 .card.size-sm .pip, .card.size-xs .pip { font-size: 13px; }

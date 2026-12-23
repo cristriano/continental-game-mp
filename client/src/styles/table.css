@@ -175,7 +175,9 @@
   .card.size-md { width: 58px; height: 86px; }
   .card.size-lg { width: 74px; height: 110px; }
   .card.size-md .corner .v, .card.size-lg .corner .v { font-size: 16px; }
+  .card.size-md .corner .s, .card.size-lg .corner .s { font-size: 14px; }
   .card.size-sm .corner .v, .card.size-xs .corner .v { font-size: 11px; }
+  .card.size-sm .corner .s, .card.size-xs .corner .s { font-size: 10px; }
   .card.size-md .pip, .card.size-lg .pip { font-size: 28px; }
   .card.size-sm .pip, .card.size-xs .pip { font-size: 16px; }
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { TablePreview } from "./ui/TablePreview.jsx";
+import NewApp from "./NewApp.jsx";
 
 // Visible error boundary: if the preview fails, we SEE the error instead of
 // a blank screen (which is what a silent render crash looks like).
@@ -30,6 +30,6 @@ class ErrorBoundary extends React.Component {
 
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
-    <TablePreview />
+    <NewApp />
   </ErrorBoundary>
 );

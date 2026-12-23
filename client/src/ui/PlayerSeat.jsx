@@ -20,7 +20,7 @@ export function PlayerSeat({
   const vertical = orientation === "left" || orientation === "right";
 
   return (
-    <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""} ${compact ? "compact" : ""}`}>
+    <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""} ${compact ? "compact" : ""}`} data-player-seat={player.id}>
       <div className="seat-avatar frame" aria-hidden="true">
         {isYou ? "★" : "♟"}
       </div>

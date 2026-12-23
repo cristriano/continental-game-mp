@@ -25,4 +25,7 @@ export const socket = io(URL, {
   transports: ["websocket", "polling"],
 });
 
+// Debug handle (harmless in production; used by the E2E scripts).
+if (typeof window !== "undefined") window.__socket = socket;
+
 export const SOCKET_URL = URL;

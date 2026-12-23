@@ -13,6 +13,12 @@ export function CenterPiles({
   onDrawDeck,
   onDrawDiscard,
   hint,
+  // Optional wiring for the real game: element refs (card-flight animation)
+  // and HTML5 drop handlers on the discard pile.
+  deckRef,
+  discardRef,
+  onDiscardDragOver,
+  onDiscardDrop,
 }) {
   return (
     <div className="center-piles">
@@ -22,6 +28,7 @@ export function CenterPiles({
 
         <button
           type="button"
+          ref={deckRef}
           className={`pile draw-pile ${canDraw ? "clickable" : ""}`}
           onClick={canDraw ? onDrawDeck : undefined}
           disabled={!canDraw}
@@ -36,11 +43,14 @@ export function CenterPiles({
 
         <button
           type="button"
+          ref={discardRef}
           className={`pile discard-pile ${canDraw ? "clickable" : ""} ${highlight ? "highlight" : ""}`}
           onClick={canDraw ? onDrawDiscard : undefined}
           disabled={!canDraw}
           aria-label="Comprar do descarte"
           data-discard-drop="true"
+          onDragOver={onDiscardDragOver}
+          onDrop={onDiscardDrop}
         >
           <div className="pile-card-wrap">
             {topDiscard ? <PlayingCard card={topDiscard} size="md" /> : <PlayingCard size="md" />}

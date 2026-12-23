@@ -1,0 +1,852 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { socket } from "./socket";
+import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER } from "../../shared/constants.js";
+import { contraNeedsPenalty } from "../../shared/rules.js";
+import { displayName } from "./components/cardUtils.js";
+import { PlayingCard } from "./ui/PlayingCard.jsx";
+import { PlayerSeat } from "./ui/PlayerSeat.jsx";
+import { CenterPiles } from "./ui/CenterPiles.jsx";
+import { Hand } from "./ui/Hand.jsx";
+import { Melds } from "./ui/Melds.jsx";
+import { NewLobby } from "./ui/NewLobby.jsx";
+import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel } from "./ui/GameModals.jsx";
+import "./styles/theme.css";
+import "./styles/ui.css";
+import "./styles/table.css";
+import "./styles/game.css";
+
+// NewApp — the real game logic (socket, state, reconnect, drag, actions,
+// card-flight animations) with the rebuild presentation. The logic below
+// mirrors App.jsx; only the JSX and the stylesheets are new. The old App
+// stays live at "/" until this one is validated.
+
+function getSeatStorage() {
+  // Seat identity must be per-tab/window. localStorage is shared between tabs,
+  // which made two browser windows reconnect as the same player and allowed
+  // one click to satisfy readiness. sessionStorage survives refresh but is
+  // isolated per tab, which is exactly what we need.
+  if (typeof window === "undefined") {
+    return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  }
+  return window.sessionStorage;
+}
+
+function getGlobalStorage() {
+  if (typeof window === "undefined") {
+    return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  }
+  return window.localStorage;
+}
+const seatStore = getSeatStorage();
+const globalStore = getGlobalStorage();
+
+export default function NewApp() {
+  const [name, setName] = useState(globalStore.getItem("continental_name") || "");
+  const initialRoomCode = (() => {
+    if (typeof window === "undefined") return globalStore.getItem("continental_roomCode") || "";
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = (params.get("room") || params.get("code") || "").toUpperCase();
+    const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
+
+    // Invite links are allowed to point to a different room than the last
+    // saved session on this device. In that case we must NOT try to reconnect
+    // with the old seat token, otherwise the server correctly returns
+    // "Reconnect failed" before the user can join the invited room.
+    if (fromQuery && savedCode && fromQuery !== savedCode) {
+      seatStore.removeItem("continental_seatId");
+      seatStore.removeItem("continental_seatToken");
+      globalStore.setItem("continental_roomCode", fromQuery);
+    }
+
+    return (fromQuery || savedCode || "").toUpperCase();
+  })();
+  const [code, setCode] = useState(initialRoomCode);
+  const [seatId, setSeatId] = useState(seatStore.getItem("continental_seatId") || null);
+  const [seatToken, setSeatToken] = useState(seatStore.getItem("continental_seatToken") || null);
+  const [game, setGame] = useState(null);
+  const [showBoard, setShowBoard] = useState(false);
+  const [showLog, setShowLog] = useState(false);
+  const [error, setError] = useState("");
+  const [connected, setConnected] = useState(socket.connected);
+  const [selected, setSelected] = useState(new Set());
+  const [peekedCardId, setPeekedCardId] = useState(null);
+  const dragRef = useRef({ ids: [], source: null });
+  const [dragOverIdx, setDragOverIdx] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null);
+  const touchDragRef = useRef({ active:false, ready:false, dragging:false, ids:[], startX:0, startY:0, x:0, y:0, timer:null });
+  // Ghost content is set ONCE when a drag starts; its position is then updated
+  // directly on the DOM (via ghostRef) inside requestAnimationFrame. This avoids
+  // a full React re-render on every pointermove, which made dragging feel laggy
+  // on phones. Highlights (dragOverIdx/dropTarget) only re-render on change.
+  const [ghost, setGhost] = useState(null);
+  const ghostRef = useRef(null);
+  const ghostRafRef = useRef(0);
+  const suppressNextClickRef = useRef(false);
+  const [pendingAction, setPendingAction] = useState(false);
+  const reconnectAttemptedRef = useRef(false);
+  const deckPileRef = useRef(null);
+  const discardPileRef = useRef(null);
+  const handPanelRef = useRef(null);
+  const previousGameRef = useRef(null);
+  const flightTimerRef = useRef(null);
+  const flightQueueTimersRef = useRef([]);
+  const [cardFlight, setCardFlight] = useState(null);
+
+  useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
+  useEffect(() => { if (code) globalStore.setItem("continental_roomCode", code); }, [code]);
+  useEffect(() => { if (seatId) seatStore.setItem("continental_seatId", seatId); }, [seatId]);
+  useEffect(() => { if (seatToken) seatStore.setItem("continental_seatToken", seatToken); }, [seatToken]);
+  useEffect(() => {
+    const tryReconnect = () => {
+      const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
+      const savedSeatId = seatStore.getItem("continental_seatId");
+      const savedToken = seatStore.getItem("continental_seatToken");
+      if (!savedCode || !savedSeatId || !savedToken || reconnectAttemptedRef.current) return;
+      reconnectAttemptedRef.current = true;
+      setCode(savedCode);
+      setPendingAction(true);
+      socket.emit("reconnect_room", { code: savedCode, seatId: savedSeatId, seatToken: savedToken, name: globalStore.getItem("continental_name") || name }, ackHandler);
+    };
+
+    const onConnect = () => {
+      setConnected(true);
+      setError("");
+      tryReconnect();
+    };
+    const onDisconnect = () => setConnected(false);
+    const onConnectError = (err) => { setConnected(false); setError(`Cannot connect to server: ${err.message}`); };
+    const onGame = (state) => setGame(state);
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
+    socket.on("connect_error", onConnectError);
+    socket.on("game_state", onGame);
+
+    // Important: Vite/React can mount after Socket.IO has already connected,
+    // so the "connect" event may not fire again. Try once immediately too.
+    if (socket.connected) onConnect();
+
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
+      socket.off("connect_error", onConnectError);
+      socket.off("game_state", onGame);
+    };
+  }, []);
+
+  useEffect(() => {
+    setSelected(new Set());
+    setPeekedCardId(null);
+  }, [game?.roundIndex, game?.phase === "round_end", game?.phase === "game_end"]);
+
+  function saveSession(nextCode, nextSeatId, nextSeatToken) {
+    if (nextCode) globalStore.setItem("continental_roomCode", String(nextCode).toUpperCase());
+    if (nextSeatId) seatStore.setItem("continental_seatId", String(nextSeatId));
+    if (nextSeatToken) seatStore.setItem("continental_seatToken", String(nextSeatToken));
+  }
+
+  function ackHandler(res) {
+    setPendingAction(false);
+    if (!res?.ok) {
+      const msg = res?.error || "Unknown error";
+      setError(msg);
+      const lowerMsg = String(msg).toLowerCase();
+      if (lowerMsg.includes("reconnect") || lowerMsg.includes("seat already connected")) {
+        seatStore.removeItem("continental_seatId");
+        seatStore.removeItem("continental_seatToken");
+        setSeatId(null);
+        setSeatToken(null);
+        reconnectAttemptedRef.current = false;
+      }
+      return;
+    }
+    setError("");
+
+    // Persist immediately inside the ack. Relying only on useEffect/state can lose
+    // the seat token if the user refreshes right after creating/joining a room.
+    if (res.code || res.seatId || res.seatToken) {
+      const nextCode = res.code || code;
+      const nextSeatId = res.seatId || seatId;
+      const nextSeatToken = res.seatToken || seatToken;
+      saveSession(nextCode, nextSeatId, nextSeatToken);
+      if (nextCode) setCode(nextCode);
+      if (nextSeatId) setSeatId(nextSeatId);
+      if (nextSeatToken) setSeatToken(nextSeatToken);
+      if (nextCode && typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", String(nextCode).toUpperCase());
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+  }
+  const emit = (event, payload) => {
+    setPendingAction(true);
+    socket.emit(event, payload, ackHandler);
+  };
+
+  const joinOrReconnect = () => {
+    const wantedCode = (code || "").toUpperCase();
+    // The Join button must mean "join as a new player". Auto-reconnect is
+    // already attempted on page load for refreshes. Reusing a saved seat token
+    // here caused two tabs/windows in the same browser to reconnect as the
+    // same seat, so the room had only one human and Start Game did not wait.
+    seatStore.removeItem("continental_seatId");
+    seatStore.removeItem("continental_seatToken");
+    setSeatId(null);
+    setSeatToken(null);
+    reconnectAttemptedRef.current = false;
+    emit("join_room", { code: wantedCode, name });
+  };
+  const action = (type, payload = {}) => {
+    if (pendingAction && type !== "reorderHand") return;
+    setPendingAction(true);
+    socket.emit("action", { code, type, payload }, ackHandler);
+  };
+
+  function leaveLocalRoom() {
+    globalStore.removeItem("continental_roomCode");
+    seatStore.removeItem("continental_seatId");
+    seatStore.removeItem("continental_seatToken");
+    setCode("");
+    setSeatId(null);
+    setSeatToken(null);
+    setGame(null);
+    setSelected(new Set());
+    reconnectAttemptedRef.current = false;
+    if (typeof window !== "undefined") window.history.replaceState({}, "", window.location.pathname);
+  }
+
+  function inviteLink(roomCode = game?.roomCode || code) {
+    if (typeof window === "undefined" || !roomCode) return "";
+    const url = new URL(window.location.href);
+    url.searchParams.set("room", String(roomCode).toUpperCase());
+    return url.toString();
+  }
+
+  async function copyInviteLink() {
+    const link = inviteLink();
+    if (!link) return;
+    try {
+      await navigator.clipboard?.writeText(link);
+      setError("Link da sala copiado.");
+      setTimeout(()=>setError(""), 1800);
+    } catch {
+      setError(link);
+    }
+  }
+
+
+  function sendReorder(cards) {
+    action("reorderHand", { cardIds: cards.map(c => c.id) });
+  }
+
+  function onCardDragStart(e, card, idx) {
+    const ids = selected.has(card.id) ? [...selected] : [card.id];
+    dragRef.current = { ids, source: "hand" };
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", ids.join(","));
+  }
+
+  function onCardDragOver(e, idx) {
+    e.preventDefault();
+    setDragOverIdx(idx);
+  }
+
+  function onCardDrop(e, targetIdx) {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOverIdx(null);
+    const ids = dragRef.current.ids || [];
+    if (!me?.cards?.length || !ids.length) return;
+
+    const moving = me.cards.filter(c => ids.includes(c.id));
+    const remaining = me.cards.filter(c => !ids.includes(c.id));
+    const beforeTarget = me.cards.findIndex(c => c.id === me.cards[targetIdx]?.id);
+    let insertAt = targetIdx;
+    const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
+    insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
+    const reordered = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
+    sendReorder(reordered);
+  }
+
+  function onDragEnd() {
+    dragRef.current = { ids: [], source: null };
+    setDragOverIdx(null);
+    setDropTarget(null);
+  }
+
+  function onDiscardDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const ids = dragRef.current.ids || [];
+    if (!canDiscard || ids.length !== 1) return;
+    setSelected(new Set());
+    action("discard", { cardId: ids[0] });
+  }
+
+  function onMeldZoneDrop(e) {
+    e.preventDefault();
+    const ids = dragRef.current.ids || [];
+    if (!canDiscard || ids.length < 3 || me?.hasDropped) return;
+    setSelected(new Set());
+    action("meld", { cardIds: ids });
+  }
+
+  function onGroupDrop(e, targetPlayerId, groupIndex) {
+    e.preventDefault();
+    e.stopPropagation();
+    setDropTarget(null);
+    const ids = dragRef.current.ids || [];
+    if (!canDiscard || !me?.hasDropped || ids.length !== 1) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const horizontal = rect.width >= rect.height;
+    const side = horizontal
+      ? (e.clientX < rect.left + rect.width / 2 ? "left" : "right")
+      : (e.clientY < rect.top + rect.height / 2 ? "left" : "right");
+    action("addToMeld", { cardId: ids[0], targetPlayerId, groupIndex, side });
+  }
+
+  const viewerSeatId = game?.viewerSeatId || seatId;
+  const me = game?.players?.find(p => p.id === viewerSeatId);
+  const round = ROUNDS[game?.roundIndex || 0];
+  const topDiscard = game?.discardPile?.[0];
+  const isMyTurn = game?.turn === viewerSeatId;
+  const canDraw = isMyTurn && game?.phase === "draw";
+  const canDiscard = isMyTurn && game?.phase === "discard";
+  const canContra = isMyTurn && game?.phase === "contra" && game?.contra?.cardId;
+  const contraCard = game?.discardPile?.find(c => c.id === game?.contra?.cardId);
+  const roomFull = (game?.players || []).filter(p => p.type !== "empty").length >= 4;
+  const actionBlocked = pendingAction && game?.phase !== "lobby";
+  const humanSeats = (game?.players || []).filter(p => p.type === "human");
+  const startReady = game?.ready?.start || {};
+  const startReadyCount = humanSeats.filter(p => startReady[p.id]).length;
+  const startReadyNeeded = Math.max(1, humanSeats.length);
+  const meStartReady = !!startReady[viewerSeatId];
+  const startButtonLabel = game?.phase === "lobby"
+    ? (meStartReady ? `Pronto (${startReadyCount}/${startReadyNeeded})` : `Start Game (${startReadyCount}/${startReadyNeeded})`)
+    : "Start Game";
+  const inLobby = game?.phase === "lobby";
+  const neededCards = round ? round.trios * 3 + round.seqs * 4 : 0;
+
+  const positions = useMemo(() => {
+    if (!game) return {};
+    const myIdxRaw = TURN_ORDER.indexOf(viewerSeatId || "seat1");
+    const myIdx = myIdxRaw >= 0 ? myIdxRaw : 0;
+    const relative = (offset) => TURN_ORDER[(myIdx + offset + TURN_ORDER.length) % TURN_ORDER.length];
+    return {
+      bottom: game.players.find(p => p.id === relative(0)),
+      // Counter-clockwise table: from your bottom seat, the next player is on the right,
+      // then top, then left. This keeps the local player always at bottom while preserving
+      // the server authoritative order: seat1 → seat4 → seat3 → seat2.
+      right: game.players.find(p => p.id === relative(1)),
+      top: game.players.find(p => p.id === relative(2)),
+      left: game.players.find(p => p.id === relative(3)),
+    };
+  }, [game, viewerSeatId]);
+
+  function getPlayerTargetEl(playerId) {
+    if (!playerId) return null;
+    if (playerId === viewerSeatId) return handPanelRef.current;
+    return document.querySelector(`[data-player-seat="${playerId}"]`);
+  }
+
+  function startCardFlight({ card, back=false, fromEl, toEl, direction="draw" }) {
+    if (!fromEl || !toEl || typeof window === "undefined") return;
+    const from = fromEl.getBoundingClientRect();
+    const to = toEl.getBoundingClientRect();
+    const startX = from.left + from.width / 2;
+    const startY = from.top + from.height / 2;
+    const endX = to.left + to.width / 2;
+    const endY = to.top + to.height / 2;
+    clearTimeout(flightTimerRef.current);
+    setCardFlight({
+      card,
+      back,
+      direction,
+      style: {
+        "--flight-x": `${startX}px`,
+        "--flight-y": `${startY}px`,
+        "--flight-dx": `${endX - startX}px`,
+        "--flight-dy": `${endY - startY}px`,
+      },
+    });
+    flightTimerRef.current = setTimeout(() => setCardFlight(null), 620);
+  }
+
+  function queueCardFlight(args, delay = 0) {
+    const timer = setTimeout(() => startCardFlight(args), delay);
+    flightQueueTimersRef.current.push(timer);
+    flightQueueTimersRef.current = flightQueueTimersRef.current.slice(-8);
+  }
+
+  function playerFromLogEntry(entry) {
+    if (!entry || !game?.players?.length) return null;
+    return game.players
+      .filter(p => p.type !== "empty")
+      .sort((a,b) => (b.name || "").length - (a.name || "").length)
+      .find(p => entry.startsWith(p.name || p.id));
+  }
+
+  function animateBotLogEntries(current, previous) {
+    const previousFirst = previous.log?.[0];
+    const newEntries = [];
+    for (const entry of current.log || []) {
+      if (entry === previousFirst) break;
+      newEntries.push(entry);
+    }
+    if (!newEntries.length) return false;
+
+    let queued = false;
+    [...newEntries].reverse().forEach((entry, index) => {
+      const player = playerFromLogEntry(entry);
+      if (!player || player.type !== "bot") return;
+      const delay = index * 540;
+      if (entry.includes(" comprou ")) {
+        const fromEl = entry.includes(" do descarte") ? discardPileRef.current : deckPileRef.current;
+        queueCardFlight({ back:true, fromEl, toEl:getPlayerTargetEl(player.id), direction:"draw" }, delay);
+        queued = true;
+      } else if (entry.includes(" descartou ")) {
+        queueCardFlight({ card: current.discardTop, back:false, fromEl:getPlayerTargetEl(player.id), toEl:discardPileRef.current, direction:"discard" }, delay);
+        queued = true;
+      }
+    });
+    return queued;
+  }
+
+  useEffect(() => {
+    if (!game?.players?.length) return;
+    const current = {
+      drawCount: game.drawCount ?? 0,
+      discardTopId: game.discardPile?.[0]?.id || null,
+      discardTop: game.discardPile?.[0] || null,
+      players: Object.fromEntries((game.players || []).map(p => [p.id, {
+        id: p.id,
+        type: p.type,
+        count: p.cardCount ?? p.cards?.length ?? 0,
+        cards: p.cards || [],
+      }])),
+      log: game.log || [],
+    };
+    const previous = previousGameRef.current;
+    previousGameRef.current = current;
+    if (!previous || game.phase === "lobby") return;
+    const botLogAnimated = animateBotLogEntries(current, previous);
+
+    for (const player of game.players || []) {
+      const before = previous.players[player.id];
+      const after = current.players[player.id];
+      if (!before || !after) continue;
+      const delta = after.count - before.count;
+      if (delta === 1 && !(botLogAnimated && player.type === "bot")) {
+        const beforeIds = new Set(before.cards.map(c => c.id));
+        const addedCard = after.cards.find(c => !beforeIds.has(c.id));
+        const sourceEl = current.discardTopId !== previous.discardTopId && previous.discardTopId
+          ? discardPileRef.current
+          : deckPileRef.current;
+        startCardFlight({
+          card: player.id === viewerSeatId ? addedCard : null,
+          back: player.id !== viewerSeatId || !addedCard,
+          fromEl: sourceEl,
+          toEl: getPlayerTargetEl(player.id),
+          direction: "draw",
+        });
+        break;
+      }
+      if (delta === -1 && !(botLogAnimated && player.type === "bot") && current.discardTopId && current.discardTopId !== previous.discardTopId) {
+        startCardFlight({
+          card: current.discardTop,
+          back: false,
+          fromEl: getPlayerTargetEl(player.id),
+          toEl: discardPileRef.current,
+          direction: "discard",
+        });
+        break;
+      }
+    }
+  }, [game, viewerSeatId]);
+
+  function toggleCard(id) {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        setPeekedCardId(null);
+      } else {
+        next.add(id);
+        setPeekedCardId(id);
+      }
+      return next;
+    });
+  }
+  function discardSelected() {
+    if (selected.size !== 1) return;
+    const [cardId] = [...selected];
+    setSelected(new Set());
+    setPeekedCardId(null);
+    action("discard", { cardId });
+  }
+  function meldSelected() {
+    if (selected.size < 3) return;
+    const cardIds = [...selected];
+    setSelected(new Set());
+    setPeekedCardId(null);
+    action("meld", { cardIds });
+  }
+
+  function sortBySequence() {
+    if (!me?.cards?.length) return;
+    const sorted = [...me.cards].sort((a,b)=>{
+      if (a.isJoker && b.isJoker) return 0;
+      if (a.isJoker) return 1;
+      if (b.isJoker) return -1;
+      const suitDiff = (SUIT_ORDER[a.suit] ?? 9) - (SUIT_ORDER[b.suit] ?? 9);
+      if (suitDiff) return suitDiff;
+      return (VALUE_RANK[a.value] ?? 99) - (VALUE_RANK[b.value] ?? 99);
+    });
+    setSelected(new Set());
+    setPeekedCardId(null);
+    sendReorder(sorted);
+  }
+
+  function sortByGroups() {
+    if (!me?.cards?.length) return;
+    const counts = new Map();
+    for (const c of me.cards) if (!c.isJoker) counts.set(c.value, (counts.get(c.value) || 0) + 1);
+    const sorted = [...me.cards].sort((a,b)=>{
+      if (a.isJoker && b.isJoker) return 0;
+      if (a.isJoker) return 1;
+      if (b.isJoker) return -1;
+      const groupDiff = (counts.get(b.value) || 0) - (counts.get(a.value) || 0);
+      if (groupDiff) return groupDiff;
+      const rankDiff = (VALUE_RANK[a.value] ?? 99) - (VALUE_RANK[b.value] ?? 99);
+      if (rankDiff) return rankDiff;
+      return (SUIT_ORDER[a.suit] ?? 9) - (SUIT_ORDER[b.suit] ?? 9);
+    });
+    setSelected(new Set());
+    setPeekedCardId(null);
+    sendReorder(sorted);
+  }
+
+  function startTouchCard(e, card) {
+    if (e.pointerType === "mouse") return;
+    if (!me?.cards?.some(c => c.id === card.id)) return;
+    const ids = selected.has(card.id) ? [...selected] : [card.id];
+    const rect = e.currentTarget.getBoundingClientRect();
+    const offsetX = e.clientX - (rect.left + rect.width / 2);
+    const offsetY = e.clientY - (rect.top + rect.height / 2);
+    // No "peek/lift" on touch-down: at this point we don't know yet whether the
+    // user will tap or drag, and lifting the card on every touch felt wrong.
+    // Drag feedback is the ghost that follows the finger; tap feedback is the
+    // normal selected state from toggleCard on click.
+    clearTimeout(touchDragRef.current.timer);
+    dragRef.current = { ids, source: "hand" };
+    touchDragRef.current = { active:true, ready:true, dragging:false, ids, startX:e.clientX, startY:e.clientY, x:e.clientX, y:e.clientY, offsetX, offsetY, timer:null };
+  }
+
+  useEffect(() => {
+    function cleanupTouchDrag() {
+      clearTimeout(touchDragRef.current.timer);
+      if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
+      touchDragRef.current = { active:false, ready:false, dragging:false, ids:[], startX:0, startY:0, x:0, y:0, offsetX:0, offsetY:0, timer:null };
+      dragRef.current = { ids: [], source: null };
+      setGhost(null);
+      setDragOverIdx(null);
+      setDropTarget(null);
+      document.body.classList.remove("touch-dragging");
+    }
+
+    function onPointerMove(e) {
+      const d = touchDragRef.current;
+      if (!d.active) return;
+      const dx = e.clientX - d.startX;
+      const dy = e.clientY - d.startY;
+      if (!d.dragging && !d.ready) {
+        if (Math.hypot(dx, dy) <= 7) return;
+        d.ready = true;
+      }
+      if (!d.dragging && Math.hypot(dx, dy) > 9) {
+        d.dragging = true;
+        setPeekedCardId(null);
+        suppressNextClickRef.current = true;
+        document.body.classList.add("touch-dragging");
+        // Set ghost content ONCE at drag start (single re-render).
+        setGhost({ cards: (me?.cards || []).filter(c => d.ids.includes(c.id)).slice(0,3), count: d.ids.length });
+      }
+      if (!d.dragging) return;
+      e.preventDefault();
+      d.x = e.clientX;
+      d.y = e.clientY;
+
+      // Move the ghost via GPU-accelerated transform + rAF — no React re-render
+      // per frame, and transform (not left/top) so the browser composites it on
+      // the GPU for buttery-smooth following of the finger.
+      const gx = e.clientX - (d.offsetX || 0);
+      const gy = e.clientY - (d.offsetY || 0);
+      if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
+      ghostRafRef.current = requestAnimationFrame(() => {
+        if (ghostRef.current) {
+          ghostRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -115%)`;
+        }
+      });
+
+      // Highlights only re-render when the drop target actually changes.
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const handEl = el?.closest?.("[data-hand-idx]");
+      const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
+      const newDragIdx = handEl ? Number(handEl.dataset.handIdx) : null;
+      const newDrop = meldEl ? { playerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex) } : null;
+      setDragOverIdx(prev => (prev === newDragIdx ? prev : newDragIdx));
+      setDropTarget(prev => {
+        if (!prev && !newDrop) return prev;
+        if (prev && newDrop && prev.playerId === newDrop.playerId && prev.groupIndex === newDrop.groupIndex) return prev;
+        return newDrop;
+      });
+    }
+
+    function onPointerUp(e) {
+      const d = touchDragRef.current;
+      if (!d.active) return;
+      if (!d.dragging) { cleanupTouchDrag(); return; }
+      e.preventDefault();
+      const ids = d.ids || [];
+      // iOS Safari sometimes reports clientX/clientY as 0 on pointerup.
+      // Fall back to the last coordinates tracked during pointermove.
+      const dropX = e.clientX || d.x;
+      const dropY = e.clientY || d.y;
+      const el = document.elementFromPoint(dropX, dropY);
+      const handEl = el?.closest?.("[data-hand-idx]");
+      const discardEl = el?.closest?.("[data-discard-drop]");
+      const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
+      const tableEl = el?.closest?.("[data-table-drop]");
+
+      if (discardEl && canDiscard && ids.length === 1) {
+        setSelected(new Set());
+        setPeekedCardId(null);
+        action("discard", { cardId: ids[0] });
+      } else if (meldEl && canDiscard && me?.hasDropped && ids.length === 1) {
+        const rect = meldEl.getBoundingClientRect();
+        const horizontal = rect.width >= rect.height;
+        const side = horizontal
+          ? (dropX < rect.left + rect.width / 2 ? "left" : "right")
+          : (dropY < rect.top + rect.height / 2 ? "left" : "right");
+        action("addToMeld", { cardId: ids[0], targetPlayerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex), side });
+      } else if (handEl && me?.cards?.length && ids.length) {
+        const targetIdx = Number(handEl.dataset.handIdx);
+        const moving = me.cards.filter(c => ids.includes(c.id));
+        const remaining = me.cards.filter(c => !ids.includes(c.id));
+        const beforeTarget = me.cards.findIndex(c => c.id === me.cards[targetIdx]?.id);
+        const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
+        const insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
+        sendReorder([...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)]);
+      } else if (tableEl && canDiscard && !me?.hasDropped && ids.length >= 3) {
+        setSelected(new Set());
+        setPeekedCardId(null);
+        action("meld", { cardIds: ids });
+      }
+      cleanupTouchDrag();
+    }
+
+    window.addEventListener("pointermove", onPointerMove, { passive:false });
+    window.addEventListener("pointerup", onPointerUp, { passive:false });
+    window.addEventListener("pointercancel", cleanupTouchDrag);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", cleanupTouchDrag);
+    };
+  }, [me, canDiscard, selected, code, pendingAction]);
+
+  // ---------- presentation ----------
+
+  function renderSeat(player, orientation, compact = false) {
+    if (!player || player.type === "empty") {
+      return (
+        <div className={`seat seat-${orientation} empty-seat`}>
+          <div className="seat-avatar">+</div>
+          <div className="seat-plate"><span className="seat-name">Livre</span></div>
+        </div>
+      );
+    }
+    return (
+      <PlayerSeat
+        player={player}
+        orientation={orientation}
+        compact={compact}
+        active={game.turn === player.id}
+      />
+    );
+  }
+
+  if (!game && pendingAction && reconnectAttemptedRef.current) {
+    return (
+      <div className="lobby-screen">
+        <h1 className="lobby-title">CONTINENTAL</h1>
+        <p className={connected ? "lobby-status ok" : "lobby-status bad"}>{connected ? "● online" : "● offline"}</p>
+        <div className="lobby-panel">
+          <div className="modal-title">A reconectar...</div>
+          <p className="lobby-hint">A tentar voltar à sala {code || globalStore.getItem("continental_roomCode") || ""}.</p>
+          <button className="btn full" onClick={leaveLocalRoom}>Cancelar / sair da sala</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!game) {
+    return (
+      <NewLobby
+        connected={connected}
+        error={error}
+        name={name}
+        setName={setName}
+        code={code}
+        setCode={setCode}
+        createRoom={() => emit("create_room", { name })}
+        joinRoom={joinOrReconnect}
+      />
+    );
+  }
+
+  const hint = canContra
+    ? "Decide se queres comprar contra"
+    : canDraw
+      ? "Compre uma carta para continuar"
+      : canDiscard
+        ? "Descarte ou abata"
+        : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
+
+  return (
+    <div className="game-root">
+      <div className="top-bar">
+        <span className="title">CONTINENTAL</span>
+        <span className="round-info">{inLobby ? `Sala ${game.roomCode}` : `${round.label} · ${round.goalPT} · ${round.cards} cartas`}</span>
+        <div className="actions">
+          <span className="net-status"><span className={connected ? "net-dot ok" : "net-dot bad"} />{connected ? "online" : "offline"}</span>
+          {!inLobby && <button className="btn" onClick={() => setShowBoard(v => !v)}>Placar</button>}
+          {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
+          <button className="btn" onClick={copyInviteLink}>Link</button>
+          {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Add Bot</button>}
+          {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
+          <button className="btn ghost" onClick={leaveLocalRoom}>Sair</button>
+        </div>
+      </div>
+
+      {error && <div className="toast-error">{error}</div>}
+
+      <div
+        className="table-felt"
+        data-table-drop="true"
+        onDragOver={e => canDiscard && !me?.hasDropped && e.preventDefault()}
+        onDrop={onMeldZoneDrop}
+      >
+        <div className="table-wood-frame">
+          <div className="table-inner">
+            {!inLobby && renderSeat(positions.top, "top", true)}
+            {!inLobby && renderSeat(positions.left, "left")}
+            {!inLobby && renderSeat(positions.right, "right")}
+
+            {!inLobby && <Melds player={positions.top} orientation="horizontal" className="melds-top" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
+            {!inLobby && <Melds player={positions.left} orientation="vertical" className="melds-left" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
+            {!inLobby && <Melds player={positions.right} orientation="vertical" className="melds-right" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
+
+            {inLobby ? (
+              <div className="lobby-center">
+                <div className="modal-sub">CÓDIGO DA SALA</div>
+                <div className="lobby-room-code">{game.roomCode}</div>
+                <div className="lobby-seats">
+                  {(game.players || []).map(p => (
+                    <div key={p.id} className={p.type === "empty" ? "lobby-seat empty" : "lobby-seat"}>
+                      <span>{p.type === "empty" ? "Livre" : displayName(p, viewerSeatId)}</span>
+                      <span className={startReady[p.id] ? "seat-state ready" : "seat-state"}>
+                        {p.type === "empty" ? "à espera" : p.type === "bot" ? "bot" : startReady[p.id] ? "pronto ✓" : "a preparar..."}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="lobby-hint">{roomFull ? "Sala cheia — já podes iniciar o jogo!" : "Partilha o link ou adiciona bots para preencher a sala."}</p>
+                <button className="btn" onClick={copyInviteLink}>Copiar link de convite</button>
+              </div>
+            ) : (
+              <CenterPiles
+                drawCount={game.drawCount ?? 0}
+                topDiscard={topDiscard}
+                canDraw={canDraw && !actionBlocked}
+                highlight={canDraw}
+                hint={hint}
+                onDrawDeck={() => action("drawDeck")}
+                onDrawDiscard={() => action("drawDiscard")}
+                deckRef={deckPileRef}
+                discardRef={discardPileRef}
+                onDiscardDragOver={e => canDiscard && e.preventDefault()}
+                onDiscardDrop={onDiscardDrop}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {!inLobby && (
+        <div className="table-bottom">
+          {me?.hasDropped && me?.meldedGroups?.length > 0 && (
+            <Melds player={me} orientation="horizontal" className="melds-mine" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+          )}
+          <div className="hand-actions">
+            <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
+            {selected.size > 0 && (me?.hasDropped
+              ? <span className="sel-badge warn">Já abateste</span>
+              : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}
+            <button className="btn" onClick={sortBySequence}>Sequência</button>
+            <button className="btn" onClick={sortByGroups}>Pares/Trios</button>
+            <button className="btn" disabled={!canDiscard || selected.size !== 1 || actionBlocked} onClick={discardSelected}>Descartar</button>
+            <button className="btn accent" disabled={!canDiscard || selected.size < 3 || me?.hasDropped || actionBlocked} onClick={meldSelected}>Abater</button>
+          </div>
+          <div ref={handPanelRef} className="hand-panel" data-player-seat={viewerSeatId}>
+            <Hand
+              cards={me?.cards || []}
+              selected={selected}
+              peekedId={peekedCardId}
+              dragOverIdx={dragOverIdx}
+              onPointerDownCard={startTouchCard}
+              onClickCard={(card) => {
+                if (suppressNextClickRef.current) { suppressNextClickRef.current = false; return; }
+                toggleCard(card.id);
+              }}
+              onDoubleClickCard={(card) => canDiscard && !actionBlocked && action("discard", { cardId: card.id })}
+              draggable
+              onDragStartCard={onCardDragStart}
+              onDragOverCard={onCardDragOver}
+              onDropCard={onCardDrop}
+              onDragEndCard={onDragEnd}
+            />
+          </div>
+        </div>
+      )}
+
+      {ghost && (
+        <div ref={ghostRef} className="drag-ghost" style={{ transform: "translate3d(-9999px,-9999px,0) translate(-50%,-115%)" }}>
+          <div className="drag-ghost-cards">
+            {(ghost.cards || []).map((c, i) => <PlayingCard key={c.id || i} card={c} size="md" />)}
+            {ghost.count > 1 && <span className="drag-ghost-count">{ghost.count}</span>}
+          </div>
+        </div>
+      )}
+
+      {cardFlight && (
+        <div className={`card-flight ${cardFlight.direction}`} style={cardFlight.style}>
+          <PlayingCard card={cardFlight.card} back={cardFlight.back} size="md" />
+        </div>
+      )}
+
+      {canContra && (
+        <ContraModal
+          card={contraCard}
+          needsPenalty={contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy)}
+          blocked={actionBlocked}
+          onBuy={() => action("buyContra")}
+          onPass={() => action("passContra")}
+        />
+      )}
+      <RoundEndModalNew game={game} meId={viewerSeatId} onNextRound={() => action("nextRound")} />
+      {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
+      {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}
+    </div>
+  );
+}

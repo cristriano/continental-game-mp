@@ -19,6 +19,12 @@ export function Hand({
   onClickCard,
   onDoubleClickCard,
   canInteract = true,
+  // HTML5 drag & drop (desktop mouse). Touch uses the pointer handlers above.
+  draggable = false,
+  onDragStartCard,
+  onDragOverCard,
+  onDropCard,
+  onDragEndCard,
 }) {
   const n = cards.length || 1;
   return (
@@ -50,6 +56,11 @@ export function Hand({
             onPointerDown={canInteract ? (e) => onPointerDownCard?.(e, card) : undefined}
             onClick={canInteract ? () => onClickCard?.(card) : undefined}
             onDoubleClick={canInteract ? () => onDoubleClickCard?.(card) : undefined}
+            draggable={draggable}
+            onDragStart={draggable ? (e) => onDragStartCard?.(e, card, idx) : undefined}
+            onDragOver={draggable ? (e) => onDragOverCard?.(e, idx) : undefined}
+            onDrop={draggable ? (e) => onDropCard?.(e, idx) : undefined}
+            onDragEnd={draggable ? () => onDragEndCard?.() : undefined}
           >
             <PlayingCard card={card} size="md" selected={isSel} />
           </div>
