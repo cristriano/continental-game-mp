@@ -106,6 +106,15 @@ export default function App() {
   const [handEpoch, setHandEpoch] = useState(0);
   const suppressNextClickRef = useRef(false);
   const [pendingAction, setPendingAction] = useState(false);
+  // Watchdog: if an ack is lost (e.g. the socket hiccups during a screen
+  // rotation), pendingAction would stay true forever and brick every action
+  // button. Auto-clear it after 10s so the UI never locks up.
+  const pendingWatchdogRef = useRef(null);
+  const armPendingWatchdog = () => {
+    clearTimeout(pendingWatchdogRef.current);
+    pendingWatchdogRef.current = setTimeout(() => setPendingAction(false), 10000);
+  };
+  useEffect(() => () => clearTimeout(pendingWatchdogRef.current), []);
   const reconnectAttemptedRef = useRef(false);
   const deckPileRef = useRef(null);
   const discardPileRef = useRef(null);
@@ -210,6 +219,7 @@ export default function App() {
   }
 
   function ackHandler(res) {
+    clearTimeout(pendingWatchdogRef.current);
     setPendingAction(false);
     if (!res?.ok) {
       const msg = res?.error || "Unknown error";
@@ -245,6 +255,7 @@ export default function App() {
   }
   const emit = (event, payload) => {
     setPendingAction(true);
+    armPendingWatchdog();
     socket.emit(event, payload, ackHandler);
   };
 
@@ -264,6 +275,7 @@ export default function App() {
   const action = (type, payload = {}) => {
     if (pendingAction && type !== "reorderHand") return;
     setPendingAction(true);
+    armPendingWatchdog();
     socket.emit("action", { code, type, payload }, ackHandler);
   };
 
@@ -841,8 +853,13 @@ export default function App() {
     function onPointerUp(e) {
       const d = touchDragRef.current;
       if (!d.active) return;
-      if (!d.dragging) { cleanupTouchDrag(); return; }
-      e.preventDefault();
+      // try/finally: a stale active drag must never survive the pointerup —
+      // it made every later tap run the drop logic and swallow the click
+      // (buttons like Comprar/Passar stopped responding until a rotation
+      // fired pointercancel and cleaned the state).
+      try {
+        if (!d.dragging) return;
+        e.preventDefault();
       const ids = d.ids || [];
       // iOS Safari sometimes reports clientX/clientY as 0 on pointerup.
       // Fall back to the last coordinates tracked during pointermove.
@@ -904,16 +921,22 @@ export default function App() {
         flyCardsToZone(ids, myMeldsEl(), ghostRef.current);
         action("meld", { cardIds: ids });
       }
-      cleanupTouchDrag();
+      } finally {
+        cleanupTouchDrag();
+      }
     }
 
     window.addEventListener("pointermove", onPointerMove, { passive:false });
     window.addEventListener("pointerup", onPointerUp, { passive:false });
     window.addEventListener("pointercancel", cleanupTouchDrag);
+    // Rotating the device mid-gesture can swallow the pointerup/pointercancel;
+    // drop any in-flight drag state so the new orientation starts clean.
+    window.addEventListener("orientationchange", cleanupTouchDrag);
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", cleanupTouchDrag);
+      window.removeEventListener("orientationchange", cleanupTouchDrag);
     };
   }, [me, canDiscard, selected, code, pendingAction]);
 
@@ -1122,7 +1145,6 @@ export default function App() {
                 if (suppressNextClickRef.current) { suppressNextClickRef.current = false; return; }
                 toggleCard(card.id);
               }}
-              onDoubleClickCard={(card) => canDiscard && !actionBlocked && action("discard", { cardId: card.id })}
               draggable
               onDragStartCard={onCardDragStart}
               onDragOverCard={onCardDragOver}

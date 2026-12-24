@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { PlayingCard } from "./PlayingCard.jsx";
 import { Timer } from "./Timer.jsx";
 
@@ -9,6 +10,11 @@ import { Timer } from "./Timer.jsx";
  * Top seats lay out in a row (avatar + plate + horizontal stack).
  * During the player's own turn window, a countdown ring badges the avatar
  * (timerSeconds = remaining seconds, null hides it).
+ *
+ * The stack overlap is measured in JS so EVERY card back stays visible
+ * inside the stack's CSS max-height/max-width: a fixed overlap with
+ * overflow:hidden clipped the stack once a hand grew past ~7 cards, which
+ * made players' cards look "missing".
  */
 export function PlayerSeat({
   player,
@@ -19,10 +25,39 @@ export function PlayerSeat({
   timerSeconds = null,
   timerTotal = 90,
 }) {
-  if (!player) return null;
-  const count = player.cardCount ?? player.cards?.length ?? 0;
+  const stackRef = useRef(null);
+  const [stackOverlap, setStackOverlap] = useState(null); // negative margin, px
+  const count = player ? (player.cardCount ?? player.cards?.length ?? 0) : 0;
   const shown = Math.min(count, maxStack);
   const vertical = orientation === "left" || orientation === "right";
+
+  useLayoutEffect(() => {
+    const el = stackRef.current;
+    if (!el || shown < 2) { setStackOverlap(null); return; }
+    const measure = () => {
+      const cardEl = el.querySelector(".card");
+      if (!cardEl) return;
+      const cs = getComputedStyle(el);
+      const cardSize = vertical ? cardEl.offsetHeight : cardEl.offsetWidth;
+      const limit = vertical ? parseFloat(cs.maxHeight) : parseFloat(cs.maxWidth);
+      const cap = Number.isFinite(limit) && limit > 0 ? limit : cardSize * shown;
+      // step = distance between consecutive card starts (= visible strip).
+      // Keep the classic tight look for small hands (<=12px), tighten down
+      // to a 5px floor as the hand grows so all backs fit inside the cap.
+      const step = Math.max(5, Math.min(12, (cap - cardSize) / (shown - 1)));
+      setStackOverlap(Math.round(step - cardSize));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [shown, vertical]);
+
+  if (!player) return null;
 
   return (
     <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""}`} data-player-seat={player.id}>
@@ -42,7 +77,14 @@ export function PlayerSeat({
       </div>
       {active && <span className="seat-turn">▶</span>}
       {shown > 0 && (
-        <div className={`seat-stack ${vertical ? "v" : "h"}`} aria-hidden="true">
+        <div
+          ref={stackRef}
+          className={`seat-stack ${vertical ? "v" : "h"}`}
+          aria-hidden="true"
+          style={stackOverlap != null
+            ? (vertical ? { "--stack-mt": `${stackOverlap}px` } : { "--stack-ml": `${stackOverlap}px` })
+            : undefined}
+        >
           {Array.from({ length: shown }).map((_, i) => (
             <PlayingCard key={i} back size="xs" />
           ))}

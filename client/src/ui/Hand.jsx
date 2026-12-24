@@ -10,7 +10,7 @@ import { PlayingCard } from "./PlayingCard.jsx";
  *
  * props:
  *  cards, selected(Set), peekedId, dragOverIdx,
- *  onPointerDownCard(e, card), onClickCard(card), onDoubleClickCard(card),
+ *  onPointerDownCard(e, card), onClickCard(card),
  *  canInteract
  *  draggable + onDragStartCard/onDragOverCard/onDropCard/onDragEndCard (HTML5, mouse)
  *  flightHiddenIds  cards hidden while a flight animation carries them
@@ -33,7 +33,6 @@ export function Hand({
   dragOverIdx,
   onPointerDownCard,
   onClickCard,
-  onDoubleClickCard,
   canInteract = true,
   draggable = false,
   onDragStartCard,
@@ -51,12 +50,22 @@ export function Hand({
   // Widest fan that keeps every card on screen: measure the container and
   // the real card width (they differ per orientation / screen size), then
   // give each card the largest strip that fits, capped for looks and floored
-  // so cards never fully cover each other. Re-measures on hand size changes
-  // and window resizes/rotations.
+  // so cards never fully cover each other.
+  //
+  // Measurement must happen AFTER layout settles: iOS fires resize events
+  // with intermediate sizes during the rotation animation, while media
+  // queries can still hold the previous orientation's card size — measuring
+  // then produced a wrong overlap (e.g. portrait card width with a landscape
+  // container) that collapsed the fan into a stack or shrank it to a sliver.
+  // ResizeObserver fires post-layout on every container size change, and the
+  // orientationchange handler re-measures once more after the rotation
+  // settles, so the fan always ends up computed from final values.
   useLayoutEffect(() => {
     const el = handRef.current;
     if (!el) return;
-    const measure = () => {
+    let raf = 0;
+    let settleTimer = 0;
+    const measureNow = () => {
       const cardEls = el.querySelectorAll(".hand-card .card");
       const count = cardEls.length;
       if (count < 2) { setFanOverlap(0); return; }
@@ -66,9 +75,27 @@ export function Hand({
       const strip = Math.max(14, Math.min(38, (avail - cardW) / (count - 1)));
       setFanOverlap(Math.max(0, Math.round(cardW - strip)));
     };
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measureNow);
+    };
+    const onRotate = () => {
+      measure();
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(measure, 400);
+    };
     measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    window.addEventListener("orientationchange", onRotate);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(settleTimer);
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", onRotate);
+    };
   }, [cards.length]);
 
   const hidden = dragInfo?.hiddenIds || [];
@@ -129,13 +156,15 @@ export function Hand({
               "--rot": `${rotate}deg`,
               "--lift": `${translateY}px`,
               "--dx": `${dx}px`,
-              zIndex: isSel ? 40 : idx,
+              // Natural fan order even when selected: a z-index jump made the
+              // selected (lifted) card cover its right neighbor's tappable
+              // strip, so tapping the neighbor deselected this card instead.
+              zIndex: idx,
             }}
             data-hand-idx={idx}
             data-card-id={card.id}
             onPointerDown={canInteract && !isDragged ? (e) => onPointerDownCard?.(e, card) : undefined}
             onClick={canInteract ? () => onClickCard?.(card) : undefined}
-            onDoubleClick={canInteract ? () => onDoubleClickCard?.(card) : undefined}
             draggable={draggable && !isDragged}
             onDragStart={draggable && !isDragged ? (e) => onDragStartCard?.(e, card, idx) : undefined}
             onDragOver={draggable ? (e) => onDragOverCard?.(e, idx) : undefined}

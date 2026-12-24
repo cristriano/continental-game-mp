@@ -70,9 +70,16 @@
   touch-action: none; /* drag yields to JS from the first touch (iOS fix) */
 }
 .hand-card:first-child { margin-left: 0; }
-.hand-card.selected { transform: translateX(var(--dx, 0px)) rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 10px)); z-index: 40; }
+/* Selected cards keep the fan's natural z-order (no z-index jump): the lift +
+   outline + glow mark the selection, and the card never covers its right
+   neighbor's tappable strip. */
+.hand-card.selected { transform: translateX(var(--dx, 0px)) rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 8px)); }
+/* the card itself keeps only the outline/glow when selected inside the hand —
+   the old extra translateY(-6px) stacked with the wrapper lift made selected
+   cards ride too high and look oversized */
+.hand-card .card.selected { transform: none; }
 .hand-card.drag-over { outline: 2px dashed var(--metal-2); outline-offset: 2px; border-radius: var(--r-card); }
-.hand-card.peeked { transform: translateX(var(--dx, 0px)) rotate(0deg) translateY(-14px) scale(1.06); z-index: 45; }
+.hand-card.peeked { transform: translateX(var(--dx, 0px)) rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 12px)); }
 /* hand cards run larger than table cards: bigger touch targets on phones.
    Media queries below (narrow portrait / landscape / desktop) override the
    size-md class at equal specificity and later in the file, so small screens
@@ -129,7 +136,7 @@
   }
   .table-bottom > * { pointer-events: auto; }
   /* ...except on the cards themselves; empty fan areas stay click-through */
-  .hand { height: 80px; pointer-events: none; }
+  .hand { height: 72px; pointer-events: none; }
   .hand .hand-card {
     pointer-events: auto;
     /* flatter fan at short heights: less rotation, tips arc upward
@@ -185,9 +192,9 @@
   .seat-name { font-size: 11px; max-width: 110px; }
   .seat-count { font-size: 13px; }
   .seat-plate { min-width: 64px; }
-  .seat-stack.h .card { margin-left: -18px; }
+  .seat-stack.h .card { margin-left: var(--stack-ml, -18px); }
   .seat-stack.v { max-height: 240px; }
-  .seat-stack.v .card { margin-top: -30px; }
+  .seat-stack.v .card { margin-top: var(--stack-mt, -30px); }
   .table-hint { font-size: 12px; }
   .pile-label { font-size: 10px; }
   .timer-text { font-size: 15px; }

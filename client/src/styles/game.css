@@ -128,9 +128,10 @@ body.touch-dragging { cursor: grabbing; }
    Each player's open cards sit in a FIXED zone in front of them:
    - portrait/desktop: top player below the top seat, side players in edge
      columns below their seats, me at the felt bottom;
-   - landscape: top player in the top-left column, side players in the
-     bottom corners below their seats, me in a strip inside the bottom
-     overlay directly above my hand.
+   - landscape: top player directly BELOW his seat in a horizontal row,
+     side players IN FRONT of their seats (toward the table center) with
+     groups stacked vertically, me in a strip inside the bottom overlay
+     directly above my hand.
    Zones are always rendered at fixed positions (empty = invisible), so the
    table never shifts when a player opens. */
 .melds { position: relative; z-index: 4; display: flex; flex-direction: column; gap: 3px; align-items: center; }
@@ -153,38 +154,67 @@ body.touch-dragging { cursor: grabbing; }
 
 /* portrait + desktop (base) */
 .melds-zone-top { top: 70px; left: 50%; transform: translateX(-50%); width: 62%; max-height: 100px; }
-.melds-zone-left { left: 6px; top: 56%; width: 96px; max-height: 160px; }
-.melds-zone-right { right: 6px; top: 56%; width: 96px; max-height: 160px; }
+.melds-zone-left { left: 6px; top: 56%; width: 100px; max-height: 150px; }
+.melds-zone-right { right: 6px; top: 56%; width: 100px; max-height: 150px; }
 .melds-zone-me { left: 4%; right: 4%; bottom: 6px; top: auto; transform: none; max-height: 90px; }
 .melds-zone-me-overlay { display: none; }
 /* fixed table geometry so nothing jumps when players open */
-.seat-left, .seat-right { top: 40%; }
-.seat-stack.v { max-height: 90px; }
+.seat-left, .seat-right { top: 36%; }
+.seat-stack.v { max-height: 104px; }
 .center-piles { top: 46%; }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  /* top player -> top-left column (nearest corner to the top-center seat) */
-  .melds-zone-top { top: 8px; left: 8px; transform: none; width: 240px; max-height: 100px; justify-content: flex-start; }
-  /* side players -> bottom corners, below their seats */
-  .melds-zone-left { top: auto; bottom: 6px; left: 8px; width: 240px; max-height: 70px; justify-content: flex-start; }
-  .melds-zone-right { top: auto; bottom: 6px; right: 8px; width: 240px; max-height: 70px; justify-content: flex-end; }
-  .melds-zone-top .melds-groups, .melds-zone-left .melds-groups, .melds-zone-right .melds-groups {
-    flex-direction: row; flex-wrap: wrap; justify-content: flex-start;
+  /* side seats move up to free the middle band for piles and meld zones */
+  .seat-left, .seat-right { top: 32%; }
+  .seat-top { top: 4px; }
+  .seat-stack.v { max-height: 104px; }
+  .seat-stack.h { max-width: 130px; }
+
+  /* top player -> directly BELOW his seat, groups in a horizontal row */
+  .melds-zone-top {
+    top: 46px; left: 50%; transform: translateX(-50%);
+    width: min(42%, 460px); max-height: 48px;
   }
-  .melds-zone-right .melds-groups { justify-content: flex-end; }
+  .melds-zone-top .melds-groups { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .melds-zone-top .card.size-xs { width: 22px; height: 30px; }
+  .melds-zone-top .meld-cards .card { margin-left: -12px; }
+
+  /* side players -> IN FRONT of their seat (toward the center), groups
+     stacked VERTICALLY so they fit the narrow edge column */
+  .melds-zone-left { left: 84px; top: 32%; transform: translateY(-50%); width: 104px; max-height: 76%; justify-content: flex-start; }
+  .melds-zone-right { right: 84px; top: 32%; transform: translateY(-50%); width: 104px; max-height: 76%; justify-content: flex-end; }
+  .melds-zone-left .melds-groups, .melds-zone-right .melds-groups {
+    flex-direction: column; flex-wrap: nowrap; gap: 4px; align-items: flex-start;
+  }
+  .melds-zone-right .melds-groups { align-items: flex-end; }
+  .melds-zone-left .card.size-xs, .melds-zone-right .card.size-xs { width: 22px; height: 30px; }
+  .melds-zone-left .meld-cards .card, .melds-zone-right .meld-cards .card { margin-left: -12px; }
+
   /* me -> strip inside the bottom overlay, directly above my hand */
   .melds-zone-me { display: none; }
-  .melds-zone-me-overlay { display: flex; justify-content: center; max-height: 52px; padding: 0 8px 2px; }
-  .seat-left, .seat-right { top: 54%; }
-  .seat-stack.v { max-height: 60px; }
-  .seat-stack.h { max-width: 100px; overflow: hidden; }
-  .center-piles { top: 30%; }
+  .melds-zone-me-overlay { display: flex; justify-content: center; max-height: 48px; padding: 0 8px 2px; }
+  .melds-zone-me-overlay .card.size-xs { width: 22px; height: 30px; }
+  .melds-zone-me-overlay .meld-cards .card { margin-left: -12px; }
+
+  /* piles: top-anchored under the top player's zone, with smaller cards so
+     the center column fits seat + melds + piles + my strip + actions + hand */
+  .center-piles { top: 104px; transform: translateX(-50%); gap: 6px; }
+  .center-piles .card.size-md { width: 36px; height: 52px; }
+
+  /* the adjacent seat already shows the owner's name — the in-zone caption
+     only added height (it pushed the top zone's groups onto the hint) */
+  .melds-zone .meld-owner { display: none; }
 }
 
 /* ---------- Modals ---------- */
+/* absolute (not fixed): all modals render inside .game-root (position:
+   relative, 100dvh x 100vw). iOS Safari keeps stale dimensions on fixed
+   elements across an orientation change, which left the overlay covering
+   the wrong area and the Comprar/Passar buttons untappable until the next
+   rotation; anchoring to the root makes the overlay resize with it. */
 .modal-overlay {
-  position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center;
-  background: rgba(0,0,0,.72); padding: var(--sp-4);
+  position: absolute; inset: 0; z-index: 1100; display: grid; place-items: center;
+  background: rgba(0,0,0,.72); padding: var(--sp-4); overflow-y: auto;
 }
 .modal-panel {
   width: 100%; max-width: 380px; max-height: 86dvh; overflow-y: auto;
@@ -255,7 +285,7 @@ body.touch-dragging { cursor: grabbing; }
    min-height note above). These live here, after the base rule, because
    game.css loads last — media queries in table.css would lose the cascade. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .hand-actions { min-height: 50px; }
+  .hand-actions { min-height: 42px; }
 }
 @media (min-width: 1000px) and (min-height: 501px) {
   .hand-actions { min-height: 56px; }
