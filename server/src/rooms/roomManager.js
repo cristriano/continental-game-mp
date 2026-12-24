@@ -101,11 +101,13 @@ export function handleDisconnect(socketId) {
 }
 
 export function listRooms() {
-  // Public list for the homepage: lobby rooms only (in-progress games are not
-  // joinable). Full rooms are included so the UI can show them as "cheia".
-  // Never exposes the password or the invite token.
+  // Public list for the homepage: lobby rooms with at least one CONNECTED
+  // human (a room whose everyone disconnected — e.g. a test client or a
+  // closed browser — is noise in the list; it stays in memory for reconnects
+  // and is reaped by the sweeper). Full rooms are included so the UI can show
+  // them as "cheia". Never exposes the password or the invite token.
   return [...rooms.values()]
-    .filter(g => g.phase === "lobby")
+    .filter(g => g.phase === "lobby" && hasConnectedHumans(g))
     .map(g => ({
       code: g.roomCode,
       host: (g.players.find(p => p.type === "human") || {}).name || "",
