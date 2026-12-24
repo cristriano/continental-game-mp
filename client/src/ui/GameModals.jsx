@@ -1,5 +1,6 @@
 import { ROUNDS } from "../../../shared/constants.js";
-import { cardLabel, displayName, totalsByPlayer, rankingForGame } from "../cardUtils.js";
+import { displayName, totalsByPlayer, rankingForGame } from "../cardUtils.js";
+import { PlayingCard } from "./PlayingCard.jsx";
 
 /**
  * Game modals in the rebuild style: contra decision, round/game end,
@@ -10,15 +11,16 @@ import { cardLabel, displayName, totalsByPlayer, rankingForGame } from "../cardU
 export function ContraModal({ card, needsPenalty, blocked, onBuy, onPass }) {
   return (
     <div className="modal-overlay">
-      <div className="modal-panel">
-        <div className="modal-sub">CONTRA</div>
-        <div className="modal-title">Comprar contra?</div>
-        <div className="contra-text">{cardLabel(card)} foi descartado</div>
+      <div className="modal-panel contra-panel">
+        <div className="modal-title">Queres a carta?</div>
+        <div className="contra-card">
+          <PlayingCard card={card} size="lg" />
+        </div>
         <div className={needsPenalty ? "contra-penalty penalty" : "contra-penalty free"}>
           {needsPenalty ? "+ pena" : "sem pena — depois tens de descartar"}
         </div>
         <div className="contra-actions">
-          <button className="btn accent" disabled={blocked} onClick={onBuy}>Comprar</button>
+          <button className="btn accent" disabled={blocked} onClick={onBuy}>Pegar</button>
           <button className="btn" disabled={blocked} onClick={onPass}>Passar</button>
         </div>
       </div>

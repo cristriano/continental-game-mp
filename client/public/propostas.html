@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Propostas — pop-up da carta</title>
+<style>
+  :root {
+    --felt-0: #0a3038; --felt-1: #07262b; --felt-2: #03151a; --felt-3: #010809;
+    --felt-glow: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%);
+    --wood-0: #161618; --wood-1: #0e0e10; --wood-3: #000000;
+    --wood-v: linear-gradient(180deg, var(--wood-0) 0%, var(--wood-1) 55%, var(--wood-3) 100%);
+    --metal-1: #9fd8dc; --metal-2: #7fd4d8; --metal-3: #3d5a66; --metal-frame: #3d5a66;
+    --metal-grad: linear-gradient(180deg, var(--metal-1), var(--metal-3));
+    --text-0: #e6f4f5; --text-1: #b8d4d8; --text-2: #5a8a90; --text-gold: #7fd4d8;
+    --card-face-0: #eef0ea; --card-face-1: #c8c8bc; --card-ink: #15151a; --card-red: #a01818;
+    --ok: #86efac; --warn: #fca5a5;
+    --glow-metal: 0 0 14px rgba(127,212,216,.25);
+    --shadow-deep: 0 24px 70px rgba(0,0,0,.85);
+    --font-display: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; font-family: var(--font-display);
+    background: var(--felt-glow); background-color: var(--felt-3); color: var(--text-1);
+    padding: 28px 16px 40px;
+  }
+  h1 { color: var(--text-gold); font-size: 1.3rem; text-align: center; margin: 0 0 6px; letter-spacing: .06em; text-shadow: 0 2px 3px #000; }
+  .sub { text-align: center; color: var(--text-2); font-size: .8rem; margin: 0 0 26px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 26px; max-width: 1180px; margin: 0 auto; }
+  .proposal { display: flex; flex-direction: column; gap: 10px; }
+  .plabel { color: var(--text-gold); font-weight: 900; font-size: .95rem; letter-spacing: .04em; }
+  .pdesc { color: var(--text-2); font-size: .72rem; min-height: 2.2em; }
+  .demo {
+    background: rgba(0,0,0,.72); border: 1px solid #23383f; border-radius: 16px;
+    padding: 26px 18px; display: flex; justify-content: center; align-items: center; min-height: 340px;
+  }
+  /* ---- modal panel (same look as the game) ---- */
+  .panel {
+    width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 12px; align-items: center;
+    padding: 16px; border-radius: 14px; background: var(--wood-v);
+    border: 2px solid var(--metal-frame); box-shadow: var(--shadow-deep);
+  }
+  .panel.wide { max-width: 400px; }
+  .title { color: var(--text-gold); font-weight: 900; font-size: 1.05rem; text-align: center; text-shadow: 0 2px 3px #000; }
+  .penalty { font-size: .62rem; font-weight: 900; text-align: center; }
+  .penalty.free { color: var(--ok); }
+  .penalty.pen { color: var(--warn); }
+  .actions { display: flex; gap: 8px; justify-content: center; width: 100%; }
+  .btn {
+    font-family: inherit; font-size: .62rem; font-weight: 900; padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--metal-frame); background: var(--wood-v); color: var(--text-1);
+    box-shadow: 0 2px 5px rgba(0,0,0,.5); cursor: pointer;
+  }
+  .btn.accent { background: var(--metal-grad); color: #02181a; border-color: var(--metal-1); }
+  .btn.ghost { background: transparent; box-shadow: none; border-color: transparent; color: var(--text-2); }
+  .btn.big { padding: 11px 14px; font-size: .8rem; width: 100%; }
+  /* ---- mock playing card (Q spades) ---- */
+  .mcard {
+    position: relative; width: 84px; height: 124px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+    border: 1px solid #888; box-shadow: 0 3px 8px rgba(0,0,0,.6); color: var(--card-ink); font-weight: 900;
+  }
+  .mcard.glow { box-shadow: 0 3px 8px rgba(0,0,0,.6), var(--glow-metal); }
+  .mcard .c { position: absolute; display: flex; flex-direction: column; line-height: 1.05; font-size: 15px; }
+  .mcard .tl { top: 6px; left: 7px; }
+  .mcard .br { bottom: 6px; right: 7px; transform: rotate(180deg); }
+  .mcard .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 36px; }
+  .badge {
+    position: absolute; right: -10px; bottom: -8px; font-size: .58rem; font-weight: 900;
+    padding: 2px 8px; border-radius: 999px; background: rgba(40,10,10,.95);
+    border: 1px solid var(--warn); color: var(--warn); box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+  .badge.free { background: rgba(10,40,20,.95); border-color: var(--ok); color: var(--ok); }
+  .cardwrap { position: relative; }
+  .row { display: flex; gap: 14px; align-items: center; width: 100%; }
+  .col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; flex: 1; }
+  .foot { text-align: center; color: var(--text-2); font-size: .72rem; max-width: 720px; margin: 30px auto 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <h1>Propostas de layout — pop-up da carta</h1>
+  <p class="sub">Todas usam o texto aprovado: título "Queres a carta?", imagem da carta e botões "Pegar" / "Passar".<br/>Responde com o número da proposta que preferires (podes combinar elementos de várias).</p>
+
+  <div class="grid">
+    <!-- Proposta 1 -->
+    <div class="proposal">
+      <div class="plabel">Proposta 1 — Vertical simples</div>
+      <div class="pdesc">Título no topo, carta centrada, pena por baixo, botões lado a lado. A mais próxima do pop-up atual.</div>
+      <div class="demo">
+        <div class="panel">
+          <div class="title">Queres a carta?</div>
+          <div class="mcard glow"><div class="c tl"><span>Q</span><span>♠</span></div><div class="pip">♠</div><div class="c br"><span>Q</span><span>♠</span></div></div>
+          <div class="penalty free">sem pena — depois tens de descartar</div>
+          <div class="actions">
+            <button class="btn accent">Pegar</button>
+            <button class="btn">Passar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Proposta 2 -->
+    <div class="proposal">
+      <div class="plabel">Proposta 2 — Horizontal</div>
+      <div class="pdesc">Carta grande à esquerda; título e pena à direita. Botões em baixo, à largura toda.</div>
+      <div class="demo">
+        <div class="panel wide">
+          <div class="row">
+            <div class="mcard glow"><div class="c tl"><span>Q</span><span>♠</span></div><div class="pip">♠</div><div class="c br"><span>Q</span><span>♠</span></div></div>
+            <div class="col">
+              <div class="title" style="text-align:left">Queres a carta?</div>
+              <div class="penalty free" style="text-align:left">sem pena —<br/>depois tens de descartar</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn accent" style="flex:1">Pegar</button>
+            <button class="btn" style="flex:1">Passar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Proposta 3 -->
+    <div class="proposal">
+      <div class="plabel">Proposta 3 — Compacta com etiqueta</div>
+      <div class="pdesc">A pena aparece como uma pequena etiqueta sobre a carta (aqui em vermelho: "+ pena"). Poupa espaço vertical.</div>
+      <div class="demo">
+        <div class="panel">
+          <div class="title">Queres a carta?</div>
+          <div class="cardwrap">
+            <div class="mcard"><div class="c tl"><span>Q</span><span>♠</span></div><div class="pip">♠</div><div class="c br"><span>Q</span><span>♠</span></div></div>
+            <span class="badge">+ pena</span>
+          </div>
+          <div class="actions">
+            <button class="btn accent">Pegar</button>
+            <button class="btn">Passar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Proposta 4 -->
+    <div class="proposal">
+      <div class="plabel">Proposta 4 — Botão em destaque</div>
+      <div class="pdesc">"Pegar" como botão grande a toda a largura; "Passar" discreto por baixo. Destaque para a ação principal.</div>
+      <div class="demo">
+        <div class="panel">
+          <div class="title">Queres a carta?</div>
+          <div class="mcard glow"><div class="c tl"><span>Q</span><span>♠</span></div><div class="pip">♠</div><div class="c br"><span>Q</span><span>♠</span></div></div>
+          <div class="penalty free">sem pena — depois tens de descartar</div>
+          <button class="btn accent big">Pegar</button>
+          <button class="btn ghost">Passar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">Nota: quando há penalização, a linha de pena passa a "+ pena" em vermelho (como na Proposta 3). A carta mostrada é a que foi descartada e que podes pegar.</p>
+</body>
+</html>

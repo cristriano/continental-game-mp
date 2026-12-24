@@ -982,9 +982,9 @@ export default function App() {
   }
 
   const hint = canContra
-    ? "Decide se queres comprar contra"
+    ? "Decide se pegas na carta"
     : canDraw
-      ? "Compre uma carta para continuar"
+      ? "Pega numa carta"
       : canDiscard
         ? "Descarte ou abre"
         : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
@@ -1065,7 +1065,6 @@ export default function App() {
               </div>
             ) : (
               <CenterPiles
-                drawCount={game.drawCount ?? 0}
                 topDiscard={topDiscard}
                 // visual state follows the phase only; gating it on
                 // actionBlocked made the piles flash dim while an action

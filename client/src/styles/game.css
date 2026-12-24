@@ -260,7 +260,9 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .log-item.latest { background: rgba(127,212,216,.1); color: var(--text-0); font-weight: 700; }
 
 /* contra modal */
-.contra-text { text-align: center; font-size: var(--fs-body); color: var(--text-1); }
+.contra-panel { max-width: 320px; }
+.contra-card { display: flex; justify-content: center; padding: 6px 0 2px; }
+.contra-card .card { box-shadow: var(--shadow-card), var(--glow-metal); }
 .contra-penalty { text-align: center; font-size: var(--fs-label); font-weight: 900; }
 .contra-penalty.penalty { color: var(--warn); }
 .contra-penalty.free { color: var(--ok); }
