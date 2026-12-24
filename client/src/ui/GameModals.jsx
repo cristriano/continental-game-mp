@@ -28,6 +28,71 @@ export function ContraModal({ card, needsPenalty, blocked, onBuy, onPass }) {
   );
 }
 
+export function RulesModal({ onClose }) {
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-panel rules-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-title">Regras do Jogo</div>
+        <div className="rules-body">
+          <section>
+            <h3>Objetivo</h3>
+            <p>O jogo tem <b>7 mãos</b>. No final, vence quem tiver <b>menos pontos</b> acumulados.</p>
+          </section>
+          <section>
+            <h3>Baralho</h3>
+            <p>Joga-se com <b>3 baralhos + 2 jokers</b> (158 cartas) e 4 jogadores. No início de cada mão são distribuídas as cartas da tabela; uma carta abre o descarte e as restantes ficam no monte.</p>
+          </section>
+          <section>
+            <h3>O teu turno</h3>
+            <p>1. <b>Pega</b> uma carta — do monte ou a de topo do descarte.</p>
+            <p>2. Podes <b>abrir</b> o contrato da mão e/ou <b>acrescentar</b> cartas a grupos já abiertos.</p>
+            <p>3. No fim, <b>descarta</b> uma carta (pode ser a que acabaste de pegar) para passar a vez.</p>
+            <p>A vez passa para o jogador à tua direita.</p>
+          </section>
+          <section>
+            <h3>Contratos das 7 mãos</h3>
+            <table className="rules-table">
+              <thead><tr><th>Mão</th><th>Contrato</th><th>Cartas</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>2 Trios</td><td>7</td></tr>
+                <tr><td>2</td><td>1 Trio + 1 Sequência</td><td>8</td></tr>
+                <tr><td>3</td><td>2 Sequências</td><td>9</td></tr>
+                <tr><td>4</td><td>3 Trios</td><td>10</td></tr>
+                <tr><td>5</td><td>2 Trios + 1 Sequência</td><td>11</td></tr>
+                <tr><td>6</td><td>1 Trio + 2 Sequências</td><td>12</td></tr>
+                <tr><td>7</td><td>3 Sequências</td><td>13</td></tr>
+              </tbody>
+            </table>
+            <p><b>Trio</b> = 3 ou mais cartas do mesmo valor. <b>Sequência</b> = 4 ou mais cartas seguidas do mesmo naipe (o Ás pode ser o mais baixo — A-2-3-4 — ou o mais alto — J-Q-K-A). Podes abrir com mais cartas do que o mínimo, desde que formem grupos válidos.</p>
+          </section>
+          <section>
+            <h3>Jokers</h3>
+            <p>Os 2 jokers são curingas: substituem qualquer carta num trio ou sequência. Num trio tem de haver pelo menos 1 carta real.</p>
+          </section>
+          <section>
+            <h3>Acrescentar cartas</h3>
+            <p>Depois de abrires, no teu turno podes juntar cartas aos teus grupos e aos dos adversários: do mesmo valor num trio, ou a continuar uma sequência do mesmo naipe. Uma sequência completa (13 cartas) não pode ser estendida. Se ficares sem cartas ao abrir, ganhas a mão na hora.</p>
+          </section>
+          <section>
+            <h3>Contra</h3>
+            <p>Quando um jogador descarta, os outros (por ordem) podem <b>pegar essa carta</b> antes de o jogo seguir. Se não for do jogador imediatamente anterior a ti, levas também <b>1 carta de multa</b> do monte. Depois de pegares no contra tens de descartar.</p>
+            <p>Quem já abriu só pode pegar sem multa (a carta do jogador anterior). No início da mão, se o primeiro jogador pegar do monte em vez do descarte inicial, os outros têm hipótese de contra sobre essa carta — sempre com multa.</p>
+          </section>
+          <section>
+            <h3>Pontuação</h3>
+            <p>A mão acaba quando um jogador fica sem cartas: esse jogador faz <b>0 pontos</b> e os outros somam as cartas que ficaram na mão — <b>Joker 50</b>, <b>Ás 20</b>, <b>K/Q/J 10</b>, as numéricas valem o número. Joga-se as 7 mãos e vence quem tiver menos pontos no total.</p>
+          </section>
+          <section>
+            <h3>Tempo</h3>
+            <p>Cada decisão tem <b>90 segundos</b>. Se o tempo esgotar, o jogo joga por ti: pega do monte, descarta a carta menos útil ou passa no contra.</p>
+          </section>
+        </div>
+        <button className="btn full" onClick={onClose}>Fechar</button>
+      </div>
+    </div>
+  );
+}
+
 export function RoundEndModalNew({ game, meId, onNextRound }) {
   if (!game || !["round_end", "game_end"].includes(game.phase)) return null;
   const roundScores = game.scores?.[game.roundIndex] || [];

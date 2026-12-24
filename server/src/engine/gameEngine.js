@@ -202,7 +202,7 @@ function drawDeckDirect(game, playerId) {
   player.cards.push(card);
   game.turn = playerId;
   game.phase = PHASE.DISCARD;
-  logEvent(game, `${player.name} comprou uma carta do baralho.`);
+  logEvent(game, `${player.name} pegou uma carta do baralho.`);
   return game;
 }
 
@@ -271,7 +271,7 @@ function startInitialDiscardOffers(game, card, pendingPlayerId, afterAction) {
     return afterAction === "drawDeck" ? drawDeckDirect(game, pendingPlayerId) : continueAfterContra(game, pendingPlayerId, false, null);
   }
 
-  logEvent(game, `Carta inicial ${label(card)} disponível para contra antes de ${getPlayer(game, pendingPlayerId).name} comprar do baralho.`);
+  logEvent(game, `Carta inicial ${label(card)} disponível para contra antes de ${getPlayer(game, pendingPlayerId).name} pegar do baralho.`);
   game.contra = { cardId: card.id, discardedBy:"initial", pendingTurn: pendingPlayerId, queue, afterAction };
   game.turn = queue[0];
   game.phase = PHASE.CONTRA;
@@ -289,7 +289,7 @@ export function buyContra(game, playerId) {
   const penalty = needsPenalty ? game.drawPile.shift() : null;
   player.cards.push(card);
   if (penalty) player.cards.push(penalty);
-  logEvent(game, needsPenalty && penalty ? `${player.name} comprou CONTRA ${label(card)} + multa.` : `${player.name} comprou CONTRA ${label(card)} sem multa.`);
+  logEvent(game, needsPenalty && penalty ? `${player.name} pegou CONTRA ${label(card)} + multa.` : `${player.name} pegou CONTRA ${label(card)} sem multa.`);
   const wasNormalNext = playerId === game.contra.pendingTurn && !needsPenalty;
   return continueAfterContra(game, game.contra.pendingTurn, wasNormalNext);
 }
@@ -452,7 +452,7 @@ export function playBotTurn(game, botId) {
       logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`);
     } else {
       const card = game.drawPile.shift();
-      if (card) { bot.cards.push(card); logEvent(game, `${bot.name} comprou do baralho.`); }
+      if (card) { bot.cards.push(card); logEvent(game, `${bot.name} pegou do baralho.`); }
     }
   }
   if (!bot.hasDropped) {
@@ -486,7 +486,7 @@ export function autoPlayTurn(game) {
   const player = getPlayer(game, game.turn);
   if (player.type !== "human") return false;
   if (game.phase === PHASE.DRAW) {
-    logEvent(game, `Tempo esgotado: ${player.name} compra automaticamente.`);
+    logEvent(game, `Tempo esgotado: ${player.name} pega automaticamente.`);
     try {
       drawDeck(game, player.id);
     } catch {

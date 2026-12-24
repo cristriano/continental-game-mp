@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Propostas — ecrã de Regras</title>
+<style>
+  :root {
+    --felt-0: #0a3038; --felt-1: #07262b; --felt-2: #03151a; --felt-3: #010809;
+    --felt-glow: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%);
+    --wood-0: #161618; --wood-1: #0e0e10; --wood-3: #000000;
+    --wood-v: linear-gradient(180deg, var(--wood-0) 0%, var(--wood-1) 55%, var(--wood-3) 100%);
+    --metal-1: #9fd8dc; --metal-2: #7fd4d8; --metal-3: #3d5a66; --metal-4: #23383f; --metal-frame: #3d5a66;
+    --text-0: #e6f4f5; --text-1: #b8d4d8; --text-2: #5a8a90; --text-gold: #7fd4d8;
+    --font-display: Georgia, 'Times New Roman', serif;
+    --shadow-deep: 0 24px 70px rgba(0,0,0,.85);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: var(--font-display); background: var(--felt-glow); background-color: var(--felt-3); color: var(--text-1); padding: 28px 16px 48px; }
+  h1 { color: var(--text-gold); font-size: 1.3rem; text-align: center; margin: 0 0 6px; letter-spacing: .06em; text-shadow: 0 2px 3px #000; }
+  .sub { text-align: center; color: var(--text-2); font-size: .8rem; margin: 0 auto 26px; max-width: 760px; line-height: 1.5; }
+  .variant { max-width: 980px; margin: 0 auto 34px; }
+  .plabel { color: var(--text-gold); font-weight: 900; font-size: 1rem; letter-spacing: .04em; margin-bottom: 4px; }
+  .pdesc { color: var(--text-2); font-size: .74rem; margin-bottom: 10px; }
+  .demo { background: rgba(0,0,0,.72); border: 1px solid var(--metal-4); border-radius: 16px; padding: 22px; display: flex; justify-content: center; }
+  .panel { width: 100%; max-width: 560px; max-height: 640px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: var(--wood-v); border: 2px solid var(--metal-frame); box-shadow: var(--shadow-deep); }
+  .panel.wide { max-width: 880px; }
+  .title { color: var(--text-gold); font-weight: 900; font-size: 1.05rem; text-align: center; text-shadow: 0 2px 3px #000; }
+  .rules-body { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+  .rules-body section h3 { margin: 0 0 4px; color: var(--text-gold); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; }
+  .rules-body p { margin: 0 0 6px; font-size: .62rem; line-height: 1.55; color: var(--text-1); }
+  .rules-body p:last-child { margin-bottom: 0; }
+  .rules-body b { color: var(--text-0); }
+  .rules-table { width: 100%; border-collapse: collapse; font-size: .62rem; margin: 4px 0 8px; }
+  .rules-table th, .rules-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--metal-4); color: var(--text-1); }
+  .rules-table th { color: var(--text-2); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+  .rules-table td:first-child { color: var(--text-gold); font-weight: 900; }
+  .btn { font-family: inherit; font-size: .62rem; font-weight: 900; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--metal-frame); background: var(--wood-v); color: var(--text-1); cursor: pointer; }
+  .btn.full { width: 100%; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; overflow-y: auto; min-height: 0; flex: 1; }
+  .cols .rules-body { overflow: visible; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .tab { font-family: inherit; font-size: .62rem; font-weight: 900; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--metal-frame); background: transparent; color: var(--text-2); cursor: pointer; }
+  .tab.active { background: var(--metal-1); color: #02181a; border-color: var(--metal-1); }
+  .foot { text-align: center; color: var(--text-2); font-size: .72rem; max-width: 760px; margin: 10px auto 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <h1>Propostas — ecrã de Regras</h1>
+  <p class="sub">O texto das regras foi redigido a partir do código do jogo (rondas, contratos, contra, pontuação). Vê o texto nas 3 propostas, corrige o que quiseres e escolhe o layout: <b>A</b> (coluna única), <b>B</b> (duas colunas) ou <b>C</b> (separadores).</p>
+
+  <div class="variant">
+    <div class="plabel">Proposta A — Coluna única com secções</div>
+    <div class="pdesc">Tudo por ordem, com scroll. É o layout já implementado por defeito no botão "Regras".</div>
+    <div class="demo"><div class="panel"><div class="title">Regras do Jogo</div><div class="rules-body" id="varA"></div><button class="btn full">Fechar</button></div></div>
+  </div>
+
+  <div class="variant">
+    <div class="plabel">Proposta B — Duas colunas</div>
+    <div class="pdesc">Em ecrãs largos divide em duas colunas (em telemóvel empilha). Menos scroll horizontal de leitura.</div>
+    <div class="demo"><div class="panel wide"><div class="title">Regras do Jogo</div><div class="cols"><div class="rules-body" id="varB1"></div><div class="rules-body" id="varB2"></div></div><button class="btn full">Fechar</button></div></div>
+  </div>
+
+  <div class="variant">
+    <div class="plabel">Proposta C — Separadores</div>
+    <div class="pdesc">Quatro separadores no topo; só uma secção visível de cada vez. O mais compacto. (Clica nos separadores para experimentar.)</div>
+    <div class="demo"><div class="panel"><div class="title">Regras do Jogo</div><div class="tabs" id="varCTabs"></div><div class="rules-body" id="varC"></div><button class="btn full">Fechar</button></div></div>
+  </div>
+
+  <p class="foot">Responde com a letra da proposta e as correções ao texto que quiseres (ex.: "B, e na secção Contra troca X por Y"). Depois implemento e removo esta página.</p>
+
+<script>
+const CONTRACTS = [
+  ["1", "2 Trios", "7"], ["2", "1 Trio + 1 Sequência", "8"], ["3", "2 Sequências", "9"],
+  ["4", "3 Trios", "10"], ["5", "2 Trios + 1 Sequência", "11"], ["6", "1 Trio + 2 Sequências", "12"],
+  ["7", "3 Sequências", "13"],
+];
+const contractsTable = `
+  <table class="rules-table">
+    <thead><tr><th>Mão</th><th>Contrato</th><th>Cartas</th></tr></thead>
+    <tbody>${CONTRACTS.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody>
+  </table>`;
+
+const SECTIONS = [
+  { id: "objetivo", tab: "basicas", title: "Objetivo", html: `<p>O jogo tem <b>7 mãos</b>. No final, vence quem tiver <b>menos pontos</b> acumulados.</p>` },
+  { id: "baralho", tab: "basicas", title: "Baralho", html: `<p>Joga-se com <b>3 baralhos + 2 jokers</b> (158 cartas) e 4 jogadores. No início de cada mão são distribuídas as cartas da tabela; uma carta abre o descarte e as restantes ficam no monte.</p>` },
+  { id: "turno", tab: "basicas", title: "O teu turno", html: `
+    <p>1. <b>Pega</b> uma carta — do monte ou a de topo do descarte.</p>
+    <p>2. Podes <b>abrir</b> o contrato da mão e/ou <b>acrescentar</b> cartas a grupos já abiertos.</p>
+    <p>3. No fim, <b>descarta</b> uma carta (pode ser a que acabaste de pegar) para passar a vez.</p>
+    <p>A vez passa para o jogador à tua direita.</p>` },
+  { id: "contratos", tab: "contratos", title: "Contratos das 7 mãos", html: `
+    ${contractsTable}
+    <p><b>Trio</b> = 3 ou mais cartas do mesmo valor. <b>Sequência</b> = 4 ou mais cartas seguidas do mesmo naipe (o Ás pode ser o mais baixo — A-2-3-4 — ou o mais alto — J-Q-K-A). Podes abrir com mais cartas do que o mínimo, desde que formem grupos válidos.</p>` },
+  { id: "jokers", tab: "contratos", title: "Jokers", html: `<p>Os 2 jokers são curingas: substituem qualquer carta num trio ou sequência. Num trio tem de haver pelo menos 1 carta real.</p>` },
+  { id: "acrescentar", tab: "contratos", title: "Acrescentar cartas", html: `<p>Depois de abrires, no teu turno podes juntar cartas aos teus grupos e aos dos adversários: do mesmo valor num trio, ou a continuar uma sequência do mesmo naipe. Uma sequência completa (13 cartas) não pode ser estendida. Se ficares sem cartas ao abrir, ganhas a mão na hora.</p>` },
+  { id: "contra", tab: "contra", title: "Contra", html: `
+    <p>Quando um jogador descarta, os outros (por ordem) podem <b>pegar essa carta</b> antes de o jogo seguir. Se não for do jogador imediatamente anterior a ti, levas também <b>1 carta de multa</b> do monte. Depois de pegares no contra tens de descartar.</p>
+    <p>Quem já abriu só pode pegar sem multa (a carta do jogador anterior). No início da mão, se o primeiro jogador pegar do monte em vez do descarte inicial, os outros têm hipótese de contra sobre essa carta — sempre com multa.</p>` },
+  { id: "pontuacao", tab: "pontuacao", title: "Pontuação", html: `<p>A mão acaba quando um jogador fica sem cartas: esse jogador faz <b>0 pontos</b> e os outros somam as cartas que ficaram na mão — <b>Joker 50</b>, <b>Ás 20</b>, <b>K/Q/J 10</b>, as numéricas valem o número. Joga-se as 7 mãos e vence quem tiver menos pontos no total.</p>` },
+  { id: "tempo", tab: "basicas", title: "Tempo", html: `<p>Cada decisão tem <b>90 segundos</b>. Se o tempo esgotar, o jogo joga por ti: pega do monte, descarta a carta menos útil ou passa no contra.</p>` },
+];
+
+const sectionHTML = (s) => `<section><h3>${s.title}</h3>${s.html}</section>`;
+
+// Variant A — single column, all sections in order
+document.getElementById("varA").innerHTML = SECTIONS.map(sectionHTML).join("");
+
+// Variant B — two columns: basics+time left, rest right
+const left = SECTIONS.filter(s => ["objetivo", "baralho", "turno", "tempo"].includes(s.id));
+const right = SECTIONS.filter(s => !["objetivo", "baralho", "turno", "tempo"].includes(s.id));
+document.getElementById("varB1").innerHTML = left.map(sectionHTML).join("");
+document.getElementById("varB2").innerHTML = right.map(sectionHTML).join("");
+
+// Variant C — tabs
+const TABS = [
+  { id: "basicas", label: "Básicas" },
+  { id: "contratos", label: "Contratos" },
+  { id: "contra", label: "Contra" },
+  { id: "pontuacao", label: "Pontuação" },
+];
+const tabsEl = document.getElementById("varCTabs");
+const bodyEl = document.getElementById("varC");
+function showTab(id) {
+  tabsEl.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === id));
+  bodyEl.innerHTML = SECTIONS.filter(s => s.tab === id).map(sectionHTML).join("");
+  bodyEl.scrollTop = 0;
+}
+TABS.forEach((t, i) => {
+  const btn = document.createElement("button");
+  btn.className = "tab" + (i === 0 ? " active" : "");
+  btn.dataset.tab = t.id;
+  btn.textContent = t.label;
+  btn.onclick = () => showTab(t.id);
+  tabsEl.appendChild(btn);
+});
+showTab("basicas");
+</script>
+</body>
+</html>

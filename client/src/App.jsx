@@ -9,7 +9,7 @@ import { CenterPiles } from "./ui/CenterPiles.jsx";
 import { Hand } from "./ui/Hand.jsx";
 import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
-import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel } from "./ui/GameModals.jsx";
+import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } from "./ui/GameModals.jsx";
 import { Timer } from "./ui/Timer.jsx";
 import "./styles/theme.css";
 import "./styles/ui.css";
@@ -73,6 +73,7 @@ export default function App() {
   const [game, setGame] = useState(null);
   const [showBoard, setShowBoard] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(socket.connected);
   const [selected, setSelected] = useState(new Set());
@@ -551,7 +552,7 @@ export default function App() {
       const player = playerFromLogEntry(entry);
       if (!player || player.type !== "bot") return;
       const delay = index * 540;
-      if (entry.includes(" comprou ")) {
+      if (entry.includes(" pegou ")) {
         const fromEl = entry.includes(" do descarte") ? pileCardEl(discardPileRef) : pileCardEl(deckPileRef);
         queueCardFlight({ back:true, fromEl, toEl:getPlayerTargetEl(player.id), direction:"draw" }, delay);
         queued = true;
@@ -998,6 +999,7 @@ export default function App() {
           <span className="net-status"><span className={connected ? "net-dot ok" : "net-dot bad"} />{connected ? "online" : "offline"}</span>
           {!inLobby && <button className="btn" onClick={() => setShowBoard(v => !v)}>Placar</button>}
           {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
+          {!inLobby && <button className="btn" onClick={() => setShowRules(v => !v)}>Regras</button>}
           <button className="btn" onClick={copyInviteLink}>Link</button>
           {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Add Bot</button>}
           {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
@@ -1166,6 +1168,7 @@ export default function App() {
       <RoundEndModalNew game={game} meId={viewerSeatId} onNextRound={() => action("nextRound")} />
       {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
       {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}
+      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
     </div>
   );
 }
