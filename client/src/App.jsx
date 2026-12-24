@@ -316,41 +316,6 @@ export default function App() {
     action("reorderHand", { cardIds: cards.map(c => c.id) });
   }
 
-  function onCardDragStart(e, card, idx) {
-    const ids = selected.has(card.id) ? [...selected] : [card.id];
-    dragRef.current = { ids, source: "hand" };
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", ids.join(","));
-  }
-
-  function onCardDragOver(e, idx) {
-    e.preventDefault();
-    setDragOverIdx(idx);
-  }
-
-  function onCardDrop(e, targetIdx) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragOverIdx(null);
-    const ids = dragRef.current.ids || [];
-    if (!me?.cards?.length || !ids.length) return;
-
-    const moving = me.cards.filter(c => ids.includes(c.id));
-    const remaining = me.cards.filter(c => !ids.includes(c.id));
-    const beforeTarget = me.cards.findIndex(c => c.id === me.cards[targetIdx]?.id);
-    let insertAt = targetIdx;
-    const removedBefore = me.cards.slice(0, beforeTarget).filter(c => ids.includes(c.id)).length;
-    insertAt = Math.max(0, Math.min(remaining.length, targetIdx - removedBefore));
-    const reordered = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
-    sendReorder(reordered);
-  }
-
-  function onDragEnd() {
-    dragRef.current = { ids: [], source: null };
-    setDragOverIdx(null);
-    setDropTarget(null);
-  }
-
   // Shared by touch and HTML5 discard drops. Without this the dropped card
   // reappeared in the hand while the server roundtrip was in flight and then
   // played a second hand->pile animation ("card goes back, then flies again").
@@ -714,7 +679,9 @@ export default function App() {
   }
 
   function startTouchCard(e, card) {
-    if (e.pointerType === "mouse") return;
+    // ALL pointer types (touch, pen, mouse) use this same drag pipeline so
+    // desktop dragging behaves exactly like mobile. Mouse: left button only.
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     if (!me?.cards?.some(c => c.id === card.id)) return;
     const ids = selected.has(card.id) ? [...selected] : [card.id];
     const rect = e.currentTarget.getBoundingClientRect();
@@ -760,6 +727,9 @@ export default function App() {
     function onPointerMove(e) {
       const d = touchDragRef.current;
       if (!d.active) return;
+      // Mouse: if the button was released outside the window, pointerup never
+      // reached us — drop the stale drag instead of dragging on hover.
+      if (e.pointerType === "mouse" && e.buttons === 0) { cleanupTouchDrag(); return; }
       const dx = e.clientX - d.startX;
       const dy = e.clientY - d.startY;
       if (!d.dragging && !d.ready) {
@@ -869,6 +839,7 @@ export default function App() {
       const handEl = el?.closest?.("[data-hand-idx]");
       const discardEl = el?.closest?.("[data-discard-drop]");
       const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
+      const pilesEl = el?.closest?.(".center-piles");
       const tableEl = el?.closest?.("[data-table-drop]");
       const myZoneEl = el?.closest?.("[data-my-melds]");
 
@@ -884,7 +855,18 @@ export default function App() {
         setPeekedCardId(null);
         flyCardsToZone(ids, meldEl, ghostRef.current);
         action("addToMeldMany", { cardIds: ids, targetPlayerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex) });
-      } else if ((handEl || dragInfoRef.current) && me?.cards?.length && ids.length) {
+      } else if ((tableEl || myZoneEl) && !pilesEl && canDiscard && !me?.hasDropped && ids.length >= 3) {
+        // Drop on the felt / directly in front of me: open the dragged cards,
+        // exactly like the Abrir button. This branch must come BEFORE the
+        // reorder branch: dragInfo is set during every drag, so the old order
+        // let the reorder branch swallow felt drops and "drag to open" never
+        // fired (mobile and desktop). pilesEl excludes the draw/discard piles,
+        // which sit inside the felt drop area.
+        setSelected(new Set());
+        setPeekedCardId(null);
+        flyCardsToZone(ids, myMeldsEl(), ghostRef.current);
+        action("meld", { cardIds: ids });
+      } else if ((handEl || (dragInfoRef.current && !dragInfoRef.current.away)) && me?.cards?.length && ids.length) {
         const moving = me.cards.filter(c => ids.includes(c.id));
         const remaining = me.cards.filter(c => !ids.includes(c.id));
         let insertAt;
@@ -914,12 +896,6 @@ export default function App() {
           }, 1500);
         }
         sendReorder(reordered);
-      } else if ((tableEl || myZoneEl) && canDiscard && !me?.hasDropped && ids.length >= 3) {
-        // drop on the felt or directly in front of me: open the selected cards
-        setSelected(new Set());
-        setPeekedCardId(null);
-        flyCardsToZone(ids, myMeldsEl(), ghostRef.current);
-        action("meld", { cardIds: ids });
       }
       } finally {
         cleanupTouchDrag();
@@ -1145,11 +1121,6 @@ export default function App() {
                 if (suppressNextClickRef.current) { suppressNextClickRef.current = false; return; }
                 toggleCard(card.id);
               }}
-              draggable
-              onDragStartCard={onCardDragStart}
-              onDragOverCard={onCardDragOver}
-              onDropCard={onCardDrop}
-              onDragEndCard={onDragEnd}
             />
           </div>
         </div>

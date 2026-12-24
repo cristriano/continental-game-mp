@@ -12,7 +12,9 @@ import { PlayingCard } from "./PlayingCard.jsx";
  *  cards, selected(Set), peekedId, dragOverIdx,
  *  onPointerDownCard(e, card), onClickCard(card),
  *  canInteract
- *  draggable + onDragStartCard/onDragOverCard/onDropCard/onDragEndCard (HTML5, mouse)
+ *  dragInfo + handEpoch (touch/mouse live-reorder pipeline — all pointer
+ *  types drag through the parent's pointer handlers; there is no separate
+ *  HTML5 drag-and-drop source anymore)
  *  flightHiddenIds  cards hidden while a flight animation carries them
  *
  * dragInfo (touch drag, Torofun-style live reorder):
@@ -34,11 +36,6 @@ export function Hand({
   onPointerDownCard,
   onClickCard,
   canInteract = true,
-  draggable = false,
-  onDragStartCard,
-  onDragOverCard,
-  onDropCard,
-  onDragEndCard,
   dragInfo = null,
   handEpoch = 0,
   flightHiddenIds = [],
@@ -172,11 +169,6 @@ export function Hand({
             data-card-id={card.id}
             onPointerDown={canInteract && !isDragged ? (e) => onPointerDownCard?.(e, card) : undefined}
             onClick={canInteract ? () => onClickCard?.(card) : undefined}
-            draggable={draggable && !isDragged}
-            onDragStart={draggable && !isDragged ? (e) => onDragStartCard?.(e, card, idx) : undefined}
-            onDragOver={draggable ? (e) => onDragOverCard?.(e, idx) : undefined}
-            onDrop={draggable ? (e) => onDropCard?.(e, idx) : undefined}
-            onDragEnd={draggable ? () => onDragEndCard?.() : undefined}
           >
             <PlayingCard card={card} size="md" selected={isSel} />
             {markerId === card.id && <span className={`gap-chevron ${markerSide}`} aria-hidden="true" />}

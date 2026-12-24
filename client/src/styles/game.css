@@ -83,7 +83,7 @@
   margin-left: 6px; background: var(--metal-1); color: #02181a; font-size: 11px; font-weight: 900;
   padding: 2px 8px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.5);
 }
-body.touch-dragging { cursor: grabbing; }
+body.touch-dragging { cursor: grabbing; user-select: none; }
 /* NOTE: .hand-card keeps its transform transition while dragging — that is
    what makes the other cards slide smoothly to open the live-reorder gap. */
 
