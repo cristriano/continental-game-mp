@@ -121,12 +121,14 @@
     width: 100%;
     z-index: 20;
     pointer-events: none; /* taps pass through to the felt... */
-    background: linear-gradient(to top, rgba(1,8,10,.92), rgba(1,8,10,.55) 55%, transparent);
-    padding-top: 16px;
+    /* radial gradient concentrated behind the centered hand/actions so the
+       bottom corner meld zones stay bright and readable */
+    background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(1,8,10,.94) 0%, rgba(1,8,10,.72) 55%, transparent 100%);
+    padding-top: 8px;
   }
   .table-bottom > * { pointer-events: auto; }
   /* ...except on the cards themselves; empty fan areas stay click-through */
-  .hand { height: 88px; pointer-events: none; }
+  .hand { height: 80px; pointer-events: none; }
   .hand-card {
     --fan-overlap: 12px;
     pointer-events: auto;

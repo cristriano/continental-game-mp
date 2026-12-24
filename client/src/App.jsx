@@ -813,6 +813,9 @@ export default function App() {
     );
   }
 
+  const anyOpptMelds = [positions.top, positions.left, positions.right]
+    .some((p) => p?.hasDropped && p?.meldedGroups?.length);
+
   const hint = canContra
     ? "Decide se queres comprar contra"
     : canDraw
@@ -846,14 +849,29 @@ export default function App() {
         onDrop={onMeldZoneDrop}
       >
         <div className="table-wood-frame">
-          <div className="table-inner">
+          <div className={`table-inner ${anyOpptMelds ? "has-oppt-melds" : ""}`}>
             {!inLobby && renderSeat(positions.top, "top")}
             {!inLobby && renderSeat(positions.left, "left")}
             {!inLobby && renderSeat(positions.right, "right")}
 
-            {!inLobby && <Melds player={positions.top} orientation="horizontal" className="melds-top" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
-            {!inLobby && <Melds player={positions.left} orientation="vertical" className="melds-left" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
-            {!inLobby && <Melds player={positions.right} orientation="vertical" className="melds-right" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />}
+            {/* portrait (+desktop): all opponents' melds in one wrapped zone */}
+            {!inLobby && anyOpptMelds && (
+              <div className="oppt-melds-zone">
+                <Melds player={positions.top} owner={displayName(positions.top, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+                <Melds player={positions.left} owner={displayName(positions.left, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+                <Melds player={positions.right} owner={displayName(positions.right, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+              </div>
+            )}
+            {/* landscape phones: four meld columns across the top band (CSS toggles which set shows) */}
+            {!inLobby && (
+              <>
+                <Melds player={positions.left} className="melds-col-bl" owner={displayName(positions.left, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+                <Melds player={positions.top} className="melds-col-tl" owner={displayName(positions.top, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+                <Melds player={me} className="melds-col-me" owner="Você" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+                <Melds player={positions.right} className="melds-col-tr" owner={displayName(positions.right, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+                <Melds player={me} className="melds-mine-felt" owner="Você" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+              </>
+            )}
 
             {inLobby ? (
               <div className="lobby-center">
@@ -896,9 +914,6 @@ export default function App() {
 
       {!inLobby && (
         <div className="table-bottom">
-          {me?.hasDropped && me?.meldedGroups?.length > 0 && (
-            <Melds player={me} orientation="horizontal" className="melds-mine" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-          )}
           <div className="hand-actions">
             <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
             {selected.size > 0 && (me?.hasDropped
