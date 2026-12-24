@@ -8,7 +8,8 @@ import { ROUNDS, PHASE, TURN_ORDER } from "../../shared/constants.js";
 import { contraNeedsPenalty, FREE_DISCARD_FROM } from "../../shared/rules.js";
 import {
   createEmptyGame, addHuman, addBot, publicGameStateFor,
-  requestStartGame, drawDeck, discardCard, nextRound, reconnectHuman, passContra,
+  requestStartGame, drawDeck, drawDiscard, discardCard, nextRound, reconnectHuman, passContra,
+  autoPlayTurn,
 } from "../src/engine/gameEngine.js";
 
 const card = (value, suit, extra = {}) => ({ id: `${value}${suit}-${Math.random()}`, value, suit, isJoker: false, ...extra });
@@ -327,5 +328,108 @@ describe("gameEngine — public state hides other players' cards", () => {
     assert.ok(!("seatToken" in bobView), "seatToken must be stripped");
     assert.equal(stateForA.drawPile.length, 0, "draw pile contents hidden");
     assert.ok(stateForA.drawCount > 0, "draw count visible");
+  });
+});
+
+describe("turn timer — autoPlayTurn", () => {
+  // Full table: 2 humans (seat1=Alice, seat2=Bob) + 2 bots (seat3, seat4).
+  function newFullGame() {
+    const game = createEmptyGame("TIMER1");
+    const a = addHuman(game, "socket-a", "Alice");
+    const b = addHuman(game, "socket-b", "Bob");
+    addBot(game);
+    addBot(game);
+    requestStartGame(game, a.id);
+    requestStartGame(game, b.id);
+    game.initialDiscardOfferPending = false; // avoid the opening-offer detour
+    return { game, a, b };
+  }
+
+  test("auto-draws in the draw phase (deck)", () => {
+    const { game, a } = newFullGame();
+    assert.equal(game.turn, a.id);
+    assert.equal(game.phase, PHASE.DRAW);
+    const before = game.players.find(p => p.id === a.id).cards.length;
+
+    assert.ok(autoPlayTurn(game));
+
+    const me = game.players.find(p => p.id === a.id);
+    assert.equal(me.cards.length, before + 1, "drew one card");
+    assert.equal(game.phase, PHASE.DISCARD, "now awaiting the discard decision");
+    assert.equal(game.turn, a.id, "still the same player's turn");
+    assert.ok(game.log.some(m => m.includes("Tempo esgotado")), "timeout is logged");
+  });
+
+  test("auto-plays only the discard when the player already drew", () => {
+    const { game, a } = newFullGame();
+    drawDeck(game, a.id);
+    assert.equal(game.phase, PHASE.DISCARD);
+    const before = game.players.find(p => p.id === a.id).cards.length;
+    const topBefore = game.discardPile[0].id;
+
+    assert.ok(autoPlayTurn(game));
+
+    const me = game.players.find(p => p.id === a.id);
+    assert.equal(me.cards.length, before - 1);
+    assert.notEqual(game.discardPile[0].id, topBefore, "a new card was discarded");
+    assert.notEqual(game.turn, a.id);
+  });
+
+  test("falls back to the discard pile when the deck is empty", () => {
+    const { game, a } = newFullGame();
+    game.drawPile = [];
+    const topDiscard = game.discardPile[0];
+
+    assert.ok(autoPlayTurn(game));
+
+    const me = game.players.find(p => p.id === a.id);
+    assert.ok(me.cards.some(c => c.id === topDiscard.id), "drew the top discard");
+    assert.equal(game.phase, PHASE.DISCARD);
+  });
+
+  test("auto-discard respects the forced-discard rule", () => {
+    const { game, a } = newFullGame();
+    const taken = game.discardPile[0];
+    drawDiscard(game, a.id); // takes the top discard; cannot discard it back
+    assert.equal(game.forcedDiscard?.avoidId, taken.id);
+
+    assert.ok(autoPlayTurn(game));
+
+    assert.notEqual(game.discardPile[0].id, taken.id,
+      "cannot discard the card just taken from the discard pile");
+  });
+
+  test("auto-passes a contra window", () => {
+    const { game, a, b } = newFullGame();
+    // Hand-craft a contra window where Bob is the only decider.
+    game.phase = PHASE.CONTRA;
+    game.turn = b.id;
+    game.contra = { cardId: game.discardPile[0].id, discardedBy: a.id, pendingTurn: a.id, queue: [b.id] };
+
+    assert.ok(autoPlayTurn(game));
+
+    assert.equal(game.turn, a.id, "play continues with the pending player");
+    assert.equal(game.phase, PHASE.DRAW);
+    assert.ok(game.log.some(m => m.includes("passa a contra")));
+  });
+
+  test("does nothing on a bot turn or a non-actionable phase", () => {
+    const { game } = newFullGame();
+    game.turn = "seat3"; // bot
+    game.phase = PHASE.DRAW;
+    const logLen = game.log.length;
+    assert.equal(autoPlayTurn(game), false);
+    assert.equal(game.log.length, logLen);
+
+    game.turn = "seat1";
+    game.phase = PHASE.ROUND_END;
+    assert.equal(autoPlayTurn(game), false);
+  });
+
+  test("public state exposes serverNow for client clock sync", () => {
+    const { game } = newFullGame();
+    const state = publicGameStateFor(game, "socket-a");
+    assert.ok(typeof state.serverNow === "number");
+    assert.ok(Math.abs(state.serverNow - Date.now()) < 5000);
   });
 });

@@ -21,7 +21,77 @@ import {
   playBotContraDecision,
   buyContra,
   passContra,
+  autoPlayTurn,
 } from "../engine/gameEngine.js";
+
+import { PHASE, TURN_TIMEOUT_MS } from "../../../shared/constants.js";
+
+// Turn timer. Each human decision window (draw, discard, and each contra
+// decision) gets up to TURN_TIMEOUT ms; on expiry the engine auto-plays that
+// action so an idle or disconnected player never deadlocks the table.
+// TURN_TIMEOUT_MS env overrides the default for tests.
+const TURN_TIMEOUT = Number(process.env.TURN_TIMEOUT_MS) || TURN_TIMEOUT_MS;
+const turnTimers = new Map(); // roomCode -> { turn, phase, deadline, timer }
+
+function clearTurnTimer(roomCode) {
+  const entry = turnTimers.get(roomCode);
+  if (entry) clearTimeout(entry.timer);
+  turnTimers.delete(roomCode);
+}
+
+// Reconciles the running timer with the current game state. Mutates
+// game.turnEndsAt / game.turnTimeoutMs (broadcast to clients via the state
+// spread) and (re)arms the timeout. Callers emit the state afterwards.
+function syncTurnTimer(io, roomCode, game) {
+  const current = game.players.find(p => p.id === game.turn);
+  const actionable = current?.type === "human" &&
+    (game.phase === PHASE.DRAW || game.phase === PHASE.DISCARD || game.phase === PHASE.CONTRA);
+  const prev = turnTimers.get(roomCode);
+
+  if (!actionable) {
+    if (prev) clearTurnTimer(roomCode);
+    game.turnEndsAt = null;
+    game.turnTimeoutMs = null;
+    return;
+  }
+
+  // Re-sync of the same window (same player, same step): keep the running
+  // deadline. Any new decision (new turn or new step, e.g. draw->discard)
+  // gets a fresh budget.
+  const sameWindow = prev && prev.turn === game.turn && prev.phase === game.phase;
+  if (sameWindow) {
+    game.turnEndsAt = prev.deadline;
+    game.turnTimeoutMs = TURN_TIMEOUT;
+    return;
+  }
+
+  if (prev) clearTurnTimer(roomCode);
+  const deadline = Date.now() + TURN_TIMEOUT;
+  game.turnEndsAt = deadline;
+  game.turnTimeoutMs = TURN_TIMEOUT;
+  const timer = setTimeout(() => { onTurnTimeout(io, roomCode, game.turn); }, TURN_TIMEOUT);
+  timer.unref?.();
+  turnTimers.set(roomCode, { turn: game.turn, phase: game.phase, deadline, timer });
+}
+
+async function onTurnTimeout(io, roomCode, expectedTurn) {
+  const entry = turnTimers.get(roomCode);
+  if (entry && entry.turn === expectedTurn) turnTimers.delete(roomCode);
+  const game = getRoom(roomCode);
+  if (!game) return; // room was reaped
+  // Stale timer (the turn already moved on): just reconcile and stop.
+  if (game.turn !== expectedTurn) { syncTurnTimer(io, roomCode, game); emitRoom(io, roomCode, game); return; }
+  const current = game.players.find(p => p.id === expectedTurn);
+  if (current?.type !== "human") { syncTurnTimer(io, roomCode, game); emitRoom(io, roomCode, game); return; }
+  try {
+    autoPlayTurn(game);
+  } catch (e) {
+    console.log(`[timer] auto-play failed in room ${roomCode}: ${e.message}`);
+  }
+  syncTurnTimer(io, roomCode, game);
+  emitRoom(io, roomCode, game);
+  await runBotsIfNeeded(io, roomCode);
+}
 
 // Simple in-memory rate limiter for abusable operations (room creation,
 // joining, bot adding). Game actions are intentionally not limited here.
@@ -51,6 +121,13 @@ function emitRoom(io, roomCode, game) {
   }
 }
 
+// Emit with the turn timer reconciled first, so clients always receive the
+// current turnEndsAt together with the state that caused it.
+function emitRoomSynced(io, roomCode, game) {
+  syncTurnTimer(io, roomCode, game);
+  emitRoom(io, roomCode, game);
+}
+
 async function runBotsIfNeeded(io, roomCode) {
   const game = getRoom(roomCode);
   if (!game || game.botRunning) return;
@@ -65,6 +142,7 @@ async function runBotsIfNeeded(io, roomCode) {
       await new Promise(resolve => setTimeout(resolve, Number(process.env.BOT_DELAY_MS) || 650));
       if (game.phase === "contra") playBotContraDecision(game, current.id);
       else playBotTurn(game, current.id);
+      syncTurnTimer(io, roomCode, game);
       emitRoom(io, roomCode, game);
     }
   } finally {
@@ -80,7 +158,7 @@ export function registerGameSocket(io) {
         const { code, game, seat, seatToken } = createRoom(socket.id, name);
         socket.join(code);
         ack?.({ ok:true, code, seatId: seat.id, seatToken });
-        emitRoom(io, code, game);
+        emitRoomSynced(io, code, game);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
       }
@@ -92,7 +170,7 @@ export function registerGameSocket(io) {
         const { game, seat, seatToken } = joinRoom(code, socket.id, name);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
-        emitRoom(io, game.roomCode, game);
+        emitRoomSynced(io, game.roomCode, game);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
       }
@@ -103,7 +181,7 @@ export function registerGameSocket(io) {
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });
-        emitRoom(io, game.roomCode, game);
+        emitRoomSynced(io, game.roomCode, game);
         runBotsIfNeeded(io, game.roomCode);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
@@ -120,7 +198,7 @@ export function registerGameSocket(io) {
         if (game.phase !== "lobby") throw new Error("Bots can only be added in the lobby");
         addBotToRoom(code);
         ack?.({ ok:true });
-        emitRoom(io, game.roomCode, game);
+        emitRoomSynced(io, game.roomCode, game);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
       }
@@ -134,7 +212,7 @@ export function registerGameSocket(io) {
         if (!player) throw new Error("Player not in room");
         requestStartGame(game, player.id);
         ack?.({ ok:true });
-        emitRoom(io, code, game);
+        emitRoomSynced(io, code, game);
         await runBotsIfNeeded(io, code);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
@@ -167,7 +245,7 @@ export function registerGameSocket(io) {
         else throw new Error("Unknown action");
 
         ack?.({ ok:true });
-        emitRoom(io, code, game);
+        emitRoomSynced(io, code, game);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
         return;
@@ -179,7 +257,7 @@ export function registerGameSocket(io) {
 
     socket.on("disconnect", () => {
       const changed = handleDisconnect(socket.id);
-      for (const game of changed) emitRoom(io, game.roomCode, game);
+      for (const game of changed) emitRoomSynced(io, game.roomCode, game);
     });
   });
 }

@@ -54,6 +54,7 @@ export function publicGameStateFor(game, socketId) {
   const viewer = game.players.find(p => p.socketId === socketId);
   return {
     ...game,
+    serverNow: Date.now(),
     viewerSeatId: viewer?.id || null,
     players: game.players.map(p => {
       const { seatToken, ...safe } = p;
@@ -447,6 +448,40 @@ export function playBotTurn(game, botId) {
   logEvent(game, `${bot.name} descartou ${label(discard)}.`);
   if (bot.hasDropped && bot.cards.length === 0) return endRound(game, botId);
   return startContraOffers(game, discard, botId);
+}
+
+// Turn timer: when a human runs out of time on a decision window (draw,
+// discard or contra), play that single action automatically so an idle or
+// disconnected player never deadlocks the table. Draw -> draw from the deck
+// (falling back to the discard pile if the deck is empty); discard -> discard
+// the least useful card (same heuristic the bots use); contra -> pass.
+// Returns true if a move was made.
+export function autoPlayTurn(game) {
+  const player = getPlayer(game, game.turn);
+  if (player.type !== "human") return false;
+  if (game.phase === PHASE.DRAW) {
+    logEvent(game, `Tempo esgotado: ${player.name} compra automaticamente.`);
+    try {
+      drawDeck(game, player.id);
+    } catch {
+      drawDiscard(game, player.id);
+    }
+    return true;
+  }
+  if (game.phase === PHASE.DISCARD) {
+    const avoidId = game.forcedDiscard?.playerId === player.id ? game.forcedDiscard.avoidId : null;
+    const card = chooseBestDiscard(player.cards, ROUNDS[game.roundIndex], avoidId);
+    if (!card) return false;
+    logEvent(game, `Tempo esgotado: ${player.name} descarta ${label(card)} automaticamente.`);
+    discardCard(game, player.id, card.id);
+    return true;
+  }
+  if (game.phase === PHASE.CONTRA) {
+    logEvent(game, `Tempo esgotado: ${player.name} passa a contra automaticamente.`);
+    passContra(game, player.id);
+    return true;
+  }
+  return false;
 }
 
 function scoreTotals(game) {

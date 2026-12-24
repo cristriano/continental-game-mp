@@ -2,11 +2,11 @@
  * Timer — circular turn countdown (Torofun-style pressure cue).
  * Purely presentational: receives `seconds` and `total`, draws the ring.
  */
-export function Timer({ seconds, total = 15, active = false }) {
+export function Timer({ seconds, total = 15, active = false, urgentAt = 5 }) {
   const ratio = Math.max(0, Math.min(1, seconds / total));
   const R = 20;
   const C = 2 * Math.PI * R;
-  const urgent = active && seconds <= 5;
+  const urgent = active && seconds <= urgentAt;
   return (
     <div className={`timer ${active ? "active" : ""} ${urgent ? "urgent" : ""}`} role="timer" aria-label={`${seconds} segundos`}>
       <svg viewBox="0 0 48 48" className="timer-ring">

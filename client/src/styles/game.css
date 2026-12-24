@@ -59,6 +59,7 @@
   padding: 2px 8px 6px;
 }
 .hand-count { font-size: var(--fs-label); font-weight: 900; color: var(--text-2); }
+.hand-timer { --timer-size: 34px; display: inline-flex; align-items: center; }
 .sel-badge {
   font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
   background: var(--ok-dim); color: var(--ok); border: 1px solid var(--ok);

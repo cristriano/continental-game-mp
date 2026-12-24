@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket } from "./socket";
-import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER } from "../../shared/constants.js";
+import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
 import { PlayingCard } from "./ui/PlayingCard.jsx";
@@ -10,6 +10,7 @@ import { Hand } from "./ui/Hand.jsx";
 import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
 import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel } from "./ui/GameModals.jsx";
+import { Timer } from "./ui/Timer.jsx";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -103,6 +104,11 @@ export default function App() {
   const flightTimerRef = useRef(null);
   const flightQueueTimersRef = useRef([]);
   const [cardFlight, setCardFlight] = useState(null);
+  // Turn timer: the server broadcasts turnEndsAt (server clock). The offset
+  // between server and local clocks is re-estimated on every game_state so the
+  // countdown stays correct even on devices with a wrong clock.
+  const clockOffsetRef = useRef(0);
+  const [nowTick, setNowTick] = useState(Date.now());
 
   useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
   useEffect(() => { if (code) globalStore.setItem("continental_roomCode", code); }, [code]);
@@ -128,6 +134,8 @@ export default function App() {
     const onDisconnect = () => setConnected(false);
     const onConnectError = (err) => { setConnected(false); setError(`Cannot connect to server: ${err.message}`); };
     const onGame = (state) => {
+      if (state.serverNow) clockOffsetRef.current = state.serverNow - Date.now();
+      setNowTick(Date.now());
       // A pending drop is confirmed by the game state that includes the new
       // order. Clear the live-gap overlay in the SAME batch as setGame so the
       // hand renders once, directly in the new order — the dragged card never
@@ -167,6 +175,14 @@ export default function App() {
     setSelected(new Set());
     setPeekedCardId(null);
   }, [game?.roundIndex, game?.phase === "round_end", game?.phase === "game_end"]);
+
+  // Tick once per second while a turn timer is running so the countdown ring
+  // and text update without waiting for the next game_state broadcast.
+  useEffect(() => {
+    if (!game?.turnEndsAt) return;
+    const id = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [game?.turnEndsAt]);
 
   function saveSession(nextCode, nextSeatId, nextSeatToken) {
     if (nextCode) globalStore.setItem("continental_roomCode", String(nextCode).toUpperCase());
@@ -824,6 +840,13 @@ export default function App() {
         ? "Descarte ou abata"
         : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
 
+  // Turn timer countdown (server-authoritative deadline, local clock corrected
+  // by the offset estimated from serverNow on each game_state).
+  const turnTotalMs = game.turnTimeoutMs || TURN_TIMEOUT_MS;
+  const turnSeconds = game.turnEndsAt
+    ? Math.max(0, Math.ceil((game.turnEndsAt - (nowTick + clockOffsetRef.current)) / 1000))
+    : 0;
+
   return (
     <div className="game-root">
       <div className="top-bar">
@@ -916,6 +939,11 @@ export default function App() {
         <div className="table-bottom">
           <div className="hand-actions">
             <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
+            {turnSeconds > 0 && (
+              <span className="hand-timer" title={isMyTurn ? "O teu tempo de turno" : "Tempo de turno"}>
+                <Timer seconds={turnSeconds} total={Math.round(turnTotalMs / 1000)} active={isMyTurn} urgentAt={10} />
+              </span>
+            )}
             {selected.size > 0 && (me?.hasDropped
               ? <span className="sel-badge warn">Já abateste</span>
               : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}

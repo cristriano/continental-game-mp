@@ -30,6 +30,11 @@ export const PHASE = {
   GAME_END:"game_end",
 };
 
+// Turn timer: each human decision window (draw, discard, and each contra
+// decision) gets up to this many milliseconds before the server auto-plays
+// that action. The server honors the TURN_TIMEOUT_MS env override for tests.
+export const TURN_TIMEOUT_MS = 90_000;
+
 // Presentation-only helpers (used by the client UI).
 export const RED_SUITS = new Set(["♥","♦"]);
 export const SUIT_ORDER = {"♠":0,"♥":1,"♦":2,"♣":3};
