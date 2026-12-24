@@ -26,29 +26,36 @@ import {
 
 import { PHASE, TURN_TIMEOUT_MS } from "../../../shared/constants.js";
 
-// Turn timer. Each human decision window (draw, discard, and each contra
-// decision) gets up to TURN_TIMEOUT ms; on expiry the engine auto-plays that
-// action so an idle or disconnected player never deadlocks the table.
-// TURN_TIMEOUT_MS env overrides the default for tests.
+// Turn timer. Each decision window (draw, discard, and each contra decision)
+// gets up to TURN_TIMEOUT ms and is broadcast as turnEndsAt so every client
+// can show a countdown ring on the active player's seat. On expiry of a human
+// window the engine auto-plays that action so an idle or disconnected player
+// never deadlocks the table. TURN_TIMEOUT_MS env overrides the default for tests.
 const TURN_TIMEOUT = Number(process.env.TURN_TIMEOUT_MS) || TURN_TIMEOUT_MS;
 const turnTimers = new Map(); // roomCode -> { turn, phase, deadline, timer }
 
 function clearTurnTimer(roomCode) {
   const entry = turnTimers.get(roomCode);
-  if (entry) clearTimeout(entry.timer);
+  if (entry?.timer) clearTimeout(entry.timer);
   turnTimers.delete(roomCode);
 }
 
 // Reconciles the running timer with the current game state. Mutates
 // game.turnEndsAt / game.turnTimeoutMs (broadcast to clients via the state
 // spread) and (re)arms the timeout. Callers emit the state afterwards.
+// Every player's turn window is broadcast (so clients can show the countdown
+// ring on that player's seat, bots included); only human windows are armed
+// with an auto-play timeout, since bots act on their own within a second.
 function syncTurnTimer(io, roomCode, game) {
   const current = game.players.find(p => p.id === game.turn);
-  const actionable = current?.type === "human" &&
+  const inTurnPhase = !!current && current.type !== "empty" &&
+    (game.phase === PHASE.DRAW || game.phase === PHASE.DISCARD ||
+     game.phase === PHASE.CONTRA || game.phase === PHASE.BOT);
+  const armAutoPlay = current?.type === "human" &&
     (game.phase === PHASE.DRAW || game.phase === PHASE.DISCARD || game.phase === PHASE.CONTRA);
   const prev = turnTimers.get(roomCode);
 
-  if (!actionable) {
+  if (!inTurnPhase) {
     if (prev) clearTurnTimer(roomCode);
     game.turnEndsAt = null;
     game.turnTimeoutMs = null;
@@ -69,8 +76,11 @@ function syncTurnTimer(io, roomCode, game) {
   const deadline = Date.now() + TURN_TIMEOUT;
   game.turnEndsAt = deadline;
   game.turnTimeoutMs = TURN_TIMEOUT;
-  const timer = setTimeout(() => { onTurnTimeout(io, roomCode, game.turn); }, TURN_TIMEOUT);
-  timer.unref?.();
+  let timer = null;
+  if (armAutoPlay) {
+    timer = setTimeout(() => { onTurnTimeout(io, roomCode, game.turn); }, TURN_TIMEOUT);
+    timer.unref?.();
+  }
   turnTimers.set(roomCode, { turn: game.turn, phase: game.phase, deadline, timer });
 }
 

@@ -1,4 +1,5 @@
 import { PlayingCard } from "./PlayingCard.jsx";
+import { Timer } from "./Timer.jsx";
 
 /**
  * PlayerSeat — an opponent (or the local player) around the table.
@@ -6,6 +7,8 @@ import { PlayingCard } from "./PlayingCard.jsx";
  * of card-backs representing the whole hand (one back per card, up to
  * maxStack). `orientation` = "top" | "left" | "right" | "bottom".
  * Top seats lay out in a row (avatar + plate + horizontal stack).
+ * During the player's own turn window, a countdown ring badges the avatar
+ * (timerSeconds = remaining seconds, null hides it).
  */
 export function PlayerSeat({
   player,
@@ -13,6 +16,8 @@ export function PlayerSeat({
   active = false,
   isYou = false,
   maxStack = 20,
+  timerSeconds = null,
+  timerTotal = 90,
 }) {
   if (!player) return null;
   const count = player.cardCount ?? player.cards?.length ?? 0;
@@ -21,8 +26,15 @@ export function PlayerSeat({
 
   return (
     <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""}`} data-player-seat={player.id}>
-      <div className="seat-avatar frame" aria-hidden="true">
-        {isYou ? "★" : "♟"}
+      <div className="seat-avatar-wrap">
+        <div className="seat-avatar frame" aria-hidden="true">
+          {isYou ? "★" : "♟"}
+        </div>
+        {timerSeconds != null && (
+          <div className="seat-timer">
+            <Timer seconds={timerSeconds} total={timerTotal} active urgentAt={10} />
+          </div>
+        )}
       </div>
       <div className="seat-plate wood frame">
         <span className="seat-name">{isYou ? "Você" : player.name}</span>

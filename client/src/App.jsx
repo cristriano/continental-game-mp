@@ -356,6 +356,13 @@ export default function App() {
   const round = ROUNDS[game?.roundIndex || 0];
   const topDiscard = game?.discardPile?.[0];
   const isMyTurn = game?.turn === viewerSeatId;
+  // Turn timer countdown (server-authoritative deadline, local clock corrected
+  // by the offset estimated from serverNow on each game_state). Broadcast for
+  // every player's window — seats show the ring on the active player.
+  const turnTotalMs = game?.turnTimeoutMs || TURN_TIMEOUT_MS;
+  const turnSeconds = game?.turnEndsAt
+    ? Math.max(0, Math.ceil((game.turnEndsAt - (nowTick + clockOffsetRef.current)) / 1000))
+    : 0;
   const canDraw = isMyTurn && game?.phase === "draw";
   const canDiscard = isMyTurn && game?.phase === "discard";
   const canContra = isMyTurn && game?.phase === "contra" && game?.contra?.cardId;
@@ -796,6 +803,8 @@ export default function App() {
         player={player}
         orientation={orientation}
         active={game.turn === player.id}
+        timerSeconds={game.turn === player.id && turnSeconds > 0 ? turnSeconds : null}
+        timerTotal={Math.round(turnTotalMs / 1000)}
       />
     );
   }
@@ -839,13 +848,6 @@ export default function App() {
       : canDiscard
         ? "Descarte ou abata"
         : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
-
-  // Turn timer countdown (server-authoritative deadline, local clock corrected
-  // by the offset estimated from serverNow on each game_state).
-  const turnTotalMs = game.turnTimeoutMs || TURN_TIMEOUT_MS;
-  const turnSeconds = game.turnEndsAt
-    ? Math.max(0, Math.ceil((game.turnEndsAt - (nowTick + clockOffsetRef.current)) / 1000))
-    : 0;
 
   return (
     <div className="game-root">
@@ -939,9 +941,9 @@ export default function App() {
         <div className="table-bottom">
           <div className="hand-actions">
             <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
-            {turnSeconds > 0 && (
-              <span className="hand-timer" title={isMyTurn ? "O teu tempo de turno" : "Tempo de turno"}>
-                <Timer seconds={turnSeconds} total={Math.round(turnTotalMs / 1000)} active={isMyTurn} urgentAt={10} />
+            {isMyTurn && turnSeconds > 0 && (
+              <span className="hand-timer" title="O teu tempo de turno">
+                <Timer seconds={turnSeconds} total={Math.round(turnTotalMs / 1000)} active urgentAt={10} />
               </span>
             )}
             {selected.size > 0 && (me?.hasDropped

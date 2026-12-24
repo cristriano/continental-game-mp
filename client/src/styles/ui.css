@@ -88,6 +88,12 @@
   box-shadow: var(--shadow-frame);
 }
 .seat.active .seat-avatar { border-color: var(--metal-1); box-shadow: var(--shadow-frame), var(--glow-metal); }
+.seat-avatar-wrap { position: relative; display: flex; }
+/* Countdown ring badging the avatar during this player's turn window.
+   Mirrored on the right seat so it never overflows the screen edge. */
+.seat-timer { position: absolute; top: -10px; right: -12px; --timer-size: 34px; z-index: 6; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+.seat-right .seat-timer { right: auto; left: -12px; }
+.seat-timer .timer-text { font-size: 12px; }
 .seat-plate {
   padding: 3px 9px 4px; border-radius: 8px; text-align: center;
   background: var(--wood-v); border: 1px solid var(--metal-frame);
