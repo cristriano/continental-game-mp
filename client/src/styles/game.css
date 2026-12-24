@@ -57,6 +57,13 @@
 .hand-actions {
   display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
   padding: 2px 8px 6px;
+  /* Fixed height: the row wraps to two lines when the turn timer ring or the
+     selection badge is present and collapses to one line without them. A
+     variable height resized the felt and made the whole table (piles, seats)
+     jump ~24px every time the turn changed — which also threw off the card
+     flight animations aimed at the piles. */
+  min-height: 80px;
+  align-content: center;
 }
 .hand-count { font-size: var(--fs-label); font-weight: 900; color: var(--text-2); }
 .hand-timer { --timer-size: 42px; display: inline-flex; align-items: center; }
@@ -105,16 +112,16 @@ body.touch-dragging { cursor: grabbing; }
   animation: cardFlightDraw .62s cubic-bezier(.3,.7,.4,1) forwards;
   filter: drop-shadow(0 8px 14px rgba(0,0,0,.6));
 }
-.card-flight.discard { animation-name: cardFlightDiscard; }
+.card-flight.discard { animation-name: cardFlightDiscard; animation-duration: .38s; }
 @keyframes cardFlightDraw {
   0% { transform: translate(var(--flight-x), var(--flight-y)) translate(-50%,-50%) rotate(-5deg) scale(.85); opacity: 0; }
   15% { opacity: 1; }
-  100% { transform: translate(calc(var(--flight-x) + var(--flight-dx)), calc(var(--flight-y) + var(--flight-dy))) translate(-50%,-50%) rotate(4deg) scale(1); opacity: .85; }
+  100% { transform: translate(calc(var(--flight-x) + var(--flight-dx)), calc(var(--flight-y) + var(--flight-dy))) translate(-50%,-50%) rotate(0deg) scale(1); opacity: 1; }
 }
 @keyframes cardFlightDiscard {
   0% { transform: translate(var(--flight-x), var(--flight-y)) translate(-50%,-50%) rotate(6deg) scale(.85); opacity: 0; }
   15% { opacity: 1; }
-  100% { transform: translate(calc(var(--flight-x) + var(--flight-dx)), calc(var(--flight-y) + var(--flight-dy))) translate(-50%,-50%) rotate(-7deg) scale(1); opacity: .85; }
+  100% { transform: translate(calc(var(--flight-x) + var(--flight-dx)), calc(var(--flight-y) + var(--flight-dy))) translate(-50%,-50%) rotate(0deg) scale(1); opacity: 1; }
 }
 
 /* ---------- Melds ----------
@@ -258,3 +265,13 @@ body.touch-dragging { cursor: grabbing; }
 .seat.empty-seat .seat-avatar { border-style: dashed; color: var(--text-3); background: transparent; box-shadow: none; }
 .seat.empty-seat .seat-plate { border-style: dashed; background: transparent; box-shadow: none; }
 .seat.empty-seat .seat-name { color: var(--text-3); }
+
+/* Keep the actions row height stable across orientations too (see the
+   min-height note above). These live here, after the base rule, because
+   game.css loads last — media queries in table.css would lose the cascade. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hand-actions { min-height: 50px; }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .hand-actions { min-height: 56px; }
+}

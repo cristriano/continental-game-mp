@@ -347,7 +347,7 @@ export default function App() {
     dragInfoRef.current = pending;
     setDragInfo(pending);
     discardDropRef.current = { cardId, ts: Date.now() };
-    startCardFlight({ card, back: false, fromEl, toEl: discardPileRef.current, direction: "discard" });
+    startCardFlight({ card, back: false, fromEl, toEl: pileCardEl(discardPileRef), direction: "discard" });
     action("discard", { cardId });
     // safety net: a rejected/lost action restores the hand
     setTimeout(() => {
@@ -446,6 +446,13 @@ export default function App() {
     return document.querySelector(`[data-player-seat="${playerId}"]`);
   }
 
+  // Flight animations must aim at the pile's CARD, not the pile button —
+  // the button rect includes the label below the card, so aiming at the
+  // button center made cards land ~10px off and look stuck in mid-air.
+  function pileCardEl(ref) {
+    return ref.current?.querySelector?.(".pile-card-wrap") || ref.current;
+  }
+
   function startCardFlight({ card, back=false, fromEl, toEl, direction="draw" }) {
     if (!fromEl || !toEl || typeof window === "undefined") return;
     const from = fromEl.getBoundingClientRect();
@@ -466,7 +473,7 @@ export default function App() {
         "--flight-dy": `${endY - startY}px`,
       },
     });
-    flightTimerRef.current = setTimeout(() => setCardFlight(null), 620);
+    flightTimerRef.current = setTimeout(() => setCardFlight(null), direction === "discard" ? 400 : 620);
   }
 
   function queueCardFlight(args, delay = 0) {
@@ -498,11 +505,11 @@ export default function App() {
       if (!player || player.type !== "bot") return;
       const delay = index * 540;
       if (entry.includes(" comprou ")) {
-        const fromEl = entry.includes(" do descarte") ? discardPileRef.current : deckPileRef.current;
+        const fromEl = entry.includes(" do descarte") ? pileCardEl(discardPileRef) : pileCardEl(deckPileRef);
         queueCardFlight({ back:true, fromEl, toEl:getPlayerTargetEl(player.id), direction:"draw" }, delay);
         queued = true;
       } else if (entry.includes(" descartou ")) {
-        queueCardFlight({ card: current.discardTop, back:false, fromEl:getPlayerTargetEl(player.id), toEl:discardPileRef.current, direction:"discard" }, delay);
+        queueCardFlight({ card: current.discardTop, back:false, fromEl:getPlayerTargetEl(player.id), toEl:pileCardEl(discardPileRef), direction:"discard" }, delay);
         queued = true;
       }
     });
@@ -537,8 +544,8 @@ export default function App() {
         const beforeIds = new Set(before.cards.map(c => c.id));
         const addedCard = after.cards.find(c => !beforeIds.has(c.id));
         const sourceEl = current.discardTopId !== previous.discardTopId && previous.discardTopId
-          ? discardPileRef.current
-          : deckPileRef.current;
+          ? pileCardEl(discardPileRef)
+          : pileCardEl(deckPileRef);
         startCardFlight({
           card: player.id === viewerSeatId ? addedCard : null,
           back: player.id !== viewerSeatId || !addedCard,
@@ -559,7 +566,7 @@ export default function App() {
           card: current.discardTop,
           back: false,
           fromEl: getPlayerTargetEl(player.id),
-          toEl: discardPileRef.current,
+          toEl: pileCardEl(discardPileRef),
           direction: "discard",
         });
         break;
@@ -695,7 +702,7 @@ export default function App() {
         const full = me?.cards || [];
         const firstFullIdx = Math.max(0, full.findIndex((c) => c.id === d.ids[0]));
         const draggedBefore = full.slice(0, firstFullIdx).filter((c) => d.idSet.has(c.id)).length;
-        updateDragInfo({ hiddenIds: d.ids, insertIdx: firstFullIdx - draggedBefore, count: d.ids.length, slotW: 0 });
+        updateDragInfo({ hiddenIds: d.ids, insertIdx: firstFullIdx - draggedBefore, count: d.ids.length, slotW: 0, away: false });
       }
       if (!d.dragging) return;
       e.preventDefault();
@@ -738,11 +745,15 @@ export default function App() {
             if (fx > el.offsetLeft + el.offsetWidth / 2) idx++;
           }
           const cur = dragInfoRef.current;
-          if (!cur || cur.insertIdx !== idx || !cur.slotW) {
-            updateDragInfo({ hiddenIds: d.ids, insertIdx: idx, count: d.ids.length, slotW: measureSlotW(panel) });
+          if (!cur || cur.insertIdx !== idx || !cur.slotW || cur.away) {
+            updateDragInfo({ hiddenIds: d.ids, insertIdx: idx, count: d.ids.length, slotW: measureSlotW(panel), away: false });
           }
-        } else if (dragInfoRef.current) {
-          updateDragInfo(null);
+        } else if (dragInfoRef.current && !dragInfoRef.current.away) {
+          // Finger left the hand band: keep the dragged card HIDDEN and let
+          // the fan close over its slot (away=true, no chevron) instead of
+          // clearing dragInfo — clearing made the card pop back into view at
+          // its original slot while the ghost kept following the finger.
+          updateDragInfo({ ...dragInfoRef.current, away: true });
         }
       }
 

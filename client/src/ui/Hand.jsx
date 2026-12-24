@@ -43,13 +43,18 @@ export function Hand({
   const hidden = dragInfo?.hiddenIds || [];
   const remaining = dragInfo ? cards.filter((c) => !hidden.includes(c.id)) : cards;
   const m = dragInfo ? hidden.length : 0;
-  const j = dragInfo ? Math.max(0, Math.min(dragInfo.insertIdx, remaining.length)) : 0;
+  // away: finger dragged out of the hand band — the dragged card stays hidden
+  // and the fan closes over its slot (j = end => every remaining card slides
+  // into place), with no drop chevron.
+  const away = !!dragInfo?.away;
+  const j = dragInfo ? (away ? remaining.length : Math.max(0, Math.min(dragInfo.insertIdx, remaining.length))) : 0;
   const slotW = dragInfo?.slotW || 0;
 
   // the chevron marks the gap: left edge of the first card after the gap,
   // or the right edge of the last card when dropping at the end.
-  // hidden while a drop awaits server confirmation (pendingDrop)
-  const markerId = dragInfo && !dragInfo.pendingDrop && remaining.length
+  // hidden while a drop awaits server confirmation (pendingDrop) or the
+  // finger is away from the hand band
+  const markerId = dragInfo && !dragInfo.pendingDrop && !away && remaining.length
     ? (j < remaining.length ? remaining[j].id : remaining[remaining.length - 1].id)
     : null;
   const markerSide = j >= remaining.length ? "right" : "left";
