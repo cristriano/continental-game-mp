@@ -9,6 +9,9 @@ export function CenterPiles({
   drawCount = 0,
   topDiscard = null,
   canDraw = false,
+  // discard phase with exactly one card selected: tapping the pile discards it
+  canTapDiscard = false,
+  onDiscardTap,
   highlight = false,
   onDrawDeck,
   onDrawDiscard,
@@ -44,9 +47,9 @@ export function CenterPiles({
         <button
           type="button"
           ref={discardRef}
-          className={`pile discard-pile ${canDraw ? "clickable" : ""} ${highlight ? "highlight" : ""}`}
-          onClick={canDraw ? onDrawDiscard : undefined}
-          disabled={!canDraw}
+          className={`pile discard-pile ${canDraw || canTapDiscard ? "clickable" : ""} ${highlight ? "highlight" : ""}`}
+          onClick={canDraw ? onDrawDiscard : (canTapDiscard ? onDiscardTap : undefined)}
+          disabled={!canDraw && !canTapDiscard}
           aria-label="Comprar do descarte"
           data-discard-drop="true"
           onDragOver={onDiscardDragOver}

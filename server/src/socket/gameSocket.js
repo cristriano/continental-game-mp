@@ -22,6 +22,7 @@ import {
   buyContra,
   passContra,
   autoPlayTurn,
+  addToMeldMany,
 } from "../engine/gameEngine.js";
 
 import { PHASE, TURN_TIMEOUT_MS } from "../../../shared/constants.js";
@@ -248,6 +249,7 @@ export function registerGameSocket(io) {
         else if (type === "discard") discardCard(game, player.id, payload.cardId);
         else if (type === "meld") meldCards(game, player.id, payload.cardIds);
         else if (type === "addToMeld") addToMeld(game, player.id, payload.cardId, payload.targetPlayerId, payload.groupIndex, payload.side);
+        else if (type === "addToMeldMany") addToMeldMany(game, player.id, payload.cardIds, payload.targetPlayerId, payload.groupIndex);
         else if (type === "buyContra") buyContra(game, player.id);
         else if (type === "passContra") passContra(game, player.id);
         else if (type === "reorderHand") reorderHand(game, player.id, payload.cardIds);

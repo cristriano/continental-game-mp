@@ -38,7 +38,6 @@ export function createEmptyGame(roomCode) {
     log: [],
     scores: Array(7).fill(null),
     contra: null,
-    forcedDiscard: null,
     initialDiscardOfferPending: false,
     finalRanking: null,
     ready: { start: {}, newGame: {} },
@@ -189,7 +188,6 @@ export function dealRound(game, roundIndex) {
   game.turn = "seat1";
   game.phase = PHASE.DRAW;
   game.contra = null;
-  game.forcedDiscard = null;
   game.finalRanking = null;
   game.ready = { start: {}, newGame: {} };
   game.initialDiscardOfferPending = true;
@@ -231,7 +229,6 @@ export function drawDiscard(game, playerId) {
   if (!card) throw new Error("Discard empty");
   player.cards.push(card);
   game.phase = PHASE.DISCARD;
-  game.forcedDiscard = { playerId, avoidId: card.id };
   logEvent(game, `${player.name} pegou ${label(card)} do descarte.`);
   return game;
 }
@@ -239,15 +236,11 @@ export function drawDiscard(game, playerId) {
 export function discardCard(game, playerId, cardId) {
   assertTurn(game, playerId, PHASE.DISCARD);
   const player = getPlayer(game, playerId);
-  if (game.forcedDiscard?.playerId === playerId && game.forcedDiscard?.avoidId === cardId && player.cards.length > 1) {
-    throw new Error("Não podes descartar a mesma carta que acabaste de apanhar.");
-  }
   const idx = player.cards.findIndex(c => c.id === cardId);
   if (idx < 0) throw new Error("Card not in hand");
   const [card] = player.cards.splice(idx, 1);
   game.discardPile.unshift(card);
   game.initialDiscardOfferPending = false;
-  game.forcedDiscard = null;
   logEvent(game, `${player.name} descartou ${label(card)}.`);
   if (player.hasDropped && player.cards.length === 0) return endRound(game, playerId);
   return startContraOffers(game, card, playerId);
@@ -298,39 +291,36 @@ export function buyContra(game, playerId) {
   if (penalty) player.cards.push(penalty);
   logEvent(game, needsPenalty && penalty ? `${player.name} comprou CONTRA ${label(card)} + pena.` : `${player.name} comprou CONTRA ${label(card)} sem pena.`);
   const wasNormalNext = playerId === game.contra.pendingTurn && !needsPenalty;
-  const avoidId = wasNormalNext ? card.id : null;
-  return continueAfterContra(game, game.contra.pendingTurn, wasNormalNext, avoidId);
+  return continueAfterContra(game, game.contra.pendingTurn, wasNormalNext);
 }
 
 export function passContra(game, playerId) {
   if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Not your contra decision");
   const [, ...rest] = game.contra.queue;
-  if (rest.length === 0) return continueAfterContra(game, game.contra.pendingTurn, false, null);
+  if (rest.length === 0) return continueAfterContra(game, game.contra.pendingTurn, false);
   game.contra.queue = rest;
   game.turn = rest[0];
   return game;
 }
 
-function continueAfterContra(game, nextPlayerId, mustDiscard, avoidId) {
+function continueAfterContra(game, nextPlayerId, mustDiscard) {
   const afterAction = game.contra?.afterAction || null;
   game.contra = null;
 
   if (afterAction === "drawDeck") {
-    game.forcedDiscard = null;
     return drawDeckDirect(game, nextPlayerId);
   }
 
   game.turn = nextPlayerId;
   const next = getPlayer(game, nextPlayerId);
   game.phase = mustDiscard ? PHASE.DISCARD : (next.type === "bot" ? PHASE.BOT : PHASE.DRAW);
-  game.forcedDiscard = mustDiscard && avoidId ? { playerId: nextPlayerId, avoidId } : null;
   return game;
 }
 
 export function meldCards(game, playerId, cardIds) {
   assertTurn(game, playerId, PHASE.DISCARD);
   const player = getPlayer(game, playerId);
-  if (player.hasDropped) throw new Error("Já abateste nesta mão.");
+  if (player.hasDropped) throw new Error("Já abriste nesta mão.");
   const selected = cardIds.map(id => player.cards.find(c => c.id === id));
   if (selected.some(c => !c)) throw new Error("Invalid selected cards");
   const result = validateContract(selected, ROUNDS[game.roundIndex]);
@@ -339,7 +329,7 @@ export function meldCards(game, playerId, cardIds) {
   player.cards = player.cards.filter(c => !idSet.has(c.id));
   player.meldedGroups = result.melds.map(normalizeMeldGroup);
   player.hasDropped = true;
-  logEvent(game, `${player.name} abateu ${result.melds.length} grupo(s).`);
+  logEvent(game, `${player.name} abriu ${result.melds.length} grupo(s).`);
   if (player.cards.length === 0) return endRound(game, playerId);
   return game;
 }
@@ -357,7 +347,7 @@ export function reorderHand(game, playerId, cardIds) {
 export function addToMeld(game, playerId, cardId, targetPlayerId, groupIndex, side = null) {
   assertTurn(game, playerId, PHASE.DISCARD);
   const player = getPlayer(game, playerId);
-  if (!player.hasDropped) throw new Error("Só podes acrescentar cartas depois de abater.");
+  if (!player.hasDropped) throw new Error("Só podes acrescentar cartas depois de abrir.");
   const cardIdx = player.cards.findIndex(c => c.id === cardId);
   if (cardIdx < 0) throw new Error("Card not in hand");
   const target = getPlayer(game, targetPlayerId);
@@ -369,8 +359,46 @@ export function addToMeld(game, playerId, cardId, targetPlayerId, groupIndex, si
   player.cards.splice(cardIdx, 1);
   group.cards.push(card);
   target.meldedGroups[groupIndex] = normalizeMeldGroup(group);
-  logEvent(game, `${player.name} acrescentou ${label(rawCard)} ao abatimento de ${target.name}.`);
+  logEvent(game, `${player.name} acrescentou ${label(rawCard)} às cartas abertas de ${target.name}.`);
   if (player.hasDropped && player.cards.length === 0) return endRound(game, playerId);
+  return game;
+}
+
+// Add several cards to one open meld group in a single atomic action.
+// Validates every card against the group as it grows (so extending a
+// sequence step by step works); if any card does not fit, nothing changes.
+// Jokers try both sequence sides automatically.
+export function addToMeldMany(game, playerId, cardIds, targetPlayerId, groupIndex) {
+  assertTurn(game, playerId, PHASE.DISCARD);
+  const player = getPlayer(game, playerId);
+  if (!player.hasDropped) throw new Error("Só podes acrescentar cartas depois de abrir.");
+  if (!Array.isArray(cardIds) || !cardIds.length) throw new Error("Invalid cards");
+  const target = getPlayer(game, targetPlayerId);
+  const original = target.meldedGroups?.[groupIndex];
+  if (!target.hasDropped || !original) throw new Error("Invalid meld target");
+
+  let group = original;
+  const remaining = [...player.cards];
+  const placed = [];
+  for (const id of cardIds) {
+    const idx = remaining.findIndex(c => c.id === id);
+    if (idx < 0) throw new Error("Card not in hand");
+    const rawCard = remaining[idx];
+    const candidates = rawCard.isJoker
+      ? [rawCard, { ...rawCard, __seqSide: "left" }, { ...rawCard, __seqSide: "right" }]
+      : [rawCard];
+    const fit = candidates.find(c => canAddCardToMeld(group, c));
+    if (!fit) throw new Error(`${label(rawCard)} não encaixa nesse grupo.`);
+    group = normalizeMeldGroup({ ...group, cards: [...group.cards, fit] });
+    remaining.splice(idx, 1);
+    placed.push(rawCard);
+  }
+
+  const ids = new Set(cardIds);
+  player.cards = player.cards.filter(c => !ids.has(c.id));
+  target.meldedGroups[groupIndex] = group;
+  logEvent(game, `${player.name} acrescentou ${placed.map(label).join(", ")} às cartas abertas de ${target.name}.`);
+  if (player.cards.length === 0) return endRound(game, playerId);
   return game;
 }
 
@@ -413,7 +441,6 @@ export function playBotTurn(game, botId) {
   const bot = getPlayer(game, botId);
   if (bot.type !== "bot") return game;
   const round = ROUNDS[game.roundIndex];
-  let avoidId = game.forcedDiscard?.playerId === botId ? game.forcedDiscard?.avoidId : null;
   if (game.phase === PHASE.BOT || game.phase === PHASE.DRAW) {
     if (game.initialDiscardOfferPending && game.discardPile[0]) {
       game.initialDiscardOfferPending = false;
@@ -421,7 +448,7 @@ export function playBotTurn(game, botId) {
     const source = chooseDrawSource(bot.cards, game.discardPile[0], round);
     if (source === "discard" && game.discardPile.length) {
       const card = game.discardPile.shift();
-      bot.cards.push(card); avoidId = card.id;
+      bot.cards.push(card);
       logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`);
     } else {
       const card = game.drawPile.shift();
@@ -435,16 +462,15 @@ export function playBotTurn(game, botId) {
       bot.cards = bot.cards.filter(c => !used.has(c.id));
       bot.meldedGroups = result.melds.map(normalizeMeldGroup);
       bot.hasDropped = true;
-      logEvent(game, `${bot.name} abateu.`);
+      logEvent(game, `${bot.name} abriu.`);
     }
   }
   game = tryAutoPlaceOnMelds(game, botId);
   if (bot.hasDropped && bot.cards.length === 0) return endRound(game, botId);
-  const discard = chooseBestDiscard(bot.cards, round, avoidId);
+  const discard = chooseBestDiscard(bot.cards, round);
   if (!discard) return game;
   bot.cards = bot.cards.filter(c => c.id !== discard.id);
   game.discardPile.unshift(discard);
-  game.forcedDiscard = null;
   logEvent(game, `${bot.name} descartou ${label(discard)}.`);
   if (bot.hasDropped && bot.cards.length === 0) return endRound(game, botId);
   return startContraOffers(game, discard, botId);
@@ -469,8 +495,7 @@ export function autoPlayTurn(game) {
     return true;
   }
   if (game.phase === PHASE.DISCARD) {
-    const avoidId = game.forcedDiscard?.playerId === player.id ? game.forcedDiscard.avoidId : null;
-    const card = chooseBestDiscard(player.cards, ROUNDS[game.roundIndex], avoidId);
+    const card = chooseBestDiscard(player.cards, ROUNDS[game.roundIndex]);
     if (!card) return false;
     logEvent(game, `Tempo esgotado: ${player.name} descarta ${label(card)} automaticamente.`);
     discardCard(game, player.id, card.id);
@@ -511,7 +536,6 @@ export function endRound(game, winnerId) {
   const isLastRound = game.roundIndex >= ROUNDS.length - 1;
   game.phase = isLastRound ? PHASE.GAME_END : PHASE.ROUND_END;
   game.contra = null;
-  game.forcedDiscard = null;
   game.finalRanking = isLastRound ? buildFinalRanking(game) : null;
   const roundWinner = getPlayer(game,winnerId).name;
   if (isLastRound) {

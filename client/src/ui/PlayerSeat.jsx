@@ -48,7 +48,7 @@ export function PlayerSeat({
           ))}
         </div>
       )}
-      {player.hasDropped && <span className="seat-drop">✓ abateu</span>}
+      {player.hasDropped && <span className="seat-drop">✓ abriu</span>}
     </div>
   );
 }

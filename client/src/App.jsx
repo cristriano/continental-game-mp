@@ -90,6 +90,13 @@ export default function App() {
   // Set on a drag-to-discard drop: suppresses the generic hand->pile flight
   // for that discard (the drop already flies the card from the drop point).
   const discardDropRef = useRef(null);
+  // Cards hidden in the hand while a flight animation carries them to their
+  // destination (discard pile, open melds, or their own slot after a draw).
+  // Cleared when the card leaves the hand (onGame), when a draw flight ends,
+  // or by a safety timeout if the action fails.
+  const [hiddenCardIds, setHiddenCardIds] = useState([]);
+  const hideCards = (ids) => setHiddenCardIds(prev => [...new Set([...prev, ...ids])]);
+  const unhideCards = (ids) => setHiddenCardIds(prev => prev.filter(id => !ids.includes(id)));
   function updateDragInfo(next) {
     dragInfoRef.current = next;
     setDragInfo(next);
@@ -104,9 +111,10 @@ export default function App() {
   const discardPileRef = useRef(null);
   const handPanelRef = useRef(null);
   const previousGameRef = useRef(null);
-  const flightTimerRef = useRef(null);
   const flightQueueTimersRef = useRef([]);
-  const [cardFlight, setCardFlight] = useState(null);
+  // Concurrent card flights (one element each) so simultaneous plays by
+  // different players never cancel each other mid-air.
+  const [cardFlights, setCardFlights] = useState([]);
   // Turn timer: the server broadcasts turnEndsAt (server clock). The offset
   // between server and local clocks is re-estimated on every game_state so the
   // countdown stays correct even on devices with a wrong clock.
@@ -155,6 +163,14 @@ export default function App() {
           setHandEpoch((e) => e + 1);
         }
       }
+      // Unhide cards that left the hand (discarded / opened / added to a
+      // meld); cards still in hand stay hidden until their flight ends.
+      setHiddenCardIds(prev => {
+        if (!prev.length) return prev;
+        const handIds = new Set((state.players?.find(p => p.id === state.viewerSeatId)?.cards || []).map(c => c.id));
+        const next = prev.filter(id => handIds.has(id));
+        return next.length === prev.length ? prev : next;
+      });
       setGame(state);
     };
     socket.on("connect", onConnect);
@@ -332,32 +348,45 @@ export default function App() {
   function beginDiscardDrop(cardId, fromEl) {
     const cards = me?.cards || [];
     const card = cards.find(c => c.id === cardId) || null;
-    const originalIdx = Math.max(0, cards.findIndex(c => c.id === cardId));
-    const pending = {
-      hiddenIds: [cardId],
-      // original index in "remaining" coordinates keeps every other card at
-      // dx=0: the gap stays exactly at the card's slot, nothing slides
-      insertIdx: originalIdx,
-      count: 1,
-      slotW: 0,
-      pendingDrop: true,
-      kind: "discard",
-      expectedIds: cards.filter(c => c.id !== cardId).map(c => c.id),
-    };
-    dragInfoRef.current = pending;
-    setDragInfo(pending);
+    // Hide the card in the hand until the server confirms (onGame unhides
+    // cards that left the hand; the timeout restores it if the action fails)
+    // and fly it once from the drop point straight into the pile.
+    hideCards([cardId]);
     discardDropRef.current = { cardId, ts: Date.now() };
     startCardFlight({ card, back: false, fromEl, toEl: pileCardEl(discardPileRef), direction: "discard" });
     action("discard", { cardId });
-    // safety net: a rejected/lost action restores the hand
     setTimeout(() => {
-      if (dragInfoRef.current?.pendingDrop && dragInfoRef.current?.kind === "discard") {
-        dragInfoRef.current = null;
-        setDragInfo(null);
-        setHandEpoch((e) => e + 1);
-        discardDropRef.current = null;
-      }
+      unhideCards([cardId]);
+      discardDropRef.current = null;
     }, 1500);
+  }
+
+  // Visible "my open melds" zone element (portrait felt zone or landscape
+  // overlay strip — CSS shows exactly one per orientation).
+  function myMeldsEl() {
+    const els = document.querySelectorAll("[data-my-melds]");
+    for (const el of els) if (el.offsetParent !== null) return el;
+    return els[0] || handPanelRef.current;
+  }
+
+  // Hide the given hand cards and fly each one to a zone element (my open
+  // melds area or another player's group). Rects are snapshotted eagerly so
+  // delayed flights still start from the right place after elements unmount.
+  // The caller sends the game action.
+  function flyCardsToZone(cardIds, toEl, fromEl = null) {
+    const cards = me?.cards || [];
+    if (!toEl) return;
+    hideCards(cardIds);
+    const toRect = toEl.getBoundingClientRect();
+    const to = { getBoundingClientRect: () => toRect };
+    cardIds.forEach((id, i) => {
+      const card = cards.find(c => c.id === id) || null;
+      const el = fromEl || document.querySelector(`[data-card-id="${id}"]`);
+      const r = el?.getBoundingClientRect?.();
+      if (!r) return;
+      queueCardFlight({ card, back: false, fromEl: { getBoundingClientRect: () => r }, toEl: to, direction: "discard" }, i * 90);
+    });
+    setTimeout(() => unhideCards(cardIds), 1500);
   }
 
   function onDiscardDrop(e) {
@@ -378,7 +407,19 @@ export default function App() {
     const ids = dragRef.current.ids || [];
     if (!canDiscard || ids.length < 3 || me?.hasDropped) return;
     setSelected(new Set());
+    setPeekedCardId(null);
+    flyCardsToZone(ids, myMeldsEl());
     action("meld", { cardIds: ids });
+  }
+
+  // Tap a player's open meld group with cards selected: send them all.
+  function onGroupClick(targetPlayerId, groupIndex, groupEl) {
+    if (!canDiscard || !me?.hasDropped || !selected.size || actionBlocked) return;
+    const ids = [...selected];
+    setSelected(new Set());
+    setPeekedCardId(null);
+    flyCardsToZone(ids, groupEl);
+    action("addToMeldMany", { cardIds: ids, targetPlayerId, groupIndex });
   }
 
   function onGroupDrop(e, targetPlayerId, groupIndex) {
@@ -386,13 +427,11 @@ export default function App() {
     e.stopPropagation();
     setDropTarget(null);
     const ids = dragRef.current.ids || [];
-    if (!canDiscard || !me?.hasDropped || ids.length !== 1) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const horizontal = rect.width >= rect.height;
-    const side = horizontal
-      ? (e.clientX < rect.left + rect.width / 2 ? "left" : "right")
-      : (e.clientY < rect.top + rect.height / 2 ? "left" : "right");
-    action("addToMeld", { cardId: ids[0], targetPlayerId, groupIndex, side });
+    if (!canDiscard || !me?.hasDropped || !ids.length) return;
+    setSelected(new Set());
+    setPeekedCardId(null);
+    flyCardsToZone(ids, e.currentTarget);
+    action("addToMeldMany", { cardIds: ids, targetPlayerId, groupIndex });
   }
 
   const viewerSeatId = game?.viewerSeatId || seatId;
@@ -407,6 +446,17 @@ export default function App() {
   const turnSeconds = game?.turnEndsAt
     ? Math.max(0, Math.ceil((game.turnEndsAt - (nowTick + clockOffsetRef.current)) / 1000))
     : 0;
+
+  // Drop selections for cards that left the hand (discarded, opened, added
+  // to a meld) — a stale id otherwise keeps the badge and buttons confused.
+  useEffect(() => {
+    setSelected(prev => {
+      if (!prev.size) return prev;
+      const handIds = new Set((me?.cards || []).map(c => c.id));
+      const next = new Set([...prev].filter(id => handIds.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [game]);
   const canDraw = isMyTurn && game?.phase === "draw";
   const canDiscard = isMyTurn && game?.phase === "discard";
   const canContra = isMyTurn && game?.phase === "contra" && game?.contra?.cardId;
@@ -453,7 +503,7 @@ export default function App() {
     return ref.current?.querySelector?.(".pile-card-wrap") || ref.current;
   }
 
-  function startCardFlight({ card, back=false, fromEl, toEl, direction="draw" }) {
+  function startCardFlight({ card, cardId = null, back=false, fromEl, toEl, direction="draw" }) {
     if (!fromEl || !toEl || typeof window === "undefined") return;
     const from = fromEl.getBoundingClientRect();
     const to = toEl.getBoundingClientRect();
@@ -461,8 +511,10 @@ export default function App() {
     const startY = from.top + from.height / 2;
     const endX = to.left + to.width / 2;
     const endY = to.top + to.height / 2;
-    clearTimeout(flightTimerRef.current);
-    setCardFlight({
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const duration = direction === "discard" ? 400 : 620;
+    setCardFlights(prev => [...prev.slice(-7), {
+      id,
       card,
       back,
       direction,
@@ -472,8 +524,12 @@ export default function App() {
         "--flight-dx": `${endX - startX}px`,
         "--flight-dy": `${endY - startY}px`,
       },
-    });
-    flightTimerRef.current = setTimeout(() => setCardFlight(null), direction === "discard" ? 400 : 620);
+    }]);
+    setTimeout(() => setCardFlights(prev => prev.filter(f => f.id !== id)), duration);
+    // Draw flights hide the drawn card until they land on its slot. This
+    // timer is per-card and independent of other flights, so a later flight
+    // can never leave a card hidden forever.
+    if (cardId) setTimeout(() => unhideCards([cardId]), duration);
   }
 
   function queueCardFlight(args, delay = 0) {
@@ -543,14 +599,21 @@ export default function App() {
       if (delta === 1 && !(botLogAnimated && player.type === "bot")) {
         const beforeIds = new Set(before.cards.map(c => c.id));
         const addedCard = after.cards.find(c => !beforeIds.has(c.id));
+        const isMe = player.id === viewerSeatId;
+        // My drawn card lands on its own slot in the fan (not the panel
+        // center, which made middle cards jump) and stays hidden until the
+        // flight arrives, so the card never appears twice.
+        const cardEl = isMe && addedCard ? document.querySelector(`[data-card-id="${addedCard.id}"]`) : null;
+        if (isMe && addedCard) hideCards([addedCard.id]);
         const sourceEl = current.discardTopId !== previous.discardTopId && previous.discardTopId
           ? pileCardEl(discardPileRef)
           : pileCardEl(deckPileRef);
         startCardFlight({
-          card: player.id === viewerSeatId ? addedCard : null,
-          back: player.id !== viewerSeatId || !addedCard,
+          card: isMe ? addedCard : null,
+          cardId: isMe && addedCard ? addedCard.id : null,
+          back: !isMe || !addedCard,
           fromEl: sourceEl,
-          toEl: getPlayerTargetEl(player.id),
+          toEl: cardEl || getPlayerTargetEl(player.id),
           direction: "draw",
         });
         break;
@@ -592,13 +655,15 @@ export default function App() {
     const [cardId] = [...selected];
     setSelected(new Set());
     setPeekedCardId(null);
-    action("discard", { cardId });
+    // fly from the card's own slot, as if it had been dragged to the pile
+    beginDiscardDrop(cardId, document.querySelector(`[data-card-id="${cardId}"]`));
   }
   function meldSelected() {
     if (selected.size < 3) return;
     const cardIds = [...selected];
     setSelected(new Set());
     setPeekedCardId(null);
+    flyCardsToZone(cardIds, myMeldsEl());
     action("meld", { cardIds });
   }
 
@@ -788,6 +853,7 @@ export default function App() {
       const discardEl = el?.closest?.("[data-discard-drop]");
       const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
       const tableEl = el?.closest?.("[data-table-drop]");
+      const myZoneEl = el?.closest?.("[data-my-melds]");
 
       if (discardEl && canDiscard && ids.length === 1) {
         setSelected(new Set());
@@ -796,13 +862,11 @@ export default function App() {
         beginDiscardDrop(ids[0], ghostRef.current || {
           getBoundingClientRect: () => ({ left: dropX - 26, top: dropY - 70, width: 52, height: 76, right: dropX + 26, bottom: dropY + 6 }),
         });
-      } else if (meldEl && canDiscard && me?.hasDropped && ids.length === 1) {
-        const rect = meldEl.getBoundingClientRect();
-        const horizontal = rect.width >= rect.height;
-        const side = horizontal
-          ? (dropX < rect.left + rect.width / 2 ? "left" : "right")
-          : (dropY < rect.top + rect.height / 2 ? "left" : "right");
-        action("addToMeld", { cardId: ids[0], targetPlayerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex), side });
+      } else if (meldEl && canDiscard && me?.hasDropped && ids.length) {
+        setSelected(new Set());
+        setPeekedCardId(null);
+        flyCardsToZone(ids, meldEl, ghostRef.current);
+        action("addToMeldMany", { cardIds: ids, targetPlayerId: meldEl.dataset.meldPlayerId, groupIndex: Number(meldEl.dataset.meldGroupIndex) });
       } else if ((handEl || dragInfoRef.current) && me?.cards?.length && ids.length) {
         const moving = me.cards.filter(c => ids.includes(c.id));
         const remaining = me.cards.filter(c => !ids.includes(c.id));
@@ -833,9 +897,11 @@ export default function App() {
           }, 1500);
         }
         sendReorder(reordered);
-      } else if (tableEl && canDiscard && !me?.hasDropped && ids.length >= 3) {
+      } else if ((tableEl || myZoneEl) && canDiscard && !me?.hasDropped && ids.length >= 3) {
+        // drop on the felt or directly in front of me: open the selected cards
         setSelected(new Set());
         setPeekedCardId(null);
+        flyCardsToZone(ids, myMeldsEl(), ghostRef.current);
         action("meld", { cardIds: ids });
       }
       cleanupTouchDrag();
@@ -902,15 +968,12 @@ export default function App() {
     );
   }
 
-  const anyOpptMelds = [positions.top, positions.left, positions.right]
-    .some((p) => p?.hasDropped && p?.meldedGroups?.length);
-
   const hint = canContra
     ? "Decide se queres comprar contra"
     : canDraw
       ? "Compre uma carta para continuar"
       : canDiscard
-        ? "Descarte ou abata"
+        ? "Descarte ou abre"
         : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
 
   return (
@@ -938,27 +1001,35 @@ export default function App() {
         onDrop={onMeldZoneDrop}
       >
         <div className="table-wood-frame">
-          <div className={`table-inner ${anyOpptMelds ? "has-oppt-melds" : ""}`}>
+          <div className="table-inner">
             {!inLobby && renderSeat(positions.top, "top")}
             {!inLobby && renderSeat(positions.left, "left")}
             {!inLobby && renderSeat(positions.right, "right")}
 
             {/* portrait (+desktop): all opponents' melds in one wrapped zone */}
-            {!inLobby && anyOpptMelds && (
-              <div className="oppt-melds-zone">
-                <Melds player={positions.top} owner={displayName(positions.top, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-                <Melds player={positions.left} owner={displayName(positions.left, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-                <Melds player={positions.right} owner={displayName(positions.right, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-              </div>
-            )}
-            {/* landscape phones: four meld columns across the top band (CSS toggles which set shows) */}
+            {/* Open melds: each player's cards in front of them. Zones are
+                always rendered at fixed positions (empty = invisible) so the
+                table never shifts when someone opens. CSS shows the felt "me"
+                zone in portrait and the overlay strip in landscape. */}
             {!inLobby && (
               <>
-                <Melds player={positions.left} className="melds-col-bl" owner={displayName(positions.left, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-                <Melds player={positions.top} className="melds-col-tl" owner={displayName(positions.top, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-                <Melds player={me} className="melds-col-me" owner="Você" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-                <Melds player={positions.right} className="melds-col-tr" owner={displayName(positions.right, viewerSeatId)} onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
-                <Melds player={me} className="melds-mine-felt" owner="Você" onGroupDrop={onGroupDrop} dropTarget={dropTarget} />
+                <div className="melds-zone melds-zone-top">
+                  <Melds player={positions.top} owner={displayName(positions.top, viewerSeatId)} onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                </div>
+                <div className="melds-zone melds-zone-left">
+                  <Melds player={positions.left} owner={displayName(positions.left, viewerSeatId)} onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                </div>
+                <div className="melds-zone melds-zone-right">
+                  <Melds player={positions.right} owner={displayName(positions.right, viewerSeatId)} onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                </div>
+                <div
+                  className="melds-zone melds-zone-me"
+                  data-my-melds="true"
+                  onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
+                  onDrop={onMeldZoneDrop}
+                >
+                  <Melds player={me} owner="Você" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                </div>
               </>
             )}
 
@@ -987,6 +1058,15 @@ export default function App() {
                 // actionBlocked made the piles flash dim while an action
                 // (e.g. a reorder) was in flight. Clicks are guarded below.
                 canDraw={canDraw}
+                // during my discard phase, tapping the pile with exactly one
+                // card selected discards it (flown from its slot), as if dragged
+                canTapDiscard={canDiscard && selected.size === 1 && !actionBlocked}
+                onDiscardTap={() => {
+                  const [cardId] = [...selected];
+                  setSelected(new Set());
+                  setPeekedCardId(null);
+                  beginDiscardDrop(cardId, document.querySelector(`[data-card-id="${cardId}"]`));
+                }}
                 highlight={canDraw}
                 hint={hint}
                 onDrawDeck={() => !actionBlocked && action("drawDeck")}
@@ -1003,6 +1083,16 @@ export default function App() {
 
       {!inLobby && (
         <div className="table-bottom">
+          {/* landscape: my open melds sit in this overlay strip, directly in
+              front of my hand (portrait uses the felt zone above) */}
+          <div
+            className="melds-zone melds-zone-me-overlay"
+            data-my-melds="true"
+            onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
+            onDrop={onMeldZoneDrop}
+          >
+            <Melds player={me} owner="Você" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+          </div>
           <div className="hand-actions">
             <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
             {isMyTurn && turnSeconds > 0 && (
@@ -1011,12 +1101,12 @@ export default function App() {
               </span>
             )}
             {selected.size > 0 && (me?.hasDropped
-              ? <span className="sel-badge warn">Já abateste</span>
+              ? <span className="sel-badge warn">Já abriste</span>
               : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}
             <button className="btn" onClick={sortBySequence}>Sequência</button>
             <button className="btn" onClick={sortByGroups}>Pares/Trios</button>
             <button className="btn" disabled={!canDiscard || selected.size !== 1} onClick={discardSelected}>Descartar</button>
-            <button className="btn accent" disabled={!canDiscard || selected.size < 3 || me?.hasDropped} onClick={meldSelected}>Abater</button>
+            <button className="btn accent" disabled={!canDiscard || selected.size < 3 || me?.hasDropped} onClick={meldSelected}>Abrir</button>
           </div>
           <div ref={handPanelRef} className="hand-panel" data-player-seat={viewerSeatId}>
             <Hand
@@ -1026,6 +1116,7 @@ export default function App() {
               dragOverIdx={dragOverIdx}
               dragInfo={dragInfo}
               handEpoch={handEpoch}
+              flightHiddenIds={hiddenCardIds}
               onPointerDownCard={startTouchCard}
               onClickCard={(card) => {
                 if (suppressNextClickRef.current) { suppressNextClickRef.current = false; return; }
@@ -1051,11 +1142,11 @@ export default function App() {
         </div>
       )}
 
-      {cardFlight && (
-        <div className={`card-flight ${cardFlight.direction}`} style={cardFlight.style}>
-          <PlayingCard card={cardFlight.card} back={cardFlight.back} size="md" />
+      {cardFlights.map((f) => (
+        <div key={f.id} className={`card-flight ${f.direction}`} style={f.style}>
+          <PlayingCard card={f.card} back={f.back} size="md" />
         </div>
-      )}
+      ))}
 
       {canContra && (
         <ContraModal

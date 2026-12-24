@@ -79,16 +79,10 @@
    keep smaller cards. */
 .hand-card .card { width: 52px; height: 76px; }
 
-/* fan overlap tightens as the hand grows (via --hand-count set inline).
-   Kept loose enough that every card keeps a >= ~26px tappable strip even
-   with 13 cards (was 16px — too small to hit reliably on touch). */
+/* fallback fan overlap for the first paint; Hand.jsx measures the container
+   and sets --fan-overlap inline so every card stays on screen at any hand
+   size (14+ cards included) and orientation. */
 .hand { --fan-overlap: 12px; }
-.hand[style*="--hand-count: 8"] { --fan-overlap: 14px; }
-.hand[style*="--hand-count: 9"] { --fan-overlap: 16px; }
-.hand[style*="--hand-count: 10"] { --fan-overlap: 18px; }
-.hand[style*="--hand-count: 11"] { --fan-overlap: 20px; }
-.hand[style*="--hand-count: 12"] { --fan-overlap: 23px; }
-.hand[style*="--hand-count: 13"] { --fan-overlap: 26px; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -137,9 +131,6 @@
   /* ...except on the cards themselves; empty fan areas stay click-through */
   .hand { height: 80px; pointer-events: none; }
   .hand .hand-card {
-    /* higher specificity than the --hand-count schedule above so landscape
-       keeps one flat, loose overlap (wide screen, short height) */
-    --fan-overlap: 8px;
     pointer-events: auto;
     /* flatter fan at short heights: less rotation, tips arc upward
        instead of dipping below the viewport */
@@ -147,8 +138,6 @@
   }
   .card.size-md { width: 42px; height: 62px; }
 
-  /* keep the center piles clear of the overlaid hand */
-  .center-piles { top: 40%; }
   /* timer moves to the top-left corner (the bottom is covered by the hand) */
   .table-timer { top: 8px; bottom: auto; left: 8px; }
 

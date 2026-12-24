@@ -1,8 +1,11 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { PlayingCard } from "./PlayingCard.jsx";
 
 /**
  * Hand — the local player's fanned cards.
- * Cards overlap more as the hand grows so the fan always fits the width.
+ * The fan overlap is measured in JS so EVERY card stays on screen with the
+ * widest possible tappable strip, for any hand size (14+ cards included) and
+ * any orientation — the old fixed CSS schedule overflowed past 13 cards.
  * Drag is handled by the parent (pointer handlers passed through).
  *
  * props:
@@ -10,6 +13,7 @@ import { PlayingCard } from "./PlayingCard.jsx";
  *  onPointerDownCard(e, card), onClickCard(card), onDoubleClickCard(card),
  *  canInteract
  *  draggable + onDragStartCard/onDragOverCard/onDropCard/onDragEndCard (HTML5, mouse)
+ *  flightHiddenIds  cards hidden while a flight animation carries them
  *
  * dragInfo (touch drag, Torofun-style live reorder):
  *  { hiddenIds: string[], insertIdx: number, count: number, slotW: number,
@@ -38,8 +42,35 @@ export function Hand({
   onDragEndCard,
   dragInfo = null,
   handEpoch = 0,
+  flightHiddenIds = [],
 }) {
   const n = cards.length || 1;
+  const handRef = useRef(null);
+  const [fanOverlap, setFanOverlap] = useState(null);
+
+  // Widest fan that keeps every card on screen: measure the container and
+  // the real card width (they differ per orientation / screen size), then
+  // give each card the largest strip that fits, capped for looks and floored
+  // so cards never fully cover each other. Re-measures on hand size changes
+  // and window resizes/rotations.
+  useLayoutEffect(() => {
+    const el = handRef.current;
+    if (!el) return;
+    const measure = () => {
+      const cardEls = el.querySelectorAll(".hand-card .card");
+      const count = cardEls.length;
+      if (count < 2) { setFanOverlap(0); return; }
+      const cardW = cardEls[0].offsetWidth || 52;
+      const styles = getComputedStyle(el);
+      const avail = el.clientWidth - parseFloat(styles.paddingLeft || 0) - parseFloat(styles.paddingRight || 0) - 24; // 24px rotation allowance
+      const strip = Math.max(14, Math.min(38, (avail - cardW) / (count - 1)));
+      setFanOverlap(Math.max(0, Math.round(cardW - strip)));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [cards.length]);
+
   const hidden = dragInfo?.hiddenIds || [];
   const remaining = dragInfo ? cards.filter((c) => !hidden.includes(c.id)) : cards;
   const m = dragInfo ? hidden.length : 0;
@@ -60,7 +91,12 @@ export function Hand({
   const markerSide = j >= remaining.length ? "right" : "left";
 
   return (
-    <div className="hand" key={handEpoch} style={{ "--hand-count": n }}>
+    <div
+      ref={handRef}
+      className="hand"
+      key={handEpoch}
+      style={{ "--hand-count": n, ...(fanOverlap != null ? { "--fan-overlap": `${fanOverlap}px` } : {}) }}
+    >
       {cards.map((card, idx) => {
         // fan geometry: spread + slight rotation, tighter as the hand grows.
         // Kept flat enough that the tappable strip of each card stays
@@ -69,7 +105,7 @@ export function Hand({
         const offset = idx - mid;
         const rotate = n > 1 ? offset * Math.min(3, 20 / n) : 0;
         const translateY = n > 1 ? Math.abs(offset) * Math.min(2, 8 / n) : 0;
-        const isDragged = !!dragInfo && hidden.includes(card.id);
+        const isDragged = (!!dragInfo && hidden.includes(card.id)) || flightHiddenIds.includes(card.id);
         let dx = 0;
         if (dragInfo && !isDragged) {
           const ri = remaining.indexOf(card);

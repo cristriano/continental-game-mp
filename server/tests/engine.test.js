@@ -387,16 +387,15 @@ describe("turn timer — autoPlayTurn", () => {
     assert.equal(game.phase, PHASE.DISCARD);
   });
 
-  test("auto-discard respects the forced-discard rule", () => {
+  test("the card just taken from the discard pile may be discarded back (house rule)", () => {
     const { game, a } = newFullGame();
     const taken = game.discardPile[0];
-    drawDiscard(game, a.id); // takes the top discard; cannot discard it back
-    assert.equal(game.forcedDiscard?.avoidId, taken.id);
+    drawDiscard(game, a.id); // takes the top discard
 
-    assert.ok(autoPlayTurn(game));
-
-    assert.notEqual(game.discardPile[0].id, taken.id,
-      "cannot discard the card just taken from the discard pile");
+    // any card may be discarded now, including the one just picked
+    discardCard(game, a.id, taken.id);
+    assert.equal(game.discardPile[0].id, taken.id, "picked card went back to the pile");
+    assert.ok(!game.players.find(p => p.id === a.id).cards.some(c => c.id === taken.id));
   });
 
   test("auto-passes a contra window", () => {
@@ -431,5 +430,54 @@ describe("turn timer — autoPlayTurn", () => {
     const state = publicGameStateFor(game, "socket-a");
     assert.ok(typeof state.serverNow === "number");
     assert.ok(Math.abs(state.serverNow - Date.now()) < 5000);
+  });
+});
+
+describe("addToMeldMany", () => {
+  function openedGame() {
+    const game = createEmptyGame("MELD01");
+    const a = addHuman(game, "socket-a", "Alice");
+    const b = addHuman(game, "socket-b", "Bob");
+    addBot(game); addBot(game);
+    requestStartGame(game, a.id);
+    requestStartGame(game, b.id);
+    // hand-craft: Bob opened with a trio of 5s; Alice holds 5s and a 6 to add
+    const bob = game.players.find(p => p.id === b.id);
+    bob.hasDropped = true;
+    bob.meldedGroups = [{ type: "trio", cards: [
+      { id: "5s-1", value: "5", suit: "♠", isJoker: false },
+      { id: "5h-1", value: "5", suit: "♥", isJoker: false },
+      { id: "5d-1", value: "5", suit: "♦", isJoker: false },
+    ] }];
+    const alice = game.players.find(p => p.id === a.id);
+    alice.hasDropped = true; // only players who opened may add to melds
+    alice.cards = [
+      { id: "5c-9", value: "5", suit: "♣", isJoker: false },
+      { id: "5s-9", value: "5", suit: "♠", isJoker: false },
+      { id: "9c-9", value: "9", suit: "♣", isJoker: false },
+    ];
+    game.turn = a.id;
+    game.phase = PHASE.DISCARD;
+    return { game, a, b };
+  }
+
+  test("adds several fitting cards to a group in one action", async () => {
+    const { addToMeldMany } = await import("../src/engine/gameEngine.js");
+    const { game, a, b } = openedGame();
+    addToMeldMany(game, a.id, ["5c-9", "5s-9"], b.id, 0);
+    const bob = game.players.find(p => p.id === b.id);
+    assert.equal(bob.meldedGroups[0].cards.length, 5);
+    const alice = game.players.find(p => p.id === a.id);
+    assert.deepEqual(alice.cards.map(c => c.id), ["9c-9"]);
+  });
+
+  test("rejects atomically when one card does not fit", async () => {
+    const { addToMeldMany } = await import("../src/engine/gameEngine.js");
+    const { game, a, b } = openedGame();
+    assert.throws(() => addToMeldMany(game, a.id, ["5c-9", "9c-9"], b.id, 0), /não encaixa/);
+    const bob = game.players.find(p => p.id === b.id);
+    assert.equal(bob.meldedGroups[0].cards.length, 3, "nothing was added");
+    const alice = game.players.find(p => p.id === a.id);
+    assert.equal(alice.cards.length, 3, "hand untouched");
   });
 });

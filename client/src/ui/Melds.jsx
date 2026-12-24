@@ -9,14 +9,15 @@ import { PlayingCard } from "./PlayingCard.jsx";
  *  player       player object
  *  owner        optional caption (player name) shown above the groups
  *  className    positioning class — the zone CSS positions this block
- *               (child of .oppt-melds-zone, or .melds-corner-*, .melds-mine-*)
  *  onGroupDrop  (e, playerId, groupIndex) — HTML5 drop handler
+ *  onGroupClick (playerId, groupIndex, groupEl) — tap with cards selected
+ *  tappable     highlight groups as tap targets while a selection exists
  *  dropTarget   { playerId, groupIndex } currently highlighted
  *
- * Layout is controlled entirely by the zone CSS (portrait unified zone /
- * landscape corner zones); this block is just caption + wrapped groups.
+ * Layout is controlled entirely by the zone CSS; this block is just
+ * caption + wrapped groups.
  */
-export function Melds({ player, owner, className = "", onGroupDrop, dropTarget }) {
+export function Melds({ player, owner, className = "", onGroupDrop, onGroupClick, tappable = false, dropTarget }) {
   if (!player?.hasDropped || !player?.meldedGroups?.length) return null;
   return (
     <div className={`melds ${className}`}>
@@ -25,11 +26,12 @@ export function Melds({ player, owner, className = "", onGroupDrop, dropTarget }
         {player.meldedGroups.map((group, gi) => (
           <div
             key={`${player.id}-${gi}`}
-            className={`meld-group ${dropTarget?.playerId === player.id && dropTarget?.groupIndex === gi ? "drag-over" : ""}`}
+            className={`meld-group ${dropTarget?.playerId === player.id && dropTarget?.groupIndex === gi ? "drag-over" : ""} ${tappable && onGroupClick ? "tappable" : ""}`}
             data-meld-player-id={player.id}
             data-meld-group-index={gi}
             onDragOver={(e) => { if (onGroupDrop) e.preventDefault(); }}
             onDrop={(e) => onGroupDrop?.(e, player.id, gi)}
+            onClick={tappable && onGroupClick ? (e) => { e.stopPropagation(); onGroupClick(player.id, gi, e.currentTarget); } : undefined}
           >
             <span className="meld-label">{group.type === "trio" ? "Trio" : "Seq"}</span>
             <div className="meld-cards">

@@ -28,11 +28,10 @@ export function chooseDrawSource(hand, discardTop, round) {
   return direct >= 14 ? "discard" : "deck";
 }
 
-export function chooseBestDiscard(hand, round, avoidId = null) {
+export function chooseBestDiscard(hand, round) {
   let worst = null;
   let worstScore = Infinity;
   for (const card of hand) {
-    if (avoidId && hand.length > 1 && card.id === avoidId) continue;
     const score = evaluateCardUtility(card, hand, round);
     if (score < worstScore) { worst = card; worstScore = score; }
   }
