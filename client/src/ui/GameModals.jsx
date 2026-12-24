@@ -45,7 +45,7 @@ export function RulesModal({ onClose }) {
           <section>
             <h3>O teu turno</h3>
             <p>1. <b>Pega</b> uma carta — do monte ou a de topo do descarte.</p>
-            <p>2. Podes <b>abrir</b> o contrato da mão e/ou <b>acrescentar</b> cartas a grupos já abiertos.</p>
+            <p>2. Podes <b>abrir</b> o contrato da mão e/ou <b>acrescentar</b> cartas a grupos já abertos.</p>
             <p>3. No fim, <b>descarta</b> uma carta (pode ser a que acabaste de pegar) para passar a vez.</p>
             <p>A vez passa para o jogador à tua direita.</p>
           </section>
@@ -74,9 +74,9 @@ export function RulesModal({ onClose }) {
             <p>Depois de abrires, no teu turno podes juntar cartas aos teus grupos e aos dos adversários: do mesmo valor num trio, ou a continuar uma sequência do mesmo naipe. Uma sequência completa (13 cartas) não pode ser estendida. Se ficares sem cartas ao abrir, ganhas a mão na hora.</p>
           </section>
           <section>
-            <h3>Contra</h3>
-            <p>Quando um jogador descarta, os outros (por ordem) podem <b>pegar essa carta</b> antes de o jogo seguir. Se não for do jogador imediatamente anterior a ti, levas também <b>1 carta de multa</b> do monte. Depois de pegares no contra tens de descartar.</p>
-            <p>Quem já abriu só pode pegar sem multa (a carta do jogador anterior). No início da mão, se o primeiro jogador pegar do monte em vez do descarte inicial, os outros têm hipótese de contra sobre essa carta — sempre com multa.</p>
+            <h3>Pegar na carta do descarte</h3>
+            <p>Quando um jogador descarta, os outros (por ordem) podem <b>pegar essa carta</b> antes de o jogo seguir — aparece o aviso <b>«Queres a carta?»</b>. Se a carta não for do jogador imediatamente anterior a ti, levas também <b>1 carta de multa</b> do monte («+ multa»). Depois de pegares tens de descartar.</p>
+            <p>Quem já abriu só pode pegar <b>sem multa</b> (a carta do jogador imediatamente anterior). No início da mão, se o primeiro jogador pegar do monte em vez do descarte inicial, os outros podem pegar essa carta — sempre com multa.</p>
           </section>
           <section>
             <h3>Pontuação</h3>
@@ -84,7 +84,7 @@ export function RulesModal({ onClose }) {
           </section>
           <section>
             <h3>Tempo</h3>
-            <p>Cada decisão tem <b>90 segundos</b>. Se o tempo esgotar, o jogo joga por ti: pega do monte, descarta a carta menos útil ou passa no contra.</p>
+            <p>Cada decisão tem <b>90 segundos</b>. Se o tempo esgotar, o jogo joga por ti: pega do monte, descarta a carta menos útil ou passa sem pegar na carta.</p>
           </section>
         </div>
         <button className="btn full" onClick={onClose}>Fechar</button>

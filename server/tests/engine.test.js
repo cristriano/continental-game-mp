@@ -409,7 +409,7 @@ describe("turn timer — autoPlayTurn", () => {
 
     assert.equal(game.turn, a.id, "play continues with the pending player");
     assert.equal(game.phase, PHASE.DRAW);
-    assert.ok(game.log.some(m => m.includes("passa a contra")));
+    assert.ok(game.log.some(m => m.includes("passa automaticamente")));
   });
 
   test("does nothing on a bot turn or a non-actionable phase", () => {

@@ -271,7 +271,7 @@ function startInitialDiscardOffers(game, card, pendingPlayerId, afterAction) {
     return afterAction === "drawDeck" ? drawDeckDirect(game, pendingPlayerId) : continueAfterContra(game, pendingPlayerId, false, null);
   }
 
-  logEvent(game, `Carta inicial ${label(card)} disponível para contra antes de ${getPlayer(game, pendingPlayerId).name} pegar do baralho.`);
+  logEvent(game, `Carta inicial ${label(card)} disponível antes de ${getPlayer(game, pendingPlayerId).name} pegar do baralho.`);
   game.contra = { cardId: card.id, discardedBy:"initial", pendingTurn: pendingPlayerId, queue, afterAction };
   game.turn = queue[0];
   game.phase = PHASE.CONTRA;
@@ -279,7 +279,7 @@ function startInitialDiscardOffers(game, card, pendingPlayerId, afterAction) {
 }
 
 export function buyContra(game, playerId) {
-  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Not your contra decision");
+  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Not your decision");
   const cardId = game.contra.cardId;
   const cardIdx = game.discardPile.findIndex(c => c.id === cardId);
   if (cardIdx < 0) return continueAfterContra(game, game.contra.pendingTurn, false, null);
@@ -289,13 +289,13 @@ export function buyContra(game, playerId) {
   const penalty = needsPenalty ? game.drawPile.shift() : null;
   player.cards.push(card);
   if (penalty) player.cards.push(penalty);
-  logEvent(game, needsPenalty && penalty ? `${player.name} pegou CONTRA ${label(card)} + multa.` : `${player.name} pegou CONTRA ${label(card)} sem multa.`);
+  logEvent(game, needsPenalty && penalty ? `${player.name} pegou ${label(card)} do descarte fora de vez + multa.` : `${player.name} pegou ${label(card)} do descarte fora de vez sem multa.`);
   const wasNormalNext = playerId === game.contra.pendingTurn && !needsPenalty;
   return continueAfterContra(game, game.contra.pendingTurn, wasNormalNext);
 }
 
 export function passContra(game, playerId) {
-  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Not your contra decision");
+  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Not your decision");
   const [, ...rest] = game.contra.queue;
   if (rest.length === 0) return continueAfterContra(game, game.contra.pendingTurn, false);
   game.contra.queue = rest;
@@ -502,7 +502,7 @@ export function autoPlayTurn(game) {
     return true;
   }
   if (game.phase === PHASE.CONTRA) {
-    logEvent(game, `Tempo esgotado: ${player.name} passa a contra automaticamente.`);
+    logEvent(game, `Tempo esgotado: ${player.name} passa automaticamente.`);
     passContra(game, player.id);
     return true;
   }
