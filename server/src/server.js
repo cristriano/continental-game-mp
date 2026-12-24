@@ -3,6 +3,7 @@ import http from "http";
 import cors from "cors";
 import { Server } from "socket.io";
 import { registerGameSocket } from "./socket/gameSocket.js";
+import { listRooms } from "./rooms/roomManager.js";
 
 const app = express();
 const configuredOrigins = process.env.CLIENT_ORIGIN
@@ -41,6 +42,11 @@ app.get("/", (_req, res) => {
 
 app.get("/health", (_req, res) => {
   res.json({ ok:true });
+});
+
+// Public room list for the homepage (lobby rooms, no password/token leaks).
+app.get("/api/rooms", (_req, res) => {
+  res.json({ rooms: listRooms() });
 });
 
 const server = http.createServer(app);

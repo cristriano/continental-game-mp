@@ -38,6 +38,21 @@
 .lobby-divider { height: 1px; background: var(--metal-4); margin: 2px 0; }
 .lobby-error { color: var(--warn); font-size: var(--fs-label); font-weight: 700; margin: 0; text-align: center; }
 .lobby-hint { font-size: var(--fs-label); color: var(--text-2); margin: 0; text-align: center; }
+/* Homepage layout D: compact action rows on top, room cards grid below. */
+.lobby-panel.wide { max-width: 720px; }
+.lobby-toprow { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+.lobby-toprow .input { flex: 1; min-width: 130px; width: auto; }
+.lobby-sec { margin: var(--sp-1) 0 0; color: var(--text-gold); font-size: var(--fs-label); font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.lobby-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-2); max-height: 46dvh; overflow-y: auto; padding-right: 2px; }
+.lobby-card { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--metal-4); border-radius: var(--r-panel); background: rgba(0,0,0,.4); }
+.lobby-card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.lobby-card-code { color: var(--text-gold); font-weight: 900; letter-spacing: .12em; font-size: 1.05rem; }
+.lobby-card-meta { color: var(--text-2); font-size: var(--fs-label); }
+.lobby-badge { font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--metal-4); letter-spacing: .04em; white-space: nowrap; }
+.lobby-badge.lock { color: var(--warn); border-color: var(--warn); }
+.lobby-badge.open { color: var(--ok); border-color: var(--ok); }
+.lobby-badge.full { color: var(--text-2); }
+.lobby-pwprompt { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px dashed var(--metal-4); }
 
 /* ---------- Top bar extras ---------- */
 .net-status { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 900; color: var(--text-2); }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { socket } from "./socket";
+import { socket, SOCKET_URL } from "./socket";
 import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
@@ -62,6 +62,18 @@ export default function App() {
     return (fromQuery || savedCode || "").toUpperCase();
   })();
   const [code, setCode] = useState(initialRoomCode);
+  // Invite token from the URL (?convite=...): joining with it bypasses the
+  // room password. Cleared after a successful join.
+  const [inviteToken, setInviteToken] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("convite") || "";
+  });
+  // Public room list for the homepage (polled while no game is active).
+  const [rooms, setRooms] = useState([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  // Code of a join rejected for missing/wrong password — the homepage opens a
+  // password prompt for exactly this room.
+  const [joinPwFor, setJoinPwFor] = useState("");
   // Guards against cross-room game_state: only the active room's states are
   // accepted (the server also enforces one room per socket, but a stale
   // broadcast must never repaint this client with another room's game — that
@@ -207,6 +219,29 @@ export default function App() {
     };
   }, []);
 
+  // Public room list for the homepage: poll the server while no game is active.
+  useEffect(() => {
+    if (game) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch(`${SOCKET_URL}/api/rooms`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!cancelled) {
+          setRooms(Array.isArray(data.rooms) ? data.rooms : []);
+          setRoomsLoading(false);
+        }
+      } catch {
+        if (!cancelled) setRoomsLoading(false);
+      }
+    };
+    setRoomsLoading(true);
+    load();
+    const id = setInterval(load, 4000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [game]);
+
   useEffect(() => {
     setSelected(new Set());
     setPeekedCardId(null);
@@ -268,8 +303,27 @@ export default function App() {
     socket.emit(event, payload, ackHandler);
   };
 
-  const joinOrReconnect = () => {
-    const wantedCode = (code || "").toUpperCase();
+  // Join emits carry the attempted code so a password rejection can open the
+  // password prompt for exactly that room; a success clears the invite token.
+  const emitJoin = (payload, attemptedCode) => {
+    setPendingAction(true);
+    armPendingWatchdog();
+    socket.emit("join_room", payload, (res) => {
+      ackHandler(res);
+      if (!res?.ok && /password/i.test(res?.error || "")) setJoinPwFor(attemptedCode);
+      if (res?.ok) {
+        setJoinPwFor("");
+        setInviteToken("");
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("convite");
+          window.history.replaceState({}, "", url.toString());
+        }
+      }
+    });
+  };
+
+  const prepareJoin = () => {
     // The Join button must mean "join as a new player". Auto-reconnect is
     // already attempted on page load for refreshes. Reusing a saved seat token
     // here caused two tabs/windows in the same browser to reconnect as the
@@ -279,7 +333,28 @@ export default function App() {
     setSeatId(null);
     setSeatToken(null);
     reconnectAttemptedRef.current = false;
-    emit("join_room", { code: wantedCode, name });
+  };
+
+  const joinOrReconnect = (password = "") => {
+    const wantedCode = (code || "").toUpperCase();
+    if (!wantedCode) { setError("Escreve o código da sala."); return; }
+    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
+    prepareJoin();
+    emitJoin({ code: wantedCode, name, password, inviteToken }, wantedCode);
+  };
+
+  const joinRoomFromList = (roomCode, password = "") => {
+    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
+    const wanted = String(roomCode || "").toUpperCase();
+    prepareJoin();
+    setCode(wanted);
+    activeRoomRef.current = wanted;
+    emitJoin({ code: wanted, name, password }, wanted);
+  };
+
+  const createRoomWithPassword = (password = "") => {
+    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
+    emit("create_room", { name, password });
   };
   const action = (type, payload = {}) => {
     if (pendingAction && type !== "reorderHand") return;
@@ -311,6 +386,8 @@ export default function App() {
     if (typeof window === "undefined" || !roomCode) return "";
     const url = new URL(window.location.href);
     url.searchParams.set("room", String(roomCode).toUpperCase());
+    // The invite token lets the recipient join without the room password.
+    if (game?.inviteToken) url.searchParams.set("convite", game.inviteToken);
     return url.toString();
   }
 
@@ -975,9 +1052,14 @@ export default function App() {
         name={name}
         setName={setName}
         code={code}
-        setCode={setCode}
-        createRoom={() => emit("create_room", { name })}
+        setCode={(v) => { setCode(v); if (joinPwFor) setJoinPwFor(""); }}
+        rooms={rooms}
+        roomsLoading={roomsLoading}
+        joinPwFor={joinPwFor}
+        cancelJoinPw={() => setJoinPwFor("")}
+        createRoom={createRoomWithPassword}
         joinRoom={joinOrReconnect}
+        joinRoomFromList={joinRoomFromList}
       />
     );
   }

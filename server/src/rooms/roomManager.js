@@ -7,6 +7,11 @@ const rooms = new Map();
 // dictate over the phone, ~1 billion combinations, backed by rate limiting.
 const makeRoomCode = customAlphabet("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 6);
 
+// Invite tokens: secret, generated per room at creation. The invite link
+// carries code + token; joining with a valid token bypasses the room
+// password. The token is never exposed in the public room list.
+const makeInviteToken = customAlphabet("ABCDEFGHJKMNPQRSTUVWXYZ23456789abcdefghjkmnpqrstuvwxyz", 12);
+
 // Room lifecycle: rooms are expensive (game state + history) and the process is
 // long-lived, so inactive rooms must be reaped or the Map grows forever.
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;       // 3h without any activity
@@ -34,18 +39,31 @@ setInterval(() => {
   }
 }, CLEANUP_INTERVAL_MS).unref();
 
-export function createRoom(socketId, name) {
+export function createRoom(socketId, name, password = "") {
   const code = makeRoomCode();
   const game = createEmptyGame(code);
+  game.password = String(password || "");
+  game.inviteToken = makeInviteToken();
   touchRoom(game);
   rooms.set(code, game);
   const seat = addHuman(game, socketId, name);
   return { code, game, seat, seatToken: seat.seatToken };
 }
 
-export function joinRoom(code, socketId, name) {
+export function joinRoom(code, socketId, name, { password = "", inviteToken = "" } = {}) {
   const game = rooms.get(code?.toUpperCase());
   if (!game) throw new Error("Room not found");
+  // Password gate: a room with a password admits someone only with the correct
+  // password or a valid invite token (the invite link). The room code alone
+  // never suffices — codes are public in the room list, so a code-only bypass
+  // would make the password meaningless.
+  if (game.password) {
+    const tokenOk = !!inviteToken && inviteToken === game.inviteToken;
+    const passwordOk = !!password && password === game.password;
+    if (!tokenOk && !passwordOk) {
+      throw new Error(password ? "Password errada" : "Sala protegida por password");
+    }
+  }
   touchRoom(game);
   const seat = addHuman(game, socketId, name);
   return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
@@ -83,9 +101,16 @@ export function handleDisconnect(socketId) {
 }
 
 export function listRooms() {
-  return [...rooms.values()].map(g => ({
-    code: g.roomCode,
-    players: g.players.filter(p => p.type !== "empty").length,
-    phase: g.phase,
-  }));
+  // Public list for the homepage: lobby rooms only (in-progress games are not
+  // joinable). Full rooms are included so the UI can show them as "cheia".
+  // Never exposes the password or the invite token.
+  return [...rooms.values()]
+    .filter(g => g.phase === "lobby")
+    .map(g => ({
+      code: g.roomCode,
+      host: (g.players.find(p => p.type === "human") || {}).name || "",
+      players: g.players.filter(p => p.type !== "empty").length,
+      maxPlayers: g.players.length,
+      hasPassword: !!g.password,
+    }));
 }

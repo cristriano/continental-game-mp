@@ -51,8 +51,11 @@ function makeSeat(id) {
 
 export function publicGameStateFor(game, socketId) {
   const viewer = game.players.find(p => p.socketId === socketId);
+  // The room password never leaves the server; the inviteToken does go to
+  // room members so any of them can build the invite link (Link button).
+  const { password, ...publicGame } = game;
   return {
-    ...game,
+    ...publicGame,
     serverNow: Date.now(),
     viewerSeatId: viewer?.id || null,
     players: game.players.map(p => {
@@ -80,11 +83,18 @@ export function addBot(game) {
   return seat;
 }
 
-export function removePlayer(game, socketId) {
+export function removePlayer(game, socketId, { freeSeat = false } = {}) {
   const p = game.players.find(x => x.socketId === socketId);
   if (!p) return false;
   p.connected = false;
-  // Keep socketId for short reconnects, but public state will show disconnected.
+  // An explicit leave (Sair / switching rooms) in the lobby frees the seat so
+  // the room shows a vacancy again in the public room list. Disconnects keep
+  // the seat for reconnects, and in-game leaves never free a seat.
+  if (freeSeat && game.phase === PHASE.LOBBY) {
+    Object.assign(p, makeSeat(p.id));
+    if (game.ready?.start) delete game.ready.start[p.id];
+    if (game.ready?.newGame) delete game.ready.newGame[p.id];
+  }
   return true;
 }
 

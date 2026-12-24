@@ -1,37 +1,138 @@
+import { useState } from "react";
+
 /**
- * NewLobby — entry screen (create/join a room) in the rebuild style.
- * Same props and behavior as the old Lobby; labels in Portuguese.
+ * NewLobby — entry screen, layout D (approved): compact action rows on top
+ * (name + create with optional password, join with code) and the public room
+ * list as cards in a grid below. Joining a password room opens an inline
+ * password prompt on that card; a code join rejected for password opens the
+ * prompt row under the code input (joinPwFor, controlled by App).
  */
-export function NewLobby({ connected, error, name, setName, code, setCode, createRoom, joinRoom }) {
+export function NewLobby({
+  connected, error, name, setName, code, setCode,
+  rooms, roomsLoading, joinPwFor, cancelJoinPw,
+  createRoom, joinRoom, joinRoomFromList,
+}) {
+  const [createPw, setCreatePw] = useState("");
+  const [pwRoom, setPwRoom] = useState(""); // card code with an open prompt
+  const [pwValue, setPwValue] = useState("");
+  const [codePw, setCodePw] = useState("");
+
+  const isFull = (r) => r.players >= r.maxPlayers;
+
   return (
     <div className="lobby-screen">
       <h1 className="lobby-title">CONTINENTAL</h1>
       <p className={connected ? "lobby-status ok" : "lobby-status bad"}>
         {connected ? "● online" : "● offline — a ligar ao servidor"}
       </p>
-      <div className="lobby-panel">
-        <input
-          className="input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="O teu nome"
-          maxLength={20}
-        />
-        <button className="btn accent full" onClick={createRoom} disabled={!connected}>
-          Criar sala
-        </button>
-        <div className="lobby-divider" />
-        <input
-          className="input"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="Código da sala"
-          maxLength={6}
-        />
-        <button className="btn full" onClick={joinRoom} disabled={!connected}>
-          Entrar na sala
-        </button>
+      <div className="lobby-panel wide">
+        <div className="lobby-toprow">
+          <input
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="O teu nome"
+            maxLength={20}
+          />
+          <input
+            className="input"
+            type="password"
+            value={createPw}
+            onChange={(e) => setCreatePw(e.target.value)}
+            placeholder="Password (opcional)"
+            maxLength={40}
+          />
+          <button className="btn accent" onClick={() => createRoom(createPw)} disabled={!connected}>
+            Criar sala
+          </button>
+        </div>
+        <div className="lobby-toprow">
+          <input
+            className="input"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="Código da sala"
+            maxLength={6}
+          />
+          <button className="btn" onClick={() => joinRoom("")} disabled={!connected}>
+            Entrar com código
+          </button>
+        </div>
+        {joinPwFor && (
+          <div className="lobby-toprow">
+            <input
+              className="input"
+              type="password"
+              value={codePw}
+              onChange={(e) => setCodePw(e.target.value)}
+              placeholder={`Password da sala ${joinPwFor}`}
+              autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter") joinRoom(codePw); }}
+            />
+            <button className="btn accent" onClick={() => joinRoom(codePw)} disabled={!connected}>
+              Entrar
+            </button>
+            <button className="btn ghost" onClick={() => { setCodePw(""); cancelJoinPw(); }}>
+              Cancelar
+            </button>
+          </div>
+        )}
         {error && <p className="lobby-error">{error}</p>}
+        <h3 className="lobby-sec">Salas abertas</h3>
+        {roomsLoading ? (
+          <p className="lobby-hint">A carregar salas…</p>
+        ) : rooms.length === 0 ? (
+          <p className="lobby-hint">Sem salas abertas de momento — cria uma e partilha o link!</p>
+        ) : (
+          <div className="lobby-cards">
+            {rooms.map((r) => (
+              <div key={r.code} className="lobby-card">
+                <div className="lobby-card-top">
+                  <span className="lobby-card-code">{r.code}</span>
+                  {isFull(r) ? (
+                    <span className="lobby-badge full">cheia</span>
+                  ) : r.hasPassword ? (
+                    <span className="lobby-badge lock">password</span>
+                  ) : (
+                    <span className="lobby-badge open">livre</span>
+                  )}
+                </div>
+                <div className="lobby-card-meta">{r.host || "—"} · {r.players}/{r.maxPlayers} jogadores</div>
+                <button
+                  className="btn full"
+                  disabled={!connected || isFull(r)}
+                  onClick={() => {
+                    if (r.hasPassword) { setPwRoom(r.code); setPwValue(""); }
+                    else joinRoomFromList(r.code, "");
+                  }}
+                >
+                  Entrar
+                </button>
+                {pwRoom === r.code && (
+                  <div className="lobby-pwprompt">
+                    <input
+                      className="input"
+                      type="password"
+                      value={pwValue}
+                      autoFocus
+                      onChange={(e) => setPwValue(e.target.value)}
+                      placeholder="Password da sala"
+                      onKeyDown={(e) => { if (e.key === "Enter") joinRoomFromList(r.code, pwValue); }}
+                    />
+                    <div className="lobby-toprow">
+                      <button className="btn accent" onClick={() => joinRoomFromList(r.code, pwValue)} disabled={!connected}>
+                        Entrar
+                      </button>
+                      <button className="btn ghost" onClick={() => setPwRoom("")}>
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

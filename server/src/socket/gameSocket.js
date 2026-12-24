@@ -154,7 +154,7 @@ function leaveOtherRooms(socket, exceptCode) {
     if (room === socket.id || room === exceptCode) continue;
     socket.leave(room);
     const game = getRoom(room);
-    if (game && removePlayer(game, socket.id)) changed.push(game);
+    if (game && removePlayer(game, socket.id, { freeSeat: true })) changed.push(game);
   }
   return changed;
 }
@@ -190,10 +190,10 @@ async function runBotsIfNeeded(io, roomCode) {
 
 export function registerGameSocket(io) {
   io.on("connection", socket => {
-    socket.on("create_room", ({ name } = {}, ack) => {
+    socket.on("create_room", ({ name, password } = {}, ack) => {
       try {
         if (!rateLimit(`create:${socket.id}`, 5, 60_000)) throw new Error("Too many rooms created, please slow down");
-        const { code, game, seat, seatToken } = createRoom(socket.id, name);
+        const { code, game, seat, seatToken } = createRoom(socket.id, name, password);
         const departed = leaveOtherRooms(socket, code);
         socket.join(code);
         ack?.({ ok:true, code, seatId: seat.id, seatToken });
@@ -204,10 +204,10 @@ export function registerGameSocket(io) {
       }
     });
 
-    socket.on("join_room", ({ code, name } = {}, ack) => {
+    socket.on("join_room", ({ code, name, password, inviteToken } = {}, ack) => {
       try {
         if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Too many join attempts, please slow down");
-        const { game, seat, seatToken } = joinRoom(code, socket.id, name);
+        const { game, seat, seatToken } = joinRoom(code, socket.id, name, { password, inviteToken });
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
@@ -237,7 +237,7 @@ export function registerGameSocket(io) {
         const game = getRoom(code);
         if (game) {
           socket.leave(game.roomCode);
-          if (removePlayer(game, socket.id)) {
+          if (removePlayer(game, socket.id, { freeSeat: true })) {
             ack?.({ ok: true });
             emitRoomSynced(io, game.roomCode, game);
             runBotsIfNeeded(io, game.roomCode).catch(() => {});
