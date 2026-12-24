@@ -73,7 +73,11 @@
 
 /* ---------- PlayerSeat ---------- */
 .seat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 5; }
-.seat-top { top: 6px; left: 50%; transform: translateX(-50%); flex-direction: row; align-items: center; }
+/* width: max-content: an abspos box with left:50% and auto width is
+   shrink-to-fit capped at ~50% of the felt — once the "✓ abriu" label
+   appeared, the row overflowed, flex shrank the card stack (overflow:
+   hidden) and clipped the player's cards. Size to content instead. */
+.seat-top { top: 6px; left: 50%; transform: translateX(-50%); flex-direction: row; align-items: center; width: max-content; max-width: 100%; }
 .seat-left { left: 6px; top: 50%; transform: translateY(-50%); }
 .seat-right { right: 6px; top: 50%; transform: translateY(-50%); }
 .seat-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); flex-direction: row; }
@@ -105,7 +109,7 @@
 .seat-name { font-size: 9px; font-weight: 900; color: var(--text-1); letter-spacing: .04em; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat-count { font-size: 11px; font-weight: 900; color: var(--text-gold); }
 .seat-turn { color: var(--metal-2); font-size: 12px; text-shadow: var(--glow-metal); animation: pulse 1.2s ease-in-out infinite; }
-.seat-drop { font-size: 8px; color: var(--ok); font-weight: 900; }
+.seat-drop { font-size: 8px; color: var(--ok); font-weight: 900; white-space: nowrap; }
 .seat-stack { display: flex; }
 .seat-stack.h { max-width: 150px; overflow: hidden; }
 .seat-stack.h .card { margin-left: var(--stack-ml, -15px); }

@@ -128,6 +128,7 @@
     align-self: end;
     width: 100%;
     z-index: 20;
+    position: relative; /* containing block for the absolute my-melds strip */
     pointer-events: none; /* taps pass through to the felt... */
     /* radial gradient concentrated behind the centered hand/actions so the
        bottom corner meld zones stay bright and readable */

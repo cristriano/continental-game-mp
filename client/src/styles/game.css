@@ -192,7 +192,16 @@ body.touch-dragging { cursor: grabbing; }
 
   /* me -> strip inside the bottom overlay, directly above my hand */
   .melds-zone-me { display: none; }
-  .melds-zone-me-overlay { display: flex; justify-content: center; max-height: 48px; padding: 0 8px 2px; }
+  /* me -> strip floating directly above the bottom overlay, full width and
+     centered. It inherits position:absolute from .melds-zone, so it needs
+     explicit left/right/bottom — without them it shrink-wrapped at its static
+     position (left edge) and my open cards rendered in the bottom-left
+     corner instead of centered above my hand. bottom:100% keeps it out of
+     the flow so the actions/hand never shift when I open. */
+  .melds-zone-me-overlay {
+    display: flex; justify-content: center; max-height: 48px; padding: 0 8px 2px;
+    left: 0; right: 0; bottom: 100%;
+  }
   .melds-zone-me-overlay .card.size-xs { width: 22px; height: 30px; }
   .melds-zone-me-overlay .meld-cards .card { margin-left: -12px; }
 

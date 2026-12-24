@@ -66,12 +66,19 @@ export function Hand({
     let raf = 0;
     let settleTimer = 0;
     const measureNow = () => {
-      const cardEls = el.querySelectorAll(".hand-card .card");
+      // Read the ref FRESH on every measure: the hand div is remounted
+      // (key=handEpoch) after a confirmed reorder, and the ResizeObserver
+      // bound to the previous div fires when that div is detached. Measuring
+      // the captured (now detached) element read clientWidth 0 and collapsed
+      // the fan into a tight stack right after every reorder.
+      const live = handRef.current;
+      if (!live || !live.isConnected) return;
+      const cardEls = live.querySelectorAll(".hand-card .card");
       const count = cardEls.length;
       if (count < 2) { setFanOverlap(0); return; }
       const cardW = cardEls[0].offsetWidth || 52;
-      const styles = getComputedStyle(el);
-      const avail = el.clientWidth - parseFloat(styles.paddingLeft || 0) - parseFloat(styles.paddingRight || 0) - 24; // 24px rotation allowance
+      const styles = getComputedStyle(live);
+      const avail = live.clientWidth - parseFloat(styles.paddingLeft || 0) - parseFloat(styles.paddingRight || 0) - 24; // 24px rotation allowance
       const strip = Math.max(14, Math.min(38, (avail - cardW) / (count - 1)));
       setFanOverlap(Math.max(0, Math.round(cardW - strip)));
     };
@@ -96,7 +103,7 @@ export function Hand({
       window.removeEventListener("resize", measure);
       window.removeEventListener("orientationchange", onRotate);
     };
-  }, [cards.length]);
+  }, [cards.length, handEpoch]);
 
   const hidden = dragInfo?.hiddenIds || [];
   const remaining = dragInfo ? cards.filter((c) => !hidden.includes(c.id)) : cards;

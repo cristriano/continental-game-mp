@@ -42,9 +42,10 @@ export function PlayerSeat({
       const limit = vertical ? parseFloat(cs.maxHeight) : parseFloat(cs.maxWidth);
       const cap = Number.isFinite(limit) && limit > 0 ? limit : cardSize * shown;
       // step = distance between consecutive card starts (= visible strip).
-      // Keep the classic tight look for small hands (<=12px), tighten down
-      // to a 5px floor as the hand grows so all backs fit inside the cap.
-      const step = Math.max(5, Math.min(12, (cap - cardSize) / (shown - 1)));
+      // Keep the classic tight look for small hands (<=12px), tighten as the
+      // hand grows so all backs fit inside the cap. The 3px floor still fits
+      // the maximum rendered hand (20 backs) inside the 104px cap.
+      const step = Math.max(3, Math.min(12, (cap - cardSize) / (shown - 1)));
       setStackOverlap(Math.round(step - cardSize));
     };
     measure();
