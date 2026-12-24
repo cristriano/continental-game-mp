@@ -57,11 +57,13 @@ export function Hand({
   return (
     <div className="hand" key={handEpoch} style={{ "--hand-count": n }}>
       {cards.map((card, idx) => {
-        // fan geometry: spread + slight rotation, tighter as the hand grows
+        // fan geometry: spread + slight rotation, tighter as the hand grows.
+        // Kept flat enough that the tappable strip of each card stays
+        // perpendicular to the finger (steep fans caused mis-taps).
         const mid = (n - 1) / 2;
         const offset = idx - mid;
-        const rotate = n > 1 ? offset * Math.min(4, 26 / n) : 0;
-        const translateY = n > 1 ? Math.abs(offset) * Math.min(2.2, 10 / n) : 0;
+        const rotate = n > 1 ? offset * Math.min(3, 20 / n) : 0;
+        const translateY = n > 1 ? Math.abs(offset) * Math.min(2, 8 / n) : 0;
         const isDragged = !!dragInfo && hidden.includes(card.id);
         let dx = 0;
         if (dragInfo && !isDragged) {

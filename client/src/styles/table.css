@@ -73,15 +73,22 @@
 .hand-card.selected { transform: translateX(var(--dx, 0px)) rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 10px)); z-index: 40; }
 .hand-card.drag-over { outline: 2px dashed var(--metal-2); outline-offset: 2px; border-radius: var(--r-card); }
 .hand-card.peeked { transform: translateX(var(--dx, 0px)) rotate(0deg) translateY(-14px) scale(1.06); z-index: 45; }
+/* hand cards run larger than table cards: bigger touch targets on phones.
+   Media queries below (narrow portrait / landscape / desktop) override the
+   size-md class at equal specificity and later in the file, so small screens
+   keep smaller cards. */
+.hand-card .card { width: 52px; height: 76px; }
 
-/* fan overlap tightens as the hand grows (via --hand-count set inline) */
-.hand { --fan-overlap: 16px; }
-.hand[style*="--hand-count: 8"] { --fan-overlap: 20px; }
-.hand[style*="--hand-count: 9"] { --fan-overlap: 22px; }
-.hand[style*="--hand-count: 10"] { --fan-overlap: 24px; }
-.hand[style*="--hand-count: 11"] { --fan-overlap: 26px; }
-.hand[style*="--hand-count: 12"] { --fan-overlap: 28px; }
-.hand[style*="--hand-count: 13"] { --fan-overlap: 30px; }
+/* fan overlap tightens as the hand grows (via --hand-count set inline).
+   Kept loose enough that every card keeps a >= ~26px tappable strip even
+   with 13 cards (was 16px — too small to hit reliably on touch). */
+.hand { --fan-overlap: 12px; }
+.hand[style*="--hand-count: 8"] { --fan-overlap: 14px; }
+.hand[style*="--hand-count: 9"] { --fan-overlap: 16px; }
+.hand[style*="--hand-count: 10"] { --fan-overlap: 18px; }
+.hand[style*="--hand-count: 11"] { --fan-overlap: 20px; }
+.hand[style*="--hand-count: 12"] { --fan-overlap: 23px; }
+.hand[style*="--hand-count: 13"] { --fan-overlap: 26px; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -129,8 +136,10 @@
   .table-bottom > * { pointer-events: auto; }
   /* ...except on the cards themselves; empty fan areas stay click-through */
   .hand { height: 80px; pointer-events: none; }
-  .hand-card {
-    --fan-overlap: 12px;
+  .hand .hand-card {
+    /* higher specificity than the --hand-count schedule above so landscape
+       keeps one flat, loose overlap (wide screen, short height) */
+    --fan-overlap: 8px;
     pointer-events: auto;
     /* flatter fan at short heights: less rotation, tips arc upward
        instead of dipping below the viewport */

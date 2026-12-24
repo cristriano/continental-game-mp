@@ -87,6 +87,9 @@ export default function App() {
   // pointer handlers always read the latest value without re-binding.
   const [dragInfo, setDragInfo] = useState(null);
   const dragInfoRef = useRef(null);
+  // Set on a drag-to-discard drop: suppresses the generic hand->pile flight
+  // for that discard (the drop already flies the card from the drop point).
+  const discardDropRef = useRef(null);
   function updateDragInfo(next) {
     dragInfoRef.current = next;
     setDragInfo(next);
@@ -320,13 +323,54 @@ export default function App() {
     setDropTarget(null);
   }
 
+  // Shared by touch and HTML5 discard drops. Without this the dropped card
+  // reappeared in the hand while the server roundtrip was in flight and then
+  // played a second hand->pile animation ("card goes back, then flies again").
+  // Now the card stays hidden in its slot until the server confirms (same
+  // pendingDrop mechanism as reorder drops) and flies once, from the drop
+  // point straight into the pile.
+  function beginDiscardDrop(cardId, fromEl) {
+    const cards = me?.cards || [];
+    const card = cards.find(c => c.id === cardId) || null;
+    const originalIdx = Math.max(0, cards.findIndex(c => c.id === cardId));
+    const pending = {
+      hiddenIds: [cardId],
+      // original index in "remaining" coordinates keeps every other card at
+      // dx=0: the gap stays exactly at the card's slot, nothing slides
+      insertIdx: originalIdx,
+      count: 1,
+      slotW: 0,
+      pendingDrop: true,
+      kind: "discard",
+      expectedIds: cards.filter(c => c.id !== cardId).map(c => c.id),
+    };
+    dragInfoRef.current = pending;
+    setDragInfo(pending);
+    discardDropRef.current = { cardId, ts: Date.now() };
+    startCardFlight({ card, back: false, fromEl, toEl: discardPileRef.current, direction: "discard" });
+    action("discard", { cardId });
+    // safety net: a rejected/lost action restores the hand
+    setTimeout(() => {
+      if (dragInfoRef.current?.pendingDrop && dragInfoRef.current?.kind === "discard") {
+        dragInfoRef.current = null;
+        setDragInfo(null);
+        setHandEpoch((e) => e + 1);
+        discardDropRef.current = null;
+      }
+    }, 1500);
+  }
+
   function onDiscardDrop(e) {
     e.preventDefault();
     e.stopPropagation();
     const ids = dragRef.current.ids || [];
     if (!canDiscard || ids.length !== 1) return;
     setSelected(new Set());
-    action("discard", { cardId: ids[0] });
+    const x = e.clientX || 0;
+    const y = e.clientY || 0;
+    beginDiscardDrop(ids[0], {
+      getBoundingClientRect: () => ({ left: x - 26, top: y - 70, width: 52, height: 76, right: x + 26, bottom: y + 6 }),
+    });
   }
 
   function onMeldZoneDrop(e) {
@@ -505,6 +549,12 @@ export default function App() {
         break;
       }
       if (delta === -1 && !(botLogAnimated && player.type === "bot") && current.discardTopId && current.discardTopId !== previous.discardTopId) {
+        // My own drag-to-discard already flew the card from the drop point;
+        // don't replay a second flight out of the hand.
+        if (player.id === viewerSeatId && discardDropRef.current && Date.now() - discardDropRef.current.ts < 3000) {
+          discardDropRef.current = null;
+          continue;
+        }
         startCardFlight({
           card: current.discardTop,
           back: false,
@@ -731,7 +781,10 @@ export default function App() {
       if (discardEl && canDiscard && ids.length === 1) {
         setSelected(new Set());
         setPeekedCardId(null);
-        action("discard", { cardId: ids[0] });
+        // fly from the ghost's current visual position (under the finger)
+        beginDiscardDrop(ids[0], ghostRef.current || {
+          getBoundingClientRect: () => ({ left: dropX - 26, top: dropY - 70, width: 52, height: 76, right: dropX + 26, bottom: dropY + 6 }),
+        });
       } else if (meldEl && canDiscard && me?.hasDropped && ids.length === 1) {
         const rect = meldEl.getBoundingClientRect();
         const horizontal = rect.width >= rect.height;
