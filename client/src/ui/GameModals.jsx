@@ -9,6 +9,8 @@ import { PlayingCard } from "./PlayingCard.jsx";
  */
 
 export function ContraModal({ card, needsPenalty, blocked, onBuy, onPass }) {
+  // Layout: proposta 4 aprovada — título, carta em destaque, multa, botão
+  // "Pegar" grande a toda a largura e "Passar" discreto por baixo.
   return (
     <div className="modal-overlay">
       <div className="modal-panel contra-panel">
@@ -17,12 +19,10 @@ export function ContraModal({ card, needsPenalty, blocked, onBuy, onPass }) {
           <PlayingCard card={card} size="lg" />
         </div>
         <div className={needsPenalty ? "contra-penalty penalty" : "contra-penalty free"}>
-          {needsPenalty ? "+ pena" : "sem pena — depois tens de descartar"}
+          {needsPenalty ? "+ multa" : "sem multa — depois tens de descartar"}
         </div>
-        <div className="contra-actions">
-          <button className="btn accent" disabled={blocked} onClick={onBuy}>Pegar</button>
-          <button className="btn" disabled={blocked} onClick={onPass}>Passar</button>
-        </div>
+        <button className="btn accent contra-buy" disabled={blocked} onClick={onBuy}>Pegar</button>
+        <button className="btn ghost contra-pass" disabled={blocked} onClick={onPass}>Passar</button>
       </div>
     </div>
   );

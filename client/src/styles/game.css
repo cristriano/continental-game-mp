@@ -259,14 +259,15 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .log-item { font-size: var(--fs-label); padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,.03); color: var(--text-1); }
 .log-item.latest { background: rgba(127,212,216,.1); color: var(--text-0); font-weight: 700; }
 
-/* contra modal */
+/* contra modal — proposta 4: "Pegar" grande a toda a largura, "Passar" discreto */
 .contra-panel { max-width: 320px; }
 .contra-card { display: flex; justify-content: center; padding: 6px 0 2px; }
 .contra-card .card { box-shadow: var(--shadow-card), var(--glow-metal); }
 .contra-penalty { text-align: center; font-size: var(--fs-label); font-weight: 900; }
 .contra-penalty.penalty { color: var(--warn); }
 .contra-penalty.free { color: var(--ok); }
-.contra-actions { display: flex; gap: 8px; justify-content: center; }
+.contra-buy { width: 100%; padding: 11px 14px; font-size: var(--fs-body); }
+.contra-pass { border-color: transparent; color: var(--text-2); }
 
 /* ---------- Room lobby (in-game, lobby phase) ---------- */
 .lobby-center {

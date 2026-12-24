@@ -289,7 +289,7 @@ export function buyContra(game, playerId) {
   const penalty = needsPenalty ? game.drawPile.shift() : null;
   player.cards.push(card);
   if (penalty) player.cards.push(penalty);
-  logEvent(game, needsPenalty && penalty ? `${player.name} comprou CONTRA ${label(card)} + pena.` : `${player.name} comprou CONTRA ${label(card)} sem pena.`);
+  logEvent(game, needsPenalty && penalty ? `${player.name} comprou CONTRA ${label(card)} + multa.` : `${player.name} comprou CONTRA ${label(card)} sem multa.`);
   const wasNormalNext = playerId === game.contra.pendingTurn && !needsPenalty;
   return continueAfterContra(game, game.contra.pendingTurn, wasNormalNext);
 }
