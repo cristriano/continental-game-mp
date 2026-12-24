@@ -62,6 +62,12 @@ export default function App() {
     return (fromQuery || savedCode || "").toUpperCase();
   })();
   const [code, setCode] = useState(initialRoomCode);
+  // Guards against cross-room game_state: only the active room's states are
+  // accepted (the server also enforces one room per socket, but a stale
+  // broadcast must never repaint this client with another room's game — that
+  // caused "Invalid phase"/"Invalid card order" action rejections).
+  const activeRoomRef = useRef((initialRoomCode || "").toUpperCase());
+  useEffect(() => { activeRoomRef.current = (code || "").toUpperCase(); }, [code]);
   const [seatId, setSeatId] = useState(seatStore.getItem("continental_seatId") || null);
   const [seatToken, setSeatToken] = useState(seatStore.getItem("continental_seatToken") || null);
   const [game, setGame] = useState(null);
@@ -154,6 +160,7 @@ export default function App() {
     const onDisconnect = () => setConnected(false);
     const onConnectError = (err) => { setConnected(false); setError(`Cannot connect to server: ${err.message}`); };
     const onGame = (state) => {
+      if (state.roomCode && String(state.roomCode).toUpperCase() !== (activeRoomRef.current || "")) return;
       if (state.serverNow) clockOffsetRef.current = state.serverNow - Date.now();
       setNowTick(Date.now());
       // A pending drop is confirmed by the game state that includes the new
@@ -240,6 +247,7 @@ export default function App() {
     // the seat token if the user refreshes right after creating/joining a room.
     if (res.code || res.seatId || res.seatToken) {
       const nextCode = res.code || code;
+      if (nextCode) activeRoomRef.current = String(nextCode).toUpperCase();
       const nextSeatId = res.seatId || seatId;
       const nextSeatToken = res.seatToken || seatToken;
       saveSession(nextCode, nextSeatId, nextSeatToken);
@@ -280,6 +288,12 @@ export default function App() {
   };
 
   function leaveLocalRoom() {
+    // Tell the server to drop this socket from the room (marks the seat
+    // disconnected there) — without it the socket kept receiving the old
+    // room's game_state after joining another room.
+    const leavingCode = (game?.roomCode || code || "").toUpperCase();
+    if (leavingCode) socket.emit("leave_room", { code: leavingCode }, () => {});
+    activeRoomRef.current = "";
     globalStore.removeItem("continental_roomCode");
     seatStore.removeItem("continental_seatId");
     seatStore.removeItem("continental_seatToken");

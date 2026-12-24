@@ -23,6 +23,7 @@ import {
   passContra,
   autoPlayTurn,
   addToMeldMany,
+  removePlayer,
 } from "../engine/gameEngine.js";
 
 import { PHASE, TURN_TIMEOUT_MS } from "../../../shared/constants.js";
@@ -139,6 +140,32 @@ function emitRoomSynced(io, roomCode, game) {
   emitRoom(io, roomCode, game);
 }
 
+// A socket must belong to at most ONE game room. create/join/reconnect used to
+// socket.join() the new room without leaving the previous one, so a player who
+// left room A (the client "Sair" is local-only) and joined room B kept
+// receiving game_state from BOTH rooms; the client displayed whichever arrived
+// last and then sent actions for room B against room A's state — surfacing as
+// intermittent "Invalid phase" / "Invalid card order" rejections. Leaving marks
+// the seat disconnected in the old room (same semantics as a disconnect) and
+// returns the changed games so callers can emit + resume bots there.
+function leaveOtherRooms(socket, exceptCode) {
+  const changed = [];
+  for (const room of [...socket.rooms]) {
+    if (room === socket.id || room === exceptCode) continue;
+    socket.leave(room);
+    const game = getRoom(room);
+    if (game && removePlayer(game, socket.id)) changed.push(game);
+  }
+  return changed;
+}
+
+function emitDepartedRooms(io, changed) {
+  for (const game of changed) {
+    emitRoomSynced(io, game.roomCode, game);
+    runBotsIfNeeded(io, game.roomCode).catch(() => {});
+  }
+}
+
 async function runBotsIfNeeded(io, roomCode) {
   const game = getRoom(roomCode);
   if (!game || game.botRunning) return;
@@ -167,9 +194,11 @@ export function registerGameSocket(io) {
       try {
         if (!rateLimit(`create:${socket.id}`, 5, 60_000)) throw new Error("Too many rooms created, please slow down");
         const { code, game, seat, seatToken } = createRoom(socket.id, name);
+        const departed = leaveOtherRooms(socket, code);
         socket.join(code);
         ack?.({ ok:true, code, seatId: seat.id, seatToken });
         emitRoomSynced(io, code, game);
+        emitDepartedRooms(io, departed);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
       }
@@ -179,9 +208,11 @@ export function registerGameSocket(io) {
       try {
         if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Too many join attempts, please slow down");
         const { game, seat, seatToken } = joinRoom(code, socket.id, name);
+        const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
         emitRoomSynced(io, game.roomCode, game);
+        emitDepartedRooms(io, departed);
       } catch (e) {
         ack?.({ ok:false, error:e.message });
       }
@@ -190,10 +221,32 @@ export function registerGameSocket(io) {
     socket.on("reconnect_room", ({ code, seatId, seatToken } = {}, ack) => {
       try {
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
+        const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });
         emitRoomSynced(io, game.roomCode, game);
+        emitDepartedRooms(io, departed);
         runBotsIfNeeded(io, game.roomCode);
+      } catch (e) {
+        ack?.({ ok:false, error:e.message });
+      }
+    });
+
+    socket.on("leave_room", ({ code } = {}, ack) => {
+      try {
+        const game = getRoom(code);
+        if (game) {
+          socket.leave(game.roomCode);
+          if (removePlayer(game, socket.id)) {
+            ack?.({ ok: true });
+            emitRoomSynced(io, game.roomCode, game);
+            runBotsIfNeeded(io, game.roomCode).catch(() => {});
+            return;
+          }
+        } else if (code) {
+          socket.leave(String(code).toUpperCase());
+        }
+        ack?.({ ok: true });
       } catch (e) {
         ack?.({ ok:false, error:e.message });
       }

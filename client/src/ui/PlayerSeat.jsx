@@ -46,7 +46,10 @@ export function PlayerSeat({
       // hand grows so all backs fit inside the cap. The 3px floor still fits
       // the maximum rendered hand (20 backs) inside the 104px cap.
       const step = Math.max(3, Math.min(12, (cap - cardSize) / (shown - 1)));
-      setStackOverlap(Math.round(step - cardSize));
+      // floor (not round): rounding up would make each gap up to 0.5px wider
+      // than planned and the accumulated total could exceed the cap, clipping
+      // the last card backs.
+      setStackOverlap(Math.floor(step - cardSize));
     };
     measure();
     const ro = new ResizeObserver(measure);
