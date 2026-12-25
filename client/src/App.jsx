@@ -1079,7 +1079,7 @@ export default function App() {
         <span className="round-info">{inLobby ? `Sala ${game.roomCode}` : `${round.label} · ${round.goalPT} · ${round.cards} cartas`}</span>
         <div className="actions">
           <span className="net-status"><span className={connected ? "net-dot ok" : "net-dot bad"} />{connected ? "online" : "offline"}</span>
-          {!inLobby && <button className="btn" onClick={() => setShowBoard(v => !v)}>Placar</button>}
+          {!inLobby && <button className="btn" onClick={() => setShowBoard(v => !v)}>Pontos</button>}
           {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
           {!inLobby && <button className="btn" onClick={() => setShowRules(v => !v)}>Regras</button>}
           <button className="btn" onClick={copyInviteLink}>Link</button>

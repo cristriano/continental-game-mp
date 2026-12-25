@@ -159,7 +159,7 @@ export function ScoreboardModal({ game, meId, onClose }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-sub">PLACAR GERAL</div>
+        <div className="modal-sub">PONTOS</div>
         <div className="score-table-wrap">
           <table className="score-table">
             <thead>
