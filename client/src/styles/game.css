@@ -423,3 +423,24 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   from { transform: scale(1); }
   to { transform: scale(1.1); }
 }
+
+/* ============================================================
+   PORTRAIT PHONES (<=480px) — two layout fixes requested with
+   screenshots:
+   1) Lobby: the Sair button wrapped alone to a third line. Trim
+      the top-bar paddings/gaps so Link + Adicionar bot + Começar
+      jogo + Sair fit on ONE line with the online status.
+   2) In game: the timer ring sat inline between "7 cartas" and
+      the sort buttons, pushing Abrir to a second line. The
+      hand-count-timer wrapper stacks the timer UNDER the card
+      count in portrait (display:contents everywhere else, so
+      desktop/landscape keep the exact previous inline layout),
+      freeing ~45px so Abrir stays on the first line.
+   ============================================================ */
+.hand-count-timer { display: contents; }
+@media (orientation: portrait) and (max-width: 480px) {
+  .top-bar { padding-inline: 8px; }
+  .top-bar .actions { gap: 4px; }
+  .top-bar .actions .btn { padding-inline: 7px; }
+  .hand-count-timer { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+}

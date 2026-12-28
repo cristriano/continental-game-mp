@@ -1193,12 +1193,14 @@ export default function App() {
             <Melds player={me} owner="Tu" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
           </div>
           <div className="hand-actions">
-            <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
-            {isMyTurn && turnSeconds > 0 && (
-              <span className="hand-timer" title="O teu tempo de turno">
-                <Timer seconds={turnSeconds} total={Math.round(turnTotalMs / 1000)} active urgentAt={10} />
-              </span>
-            )}
+            <div className="hand-count-timer">
+              <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
+              {isMyTurn && turnSeconds > 0 && (
+                <span className="hand-timer" title="O teu tempo de turno">
+                  <Timer seconds={turnSeconds} total={Math.round(turnTotalMs / 1000)} active urgentAt={10} />
+                </span>
+              )}
+            </div>
             {selected.size > 0 && (me?.hasDropped
               ? <span className="sel-badge warn">Já abriste</span>
               : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}
