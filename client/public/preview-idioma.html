@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview — toggle de idioma PT-PT / EN-US</title>
+<style>
+  :root {
+    --felt-0: #0a3038; --felt-1: #07262b; --felt-2: #03151a; --felt-3: #010809;
+    --felt-glow: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%);
+    --wood-0: #161618; --wood-1: #0e0e10; --wood-3: #000000;
+    --wood-v: linear-gradient(180deg, var(--wood-0) 0%, var(--wood-1) 55%, var(--wood-3) 100%);
+    --metal-1: #9fd8dc; --metal-2: #7fd4d8; --metal-4: #23383f; --metal-frame: #3d5a66;
+    --text-0: #e6f4f5; --text-1: #b8d4d8; --text-2: #5a8a90; --text-gold: #7fd4d8;
+    --ok: #7ddf9a; --warn: #e8b07f;
+    --font-display: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: var(--font-display); background: var(--felt-glow); background-color: var(--felt-3); color: var(--text-1); padding: 26px 16px 44px; }
+  h1 { color: var(--text-gold); font-size: 1.25rem; text-align: center; margin: 0 0 6px; letter-spacing: .06em; text-shadow: 0 2px 3px #000; }
+  h2 { color: var(--text-gold); font-size: .95rem; margin: 26px auto 8px; max-width: 920px; letter-spacing: .04em; }
+  .sub { text-align: center; color: var(--text-2); font-size: .8rem; margin: 0 auto 18px; max-width: 920px; line-height: 1.55; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  .panel { background: var(--wood-v); border: 1px solid var(--metal-frame); border-radius: 14px; padding: 16px 18px; box-shadow: 0 18px 50px rgba(0,0,0,.7); }
+  .togglebar { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 14px; }
+  .tab { font-family: inherit; font-size: .8rem; font-weight: 900; padding: 8px 20px; border-radius: 999px; border: 1px solid var(--metal-frame); background: transparent; color: var(--text-2); cursor: pointer; }
+  .tab.active { background: var(--metal-1); color: #02181a; border-color: var(--metal-1); }
+  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .demo-grid { grid-template-columns: 1fr; } }
+  .demo-card { border: 1px solid var(--metal-4); border-radius: 10px; padding: 12px 14px; background: rgba(0,0,0,.4); }
+  .demo-card h4 { margin: 0 0 8px; color: var(--text-2); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; }
+  .mock-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .mock-btn { font-family: inherit; font-size: .7rem; font-weight: 900; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--metal-frame); background: var(--wood-v); color: var(--text-1); }
+  .mock-btn.accent { background: linear-gradient(180deg, var(--metal-1), var(--metal-2)); color: #02181a; border-color: var(--metal-1); }
+  .mock-hint { display: inline-block; margin-top: 8px; padding: 5px 12px; border-radius: 8px; background: rgba(0,0,0,.6); border: 1px solid var(--metal-4); font-size: .74rem; font-weight: 900; color: var(--text-0); }
+  .mock-title { color: var(--text-gold); font-weight: 900; letter-spacing: .1em; font-size: .9rem; }
+  .mock-log { font-size: .72rem; color: var(--text-1); line-height: 1.7; }
+  .mock-log div { padding: 2px 0; border-bottom: 1px dashed var(--metal-4); }
+  .mock-home { font-size: .74rem; line-height: 1.9; }
+  .mock-home b { color: var(--text-gold); }
+  table { width: 100%; border-collapse: collapse; font-size: .74rem; }
+  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--metal-4); vertical-align: top; }
+  th { color: var(--text-2); font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; }
+  td:first-child { color: var(--text-0); font-weight: 700; }
+  .eff { color: var(--warn); font-weight: 900; white-space: nowrap; }
+  ol.decisions { margin: 8px 0 0; padding-left: 22px; font-size: .78rem; line-height: 1.65; }
+  ol.decisions li { margin-bottom: 10px; }
+  ol.decisions b { color: var(--text-gold); }
+  .rec { color: var(--ok); font-size: .72rem; font-weight: 700; }
+  .foot { text-align: center; color: var(--text-2); font-size: .76rem; max-width: 920px; margin: 22px auto 0; line-height: 1.55; }
+  .foot b { color: var(--text-gold); }
+</style>
+</head>
+<body>
+  <h1>Preview — toggle de idioma PT-PT / EN-US</h1>
+  <p class="sub">Isto é uma <b>pré-visualização do conceito</b>, não a implementação. Em baixo podes alternar PT/EN numa amostra dos ecrãs para veres como ficaria. Depois há o inventário do que precisa de tradução e as <b>decisões que preciso de ti</b> antes de implementar.</p>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="togglebar">
+        <button class="tab active" id="tab-pt" onclick="setLang('pt')">PT-PT</button>
+        <button class="tab" id="tab-en" onclick="setLang('en')">EN-US</button>
+        <span style="font-size:.72rem;color:var(--text-2)" id="lang-hint">a mostrar: PT-PT</span>
+      </div>
+      <div class="demo-grid">
+        <div class="demo-card">
+          <h4>Barra de topo (em jogo)</h4>
+          <div class="mock-bar">
+            <span class="mock-btn" data-pt="Pontos" data-en="Scores">Pontos</span>
+            <span class="mock-btn" data-pt="Log" data-en="Log">Log</span>
+            <span class="mock-btn" data-pt="Regras" data-en="Rules">Regras</span>
+            <span class="mock-btn" data-pt="Link" data-en="Link">Link</span>
+            <span class="mock-btn" data-pt="Sair" data-en="Leave">Sair</span>
+            <span class="mock-btn" data-pt="PT/EN" data-en="PT/EN" style="border-color:var(--metal-1);color:var(--metal-1)">PT/EN</span>
+          </div>
+        </div>
+        <div class="demo-card">
+          <h4>Lobby da sala</h4>
+          <div class="mock-bar">
+            <span class="mock-btn" data-pt="Adicionar bot" data-en="Add bot">Adicionar bot</span>
+            <span class="mock-btn accent" data-pt="Começar jogo (0/1)" data-en="Start game (0/1)">Começar jogo (0/1)</span>
+          </div>
+          <div class="mock-hint" data-pt="Partilha o link ou adiciona bots para preencher a sala." data-en="Share the link or add bots to fill the room.">Partilha o link ou adiciona bots para preencher a sala.</div>
+        </div>
+        <div class="demo-card">
+          <h4>Mesa (durante o jogo)</h4>
+          <div class="mock-hint" data-pt="Pega numa carta" data-en="Draw a card">Pega numa carta</div>
+          <div class="mock-bar" style="margin-top:8px">
+            <span class="mock-btn" data-pt="Sequência" data-en="Sequence">Sequência</span>
+            <span class="mock-btn" data-pt="Pares/Trios" data-en="Pairs/Sets">Pares/Trios</span>
+            <span class="mock-btn" data-pt="Descartar" data-en="Discard">Descartar</span>
+            <span class="mock-btn accent" data-pt="Abrir" data-en="Open">Abrir</span>
+          </div>
+        </div>
+        <div class="demo-card">
+          <h4>Pop-ups</h4>
+          <div class="mock-title" data-pt="PONTOS" data-en="SCORES">PONTOS</div>
+          <div class="mock-title" style="margin-top:6px" data-pt="Queres a carta?" data-en="Do you want the card?">Queres a carta?</div>
+          <div class="mock-bar" style="margin-top:8px">
+            <span class="mock-btn accent" data-pt="Pegar" data-en="Take">Pegar</span>
+            <span class="mock-btn" data-pt="Passar" data-en="Pass">Passar</span>
+          </div>
+        </div>
+        <div class="demo-card">
+          <h4>Homepage</h4>
+          <div class="mock-home">
+            <div data-pt="O teu nome" data-en="Your name">O teu nome</div>
+            <div data-pt="Criar sala · Password (opcional)" data-en="Create room · Password (optional)">Criar sala · Password (opcional)</div>
+            <div data-pt="Salas abertas · livre / password / cheia" data-en="Open rooms · open / password / full">Salas abertas · livre / password / cheia</div>
+          </div>
+        </div>
+        <div class="demo-card">
+          <h4>Log de jogo (vem do servidor)</h4>
+          <div class="mock-log">
+            <div data-pt="Ana pegou do baralho." data-en="Ana drew from the deck.">Ana pegou do baralho.</div>
+            <div data-pt="Bot 2 pegou 10♦ do descarte fora de vez + multa." data-en="Bot 2 took 10♦ from the discard out of turn + penalty.">Bot 2 pegou 10♦ do descarte fora de vez + multa.</div>
+            <div data-pt="Mão 1 — 7 cartas. 4♦ abre o descarte." data-en="Round 1 — 7 cards. 4♦ opens the discard.">Mão 1 — 7 cartas. 4♦ abre o descarte.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2>O que precisa de tradução (inventário e esforço)</h2>
+    <div class="panel">
+      <table>
+        <tr><th>Bloco</th><th>O que inclui</th><th>Esforço</th></tr>
+        <tr><td>Interface do cliente</td><td>~100 textos: homepage, lobby, barra, mesa, botões, pop-ups (Pontos, Log, contra, fim de mão), toasts</td><td class="eff">~1–2 h</td></tr>
+        <tr><td>Texto das regras</td><td>O ecrã Regras inteiro (objetivo, contratos, contra, pontuação) — texto longo, precisa da tua revisão</td><td class="eff">~1 h + aprovação</td></tr>
+        <tr><td>Log e erros do servidor</td><td>As mensagens do log (“Ana pegou do baralho.”) e os erros (“Sala cheia”) são gerados no servidor — para mudarem de idioma é preciso refactor: o servidor passa a enviar Chaves+parâmetros e cada cliente escreve na sua língua</td><td class="eff">~3–4 h</td></tr>
+        <tr><td>Toggle + memória</td><td>Botão PT/EN na barra (homepage e jogo), escolha guardada no dispositivo</td><td class="eff">~30 min</td></tr>
+      </table>
+    </div>
+
+    <h2>Decisões que preciso de ti (responde com os números)</h2>
+    <div class="panel">
+      <ol class="decisions">
+        <li><b>D1 — Âmbito do EN:</b> (a) só a interface do cliente, log e erros ficam em PT; (b) tudo, incluindo log e erros em EN (requer o refactor do servidor); (c) meio-termo: servidor envia o log em PT e EN e cada cliente escolhe. <span class="rec">Recomendação: (b) — é o único que fica coerente a 100%.</span></li>
+        <li><b>D2 — Termos do jogo em EN:</b> proponho Trio → <b>Set</b>, Sequência → <b>Run</b>, monte → <b>deck</b>, descarte → <b>discard</b>, mão → <b>round</b>, abrir → <b>open</b>, pegar → <b>draw</b>, multa → <b>penalty</b>. Aprovas esta mapeamento ou queres outros termos? <span class="rec">Recomendação: aceitar a proposta.</span></li>
+        <li><b>D3 — Códigos das rondas (TT, TS, SS...):</b> mantêm-se <b>T/S</b> nos dois idiomas (são só etiquetas que escolheram), ou queres siglas EN? Nota: em EN Set e Sequence começam ambos por S. <span class="rec">Recomendação: manter T/S.</span></li>
+        <li><b>D4 — Onde vive o toggle:</b> botão <b>PT/EN</b> na barra de topo, visível na homepage e em jogo; escolha guardada por dispositivo (localStorage); predefinição <b>PT-PT</b>. <span class="rec">Recomendação: sim, assim.</span></li>
+        <li><b>D5 — Idiomas misturados na mesma sala:</b> cada jogador vê o jogo na SUA língua (um joga em PT, outro em EN, na mesma sala). Confirma que é isso que queres — é o comportamento natural de um toggle por dispositivo. <span class="rec">Recomendação: confirmar.</span></li>
+        <li><b>D6 — Quem escreve as traduções EN:</b> (a) eu redijo tudo e tu aprovas antes de publicar (recomendado); (b) tu forneces os textos. <span class="rec">Recomendação: (a).</span></li>
+      </ol>
+    </div>
+
+    <p class="foot">Responde tipo <b>“D1=b, D2 ok, D3 manter, D4 ok, D5 ok, D6=a”</b> (ou corrige o que quiseres). Com as decisões tomadas, implemento o toggle e a tradução, mostro-te outro preview e só publico depois da tua aprovação.</p>
+  </div>
+<script>
+  function setLang(lang) {
+    document.getElementById("tab-pt").classList.toggle("active", lang === "pt");
+    document.getElementById("tab-en").classList.toggle("active", lang === "en");
+    document.getElementById("lang-hint").textContent = lang === "pt" ? "a mostrar: PT-PT" : "a mostrar: EN-US";
+    document.querySelectorAll("[data-pt]").forEach(el => {
+      el.textContent = lang === "pt" ? el.dataset.pt : el.dataset.en;
+    });
+  }
+</script>
+</body>
+</html>
