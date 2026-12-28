@@ -386,3 +386,40 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
     z-index: 40;
   }
 }
+
+/* ============================================================
+   DRAG GHOST — approved touch equivalent of the Windows hover
+   zoom: while a card is grabbed, its ghost (the card that follows
+   the finger) is ~10% bigger, with a short pop on touch pointers.
+   The ghost also now MATCHES the hand card size at every
+   breakpoint — previously it rendered at the bare size-md class,
+   which is smaller than the hand cards on phones (46px vs 52px),
+   so the grabbed card visibly shrank. Mirrored media queries
+   mirror the hand card sizes; placed at the end of game.css (last
+   stylesheet) so it wins equal-specificity contests, with the
+   larger tiers later in the block so they win on big screens.
+   ============================================================ */
+.drag-ghost-cards .card { width: 52px; height: 76px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .drag-ghost-cards .card { width: 42px; height: 62px; }
+}
+@media (orientation: portrait) and (max-width: 380px) {
+  .drag-ghost-cards .card { width: 42px; height: 62px; }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .drag-ghost-cards .card { width: 58px; height: 86px; }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .drag-ghost-cards .card { width: 72px; height: 106px; }
+}
+.drag-ghost-cards .card {
+  transform: scale(1.1);
+  transform-origin: 50% 100%;
+}
+@media (pointer: coarse) {
+  .drag-ghost-cards .card { animation: ghostGrabPop .16s ease-out; }
+}
+@keyframes ghostGrabPop {
+  from { transform: scale(1); }
+  to { transform: scale(1.1); }
+}
