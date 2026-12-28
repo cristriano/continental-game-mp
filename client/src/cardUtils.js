@@ -2,7 +2,7 @@ export function cardLabel(card) { return card ? (card.isJoker ? "Joker" : `${car
 
 export function displayName(player, meId) {
   if (!player) return "—";
-  if (player.id === meId) return "Você";
+  if (player.id === meId) return "Tu";
   return player.name || player.id;
 }
 

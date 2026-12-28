@@ -268,7 +268,10 @@ export default function App() {
       const msg = res?.error || "Unknown error";
       setError(msg);
       const lowerMsg = String(msg).toLowerCase();
-      if (lowerMsg.includes("reconnect") || lowerMsg.includes("seat already connected")) {
+      // Match both EN and PT wording: frontend and backend deploy independently,
+      // so either language can arrive during the transition.
+      if (lowerMsg.includes("reconnect") || lowerMsg.includes("reconex") ||
+          lowerMsg.includes("seat already") || lowerMsg.includes("já ligado")) {
         seatStore.removeItem("continental_seatId");
         seatStore.removeItem("continental_seatToken");
         setSeatId(null);
@@ -538,8 +541,8 @@ export default function App() {
   const startReadyNeeded = Math.max(1, humanSeats.length);
   const meStartReady = !!startReady[viewerSeatId];
   const startButtonLabel = game?.phase === "lobby"
-    ? (meStartReady ? `Pronto (${startReadyCount}/${startReadyNeeded})` : `Start Game (${startReadyCount}/${startReadyNeeded})`)
-    : "Start Game";
+    ? (meStartReady ? `Pronto (${startReadyCount}/${startReadyNeeded})` : `Começar jogo (${startReadyCount}/${startReadyNeeded})`)
+    : "Começar jogo";
   const inLobby = game?.phase === "lobby";
   const neededCards = round ? round.trios * 3 + round.seqs * 4 : 0;
 
@@ -1083,7 +1086,7 @@ export default function App() {
           {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
           {!inLobby && <button className="btn" onClick={() => setShowRules(v => !v)}>Regras</button>}
           <button className="btn" onClick={copyInviteLink}>Link</button>
-          {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Add Bot</button>}
+          {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Adicionar bot</button>}
           {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
           <button className="btn ghost" onClick={leaveLocalRoom}>Sair</button>
         </div>
@@ -1125,7 +1128,7 @@ export default function App() {
                   onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
                   onDrop={onMeldZoneDrop}
                 >
-                  <Melds player={me} owner="Você" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                  <Melds player={me} owner="Tu" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
                 </div>
               </>
             )}
@@ -1187,7 +1190,7 @@ export default function App() {
             onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
             onDrop={onMeldZoneDrop}
           >
-            <Melds player={me} owner="Você" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+            <Melds player={me} owner="Tu" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
           </div>
           <div className="hand-actions">
             <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>

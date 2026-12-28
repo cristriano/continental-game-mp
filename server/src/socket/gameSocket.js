@@ -192,7 +192,7 @@ export function registerGameSocket(io) {
   io.on("connection", socket => {
     socket.on("create_room", ({ name, password } = {}, ack) => {
       try {
-        if (!rateLimit(`create:${socket.id}`, 5, 60_000)) throw new Error("Too many rooms created, please slow down");
+        if (!rateLimit(`create:${socket.id}`, 5, 60_000)) throw new Error("Demasiadas salas criadas — abranda um pouco");
         const { code, game, seat, seatToken } = createRoom(socket.id, name, password);
         const departed = leaveOtherRooms(socket, code);
         socket.join(code);
@@ -206,7 +206,7 @@ export function registerGameSocket(io) {
 
     socket.on("join_room", ({ code, name, password, inviteToken } = {}, ack) => {
       try {
-        if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Too many join attempts, please slow down");
+        if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Demasiadas tentativas de entrada — abranda um pouco");
         const { game, seat, seatToken } = joinRoom(code, socket.id, name, { password, inviteToken });
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
@@ -254,12 +254,12 @@ export function registerGameSocket(io) {
 
     socket.on("add_bot", ({ code } = {}, ack) => {
       try {
-        if (!rateLimit(`bot:${socket.id}`, 10, 60_000)) throw new Error("Too many bot additions, please slow down");
+        if (!rateLimit(`bot:${socket.id}`, 10, 60_000)) throw new Error("Demasiados bots adicionados — abranda um pouco");
         const game = getRoom(code);
-        if (!game) throw new Error("Room not found");
+        if (!game) throw new Error("Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
-        if (!player) throw new Error("Player not in room");
-        if (game.phase !== "lobby") throw new Error("Bots can only be added in the lobby");
+        if (!player) throw new Error("Jogador não está na sala");
+        if (game.phase !== "lobby") throw new Error("Só podes adicionar bots antes de o jogo começar");
         addBotToRoom(code);
         ack?.({ ok:true });
         emitRoomSynced(io, game.roomCode, game);
@@ -271,9 +271,9 @@ export function registerGameSocket(io) {
     socket.on("start_game", async ({ code } = {}, ack) => {
       try {
         const game = getRoom(code);
-        if (!game) throw new Error("Room not found");
+        if (!game) throw new Error("Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
-        if (!player) throw new Error("Player not in room");
+        if (!player) throw new Error("Jogador não está na sala");
         requestStartGame(game, player.id);
         ack?.({ ok:true });
         emitRoomSynced(io, code, game);
@@ -287,9 +287,9 @@ export function registerGameSocket(io) {
       let game;
       try {
         game = getRoom(code);
-        if (!game) throw new Error("Room not found");
+        if (!game) throw new Error("Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
-        if (!player) throw new Error("Player not in room");
+        if (!player) throw new Error("Jogador não está na sala");
 
         // State mutations below are synchronous, so handlers never interleave
         // mid-mutation on Node's event loop. Turn/phase validation in the engine
@@ -307,7 +307,7 @@ export function registerGameSocket(io) {
         else if (type === "passContra") passContra(game, player.id);
         else if (type === "reorderHand") reorderHand(game, player.id, payload.cardIds);
         else if (type === "nextRound") nextRound(game, player.id);
-        else throw new Error("Unknown action");
+        else throw new Error("Ação desconhecida");
 
         ack?.({ ok:true });
         emitRoomSynced(io, code, game);

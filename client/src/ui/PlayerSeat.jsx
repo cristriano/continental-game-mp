@@ -76,7 +76,7 @@ export function PlayerSeat({
         )}
       </div>
       <div className="seat-plate wood frame">
-        <span className="seat-name">{isYou ? "Você" : player.name}</span>
+        <span className="seat-name">{isYou ? "Tu" : player.name}</span>
         <span className="seat-count">{count}</span>
       </div>
       {active && <span className="seat-turn">▶</span>}

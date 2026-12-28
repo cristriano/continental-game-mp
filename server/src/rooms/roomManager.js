@@ -52,7 +52,7 @@ export function createRoom(socketId, name, password = "") {
 
 export function joinRoom(code, socketId, name, { password = "", inviteToken = "" } = {}) {
   const game = rooms.get(code?.toUpperCase());
-  if (!game) throw new Error("Room not found");
+  if (!game) throw new Error("Sala não encontrada");
   // Password gate: a room with a password admits someone only with the correct
   // password or a valid invite token (the invite link). The room code alone
   // never suffices — codes are public in the room list, so a code-only bypass
@@ -71,7 +71,7 @@ export function joinRoom(code, socketId, name, { password = "", inviteToken = ""
 
 export function reconnectRoom(code, seatId, seatToken, socketId) {
   const game = rooms.get(code?.toUpperCase());
-  if (!game) throw new Error("Room not found");
+  if (!game) throw new Error("Sala não encontrada");
   touchRoom(game);
   const seat = reconnectHuman(game, seatId, seatToken, socketId);
   return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
@@ -85,7 +85,7 @@ export function getRoom(code) {
 
 export function addBotToRoom(code) {
   const game = getRoom(code);
-  if (!game) throw new Error("Room not found");
+  if (!game) throw new Error("Sala não encontrada");
   return addBot(game);
 }
 

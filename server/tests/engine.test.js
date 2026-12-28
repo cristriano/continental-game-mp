@@ -202,13 +202,13 @@ describe("gameEngine — setup and turn flow", () => {
     addHuman(game, "s2", "B");
     addBot(game);
     addBot(game);
-    assert.throws(() => addHuman(game, "s5", "E"), /full/i);
+    assert.throws(() => addHuman(game, "s5", "E"), /cheia/i);
   });
 
   test("start is rejected while seats are empty (deadlock prevention)", () => {
     const { game, a, b } = newGameWithTwoHumans();
-    assert.throws(() => requestStartGame(game, a.id), /fill all 4 seats/i);
-    assert.throws(() => requestStartGame(game, b.id), /fill all 4 seats/i);
+    assert.throws(() => requestStartGame(game, a.id), /preenche os 4 lugares/i);
+    assert.throws(() => requestStartGame(game, b.id), /preenche os 4 lugares/i);
     assert.equal(game.phase, PHASE.LOBBY);
   });
 
@@ -234,7 +234,7 @@ describe("gameEngine — setup and turn flow", () => {
   test("out-of-turn actions are rejected", () => {
     const { game } = newFullGame();
     const notTurn = game.players.find(p => p.id !== game.turn && p.type === "human");
-    assert.throws(() => drawDeck(game, notTurn.id), /not your turn/i);
+    assert.throws(() => drawDeck(game, notTurn.id), /não é a tua vez/i);
   });
 
   test("opening draw offers contra first, then draws (initial discard rule)", () => {
@@ -266,7 +266,7 @@ describe("gameEngine — setup and turn flow", () => {
   test("nextRound mid-round is rejected (P0 regression)", () => {
     const { game, a } = newFullGame();
     assert.equal(game.phase, PHASE.DRAW);
-    assert.throws(() => nextRound(game, a.id), /round still in progress/i);
+    assert.throws(() => nextRound(game, a.id), /a mão ainda está em jogo/i);
   });
 
   test("log is capped at MAX_LOG_ENTRIES (P1 regression)", () => {
@@ -284,7 +284,7 @@ describe("gameEngine — reconnect security (P0 regression)", () => {
     const game = createEmptyGame("ABC12");
     const seat = addHuman(game, "socket-a", "Alice");
     game.players.find(p => p.id === seat.id).connected = false;
-    assert.throws(() => reconnectHuman(game, seat.id, "wrong-token", "socket-b"), /reconnect failed/i);
+    assert.throws(() => reconnectHuman(game, seat.id, "wrong-token", "socket-b"), /falha na reconexão/i);
   });
 
   test("reconnect with correct token succeeds", () => {
@@ -304,8 +304,8 @@ describe("gameEngine — reconnect security (P0 regression)", () => {
     const s = game.players.find(p => p.id === seat.id);
     s.connected = false;
     // Even passing the victim's name must not work without the token.
-    assert.throws(() => reconnectHuman(game, seat.id, null, "socket-evil"), /reconnect failed/i);
-    assert.throws(() => reconnectHuman(game, seat.id, "", "socket-evil"), /reconnect failed/i);
+    assert.throws(() => reconnectHuman(game, seat.id, null, "socket-evil"), /falha na reconexão/i);
+    assert.throws(() => reconnectHuman(game, seat.id, "", "socket-evil"), /falha na reconexão/i);
   });
 });
 

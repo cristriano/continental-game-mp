@@ -71,14 +71,14 @@ export function addHuman(game, socketId, name) {
   const existing = game.players.find(p => p.socketId === socketId);
   if (existing) { existing.connected = true; return existing; }
   const seat = game.players.find(p => p.type === "empty");
-  if (!seat) throw new Error("Room is full");
-  seat.type = "human"; seat.socketId = socketId; seat.seatToken = nanoid(18); seat.name = name || `Player ${seat.id}`; seat.connected = true;
+  if (!seat) throw new Error("Sala cheia");
+  seat.type = "human"; seat.socketId = socketId; seat.seatToken = nanoid(18); seat.name = name || `Jogador ${seat.id.replace("seat", "")}`; seat.connected = true;
   return seat;
 }
 
 export function addBot(game) {
   const seat = game.players.find(p => p.type === "empty");
-  if (!seat) throw new Error("Room is full");
+  if (!seat) throw new Error("Sala cheia");
   seat.type = "bot"; seat.name = `Bot ${seat.id.replace("seat","")}`; seat.connected = true;
   return seat;
 }
@@ -108,14 +108,14 @@ export function reconnectHuman(game, seatId, seatToken, socketId) {
     // A real page refresh normally disconnects the old socket first, so the
     // seat will be marked disconnected and can reconnect normally.
     if (seat.connected && seat.socketId && seat.socketId !== socketId) {
-      throw new Error("Seat already connected in another tab");
+      throw new Error("Lugar já ligado noutro separador");
     }
     seat.socketId = socketId;
     seat.connected = true;
     return seat;
   }
 
-  throw new Error("Reconnect failed");
+  throw new Error("Falha na reconexão");
 }
 function ensureReady(game) {
   if (!game.ready) game.ready = { start: {}, newGame: {} };
@@ -155,15 +155,15 @@ export function startGame(game) {
 }
 
 export function requestStartGame(game, playerId) {
-  if (game.phase !== PHASE.LOBBY) throw new Error("Game already started");
+  if (game.phase !== PHASE.LOBBY) throw new Error("O jogo já começou");
   // The engine deals and rotates through all 4 seats unconditionally, so a
   // game must never start with empty seats — otherwise turns and the contra
   // queue land on seats nobody controls and the game deadlocks. Fill empty
   // seats with bots before starting.
   const emptySeats = game.players.filter(p => p.type === "empty").length;
-  if (emptySeats > 0) throw new Error(`Fill all 4 seats before starting (add bots for the ${emptySeats} empty seat${emptySeats > 1 ? "s" : ""})`);
+  if (emptySeats > 0) throw new Error(`Preenche os 4 lugares antes de começar (faltam ${emptySeats} ${emptySeats === 1 ? "lugar livre" : "lugares livres"} — adiciona bots)`);
   const player = getPlayer(game, playerId);
-  if (player.type !== "human") throw new Error("Only humans need to ready up");
+  if (player.type !== "human") throw new Error("Só os humanos podem ficar prontos");
   const ready = ensureReady(game);
   const wasReady = !!ready.start[playerId];
   ready.start[playerId] = true;
@@ -173,9 +173,9 @@ export function requestStartGame(game, playerId) {
 }
 
 export function requestNewGame(game, playerId) {
-  if (game.phase !== PHASE.GAME_END) throw new Error("Game is not finished");
+  if (game.phase !== PHASE.GAME_END) throw new Error("O jogo ainda não terminou");
   const player = getPlayer(game, playerId);
-  if (player.type !== "human") throw new Error("Only humans need to ready up");
+  if (player.type !== "human") throw new Error("Só os humanos podem ficar prontos");
   const ready = ensureReady(game);
   const wasReady = !!ready.newGame[playerId];
   ready.newGame[playerId] = true;
@@ -208,7 +208,7 @@ export function dealRound(game, roundIndex) {
 function drawDeckDirect(game, playerId) {
   const player = getPlayer(game, playerId);
   const card = game.drawPile.shift();
-  if (!card) throw new Error("Deck empty");
+  if (!card) throw new Error("Monte vazio");
   player.cards.push(card);
   game.turn = playerId;
   game.phase = PHASE.DISCARD;
@@ -236,7 +236,7 @@ export function drawDiscard(game, playerId) {
   game.initialDiscardOfferPending = false;
   const player = getPlayer(game, playerId);
   const card = game.discardPile.shift();
-  if (!card) throw new Error("Discard empty");
+  if (!card) throw new Error("Descarte vazio");
   player.cards.push(card);
   game.phase = PHASE.DISCARD;
   logEvent(game, `${player.name} pegou ${label(card)} do descarte.`);
@@ -247,7 +247,7 @@ export function discardCard(game, playerId, cardId) {
   assertTurn(game, playerId, PHASE.DISCARD);
   const player = getPlayer(game, playerId);
   const idx = player.cards.findIndex(c => c.id === cardId);
-  if (idx < 0) throw new Error("Card not in hand");
+  if (idx < 0) throw new Error("Carta não está na mão");
   const [card] = player.cards.splice(idx, 1);
   game.discardPile.unshift(card);
   game.initialDiscardOfferPending = false;
@@ -289,7 +289,7 @@ function startInitialDiscardOffers(game, card, pendingPlayerId, afterAction) {
 }
 
 export function buyContra(game, playerId) {
-  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Not your decision");
+  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Não é a tua decisão");
   const cardId = game.contra.cardId;
   const cardIdx = game.discardPile.findIndex(c => c.id === cardId);
   if (cardIdx < 0) return continueAfterContra(game, game.contra.pendingTurn, false, null);
@@ -305,7 +305,7 @@ export function buyContra(game, playerId) {
 }
 
 export function passContra(game, playerId) {
-  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Not your decision");
+  if (game.phase !== PHASE.CONTRA || game.turn !== playerId || game.contra?.queue?.[0] !== playerId) throw new Error("Não é a tua decisão");
   const [, ...rest] = game.contra.queue;
   if (rest.length === 0) return continueAfterContra(game, game.contra.pendingTurn, false);
   game.contra.queue = rest;
@@ -332,7 +332,7 @@ export function meldCards(game, playerId, cardIds) {
   const player = getPlayer(game, playerId);
   if (player.hasDropped) throw new Error("Já abriste nesta mão.");
   const selected = cardIds.map(id => player.cards.find(c => c.id === id));
-  if (selected.some(c => !c)) throw new Error("Invalid selected cards");
+  if (selected.some(c => !c)) throw new Error("Cartas selecionadas inválidas");
   const result = validateContract(selected, ROUNDS[game.roundIndex]);
   if (!result.valid) throw new Error(result.reason);
   const idSet = new Set(cardIds);
@@ -346,9 +346,9 @@ export function meldCards(game, playerId, cardIds) {
 
 export function reorderHand(game, playerId, cardIds) {
   const player = getPlayer(game, playerId);
-  if (!Array.isArray(cardIds)) throw new Error("Invalid card order");
+  if (!Array.isArray(cardIds)) throw new Error("Ordem de cartas inválida");
   const currentIds = new Set(player.cards.map(c => c.id));
-  if (cardIds.length !== player.cards.length || cardIds.some(id => !currentIds.has(id))) throw new Error("Invalid card order");
+  if (cardIds.length !== player.cards.length || cardIds.some(id => !currentIds.has(id))) throw new Error("Ordem de cartas inválida");
   const byId = new Map(player.cards.map(c => [c.id, c]));
   player.cards = cardIds.map(id => byId.get(id));
   return game;
@@ -359,10 +359,10 @@ export function addToMeld(game, playerId, cardId, targetPlayerId, groupIndex, si
   const player = getPlayer(game, playerId);
   if (!player.hasDropped) throw new Error("Só podes acrescentar cartas depois de abrir.");
   const cardIdx = player.cards.findIndex(c => c.id === cardId);
-  if (cardIdx < 0) throw new Error("Card not in hand");
+  if (cardIdx < 0) throw new Error("Carta não está na mão");
   const target = getPlayer(game, targetPlayerId);
   const group = target.meldedGroups?.[groupIndex];
-  if (!target.hasDropped || !group) throw new Error("Invalid meld target");
+  if (!target.hasDropped || !group) throw new Error("Grupo de destino inválido");
   const rawCard = player.cards[cardIdx];
   const card = rawCard.isJoker && side ? { ...rawCard, __seqSide: side } : rawCard;
   if (!canAddCardToMeld(group, card)) throw new Error("Essa carta não encaixa nesse grupo.");
@@ -382,17 +382,17 @@ export function addToMeldMany(game, playerId, cardIds, targetPlayerId, groupInde
   assertTurn(game, playerId, PHASE.DISCARD);
   const player = getPlayer(game, playerId);
   if (!player.hasDropped) throw new Error("Só podes acrescentar cartas depois de abrir.");
-  if (!Array.isArray(cardIds) || !cardIds.length) throw new Error("Invalid cards");
+  if (!Array.isArray(cardIds) || !cardIds.length) throw new Error("Cartas inválidas");
   const target = getPlayer(game, targetPlayerId);
   const original = target.meldedGroups?.[groupIndex];
-  if (!target.hasDropped || !original) throw new Error("Invalid meld target");
+  if (!target.hasDropped || !original) throw new Error("Grupo de destino inválido");
 
   let group = original;
   const remaining = [...player.cards];
   const placed = [];
   for (const id of cardIds) {
     const idx = remaining.findIndex(c => c.id === id);
-    if (idx < 0) throw new Error("Card not in hand");
+    if (idx < 0) throw new Error("Carta não está na mão");
     const rawCard = remaining[idx];
     const candidates = rawCard.isJoker
       ? [rawCard, { ...rawCard, __seqSide: "left" }, { ...rawCard, __seqSide: "right" }]
@@ -564,15 +564,15 @@ export function nextRound(game, playerId = null) {
     if (!playerId) return game;
     return requestNewGame(game, playerId);
   }
-  if (game.phase !== PHASE.ROUND_END) throw new Error("Round still in progress");
+  if (game.phase !== PHASE.ROUND_END) throw new Error("A mão ainda está em jogo");
   return dealRound(game, game.roundIndex + 1);
 }
 
 function getPlayer(game, playerId) {
   const p = game.players.find(x => x.id === playerId);
-  if (!p) throw new Error("Player not found");
+  if (!p) throw new Error("Jogador não encontrado");
   return p;
 }
-function assertTurn(game, playerId, expectedPhase) { if (game.turn !== playerId) throw new Error("Not your turn"); if (game.phase !== expectedPhase) throw new Error("Invalid phase"); }
+function assertTurn(game, playerId, expectedPhase) { if (game.turn !== playerId) throw new Error("Não é a tua vez"); if (game.phase !== expectedPhase) throw new Error("Fase inválida"); }
 function nextTurn(game, current) { const idx = game.turnOrder.indexOf(current); return game.turnOrder[(idx + 1) % game.turnOrder.length]; }
 function label(c) { return c ? (c.isJoker ? "Joker" : `${c.value}${c.suit}`) : "?"; }
