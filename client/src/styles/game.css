@@ -436,6 +436,13 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
       count in portrait (display:contents everywhere else, so
       desktop/landscape keep the exact previous inline layout),
       freeing ~45px so Abrir stays on the first line.
+   3) The selection badge (n sel. / mín. n) also lived on the
+      buttons line and pushed Abrir down again while cards were
+      selected. It now lives INSIDE the hand-count-timer wrapper,
+      after the timer: in portrait it stacks under the timer (the
+      user asked for it on the timer line); everywhere else the
+      wrapper is display:contents, so the flattened flex order
+      (count, timer, badge, buttons) is byte-identical to before.
    ============================================================ */
 .hand-count-timer { display: contents; }
 @media (orientation: portrait) and (max-width: 480px) {
@@ -443,4 +450,11 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .top-bar .actions { gap: 4px; }
   .top-bar .actions .btn { padding-inline: 7px; }
   .hand-count-timer { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  /* The selection badge stacks under the timer inside the wrapper, but it
+     widens the column (42px -> ~87px) and would push Abrir to a second
+     line again. Measured at 390px: line 1 has 374px available and needs
+     352px without the badge, so trim the row to make room for it. */
+  .hand-actions { gap: 4px; padding-inline: 6px; }
+  .hand-actions .btn { padding-inline: 7px; }
+  .sel-badge { font-size: 9px; padding: 1px 6px; }
 }

@@ -1200,10 +1200,10 @@ export default function App() {
                   <Timer seconds={turnSeconds} total={Math.round(turnTotalMs / 1000)} active urgentAt={10} />
                 </span>
               )}
+              {selected.size > 0 && (me?.hasDropped
+                ? <span className="sel-badge warn">Já abriste</span>
+                : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}
             </div>
-            {selected.size > 0 && (me?.hasDropped
-              ? <span className="sel-badge warn">Já abriste</span>
-              : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}
             <button className="btn" onClick={sortBySequence}>Sequência</button>
             <button className="btn" onClick={sortByGroups}>Pares/Trios</button>
             <button className="btn" disabled={!canDiscard || selected.size !== 1} onClick={discardSelected}>Descartar</button>
