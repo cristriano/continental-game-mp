@@ -21,10 +21,11 @@ import { PlayingCard } from "./PlayingCard.jsx";
  *  { hiddenIds: string[], insertIdx: number, count: number, slotW: number,
  *    pendingDrop?: bool, expectedIds?: string[] } | null
  *  While set, the dragged cards are hidden and the remaining cards slide via
- *  transform (--dx) to open a gap at insertIdx; a chevron marks the drop slot.
+ *  transform (--dx) to open a gap at insertIdx; the gap itself marks the
+ *  drop slot (no separate indicator).
  *  insertIdx is in "remaining" coordinates (cards without the dragged ones).
  *  pendingDrop: finger lifted, waiting for the server to confirm the order —
- *  the gap stays open but the chevron hides; onGame then clears dragInfo and
+ *  the gap stays open; onGame then clears dragInfo and
  *  bumps handEpoch so the hand remounts directly in the new order.
  *  handEpoch: remount key for the transition-free confirm render.
  */
@@ -112,15 +113,6 @@ export function Hand({
   const j = dragInfo ? (away ? remaining.length : Math.max(0, Math.min(dragInfo.insertIdx, remaining.length))) : 0;
   const slotW = dragInfo?.slotW || 0;
 
-  // the chevron marks the gap: left edge of the first card after the gap,
-  // or the right edge of the last card when dropping at the end.
-  // hidden while a drop awaits server confirmation (pendingDrop) or the
-  // finger is away from the hand band
-  const markerId = dragInfo && !dragInfo.pendingDrop && !away && remaining.length
-    ? (j < remaining.length ? remaining[j].id : remaining[remaining.length - 1].id)
-    : null;
-  const markerSide = j >= remaining.length ? "right" : "left";
-
   return (
     <div
       ref={handRef}
@@ -171,7 +163,6 @@ export function Hand({
             onClick={canInteract ? () => onClickCard?.(card) : undefined}
           >
             <PlayingCard card={card} size="md" selected={isSel} />
-            {markerId === card.id && <span className={`gap-chevron ${markerSide}`} aria-hidden="true" />}
           </div>
         );
       })}
