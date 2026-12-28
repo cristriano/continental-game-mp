@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview — layout maior (ecrãs grandes)</title>
+<style>
+  :root {
+    --felt-0: #0a3038; --felt-1: #07262b; --felt-2: #03151a; --felt-3: #010809;
+    --felt-glow: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%);
+    --wood-0: #161618; --wood-1: #0e0e10; --wood-3: #000000;
+    --wood-v: linear-gradient(180deg, var(--wood-0) 0%, var(--wood-1) 55%, var(--wood-3) 100%);
+    --metal-1: #9fd8dc; --metal-2: #7fd4d8; --metal-4: #23383f; --metal-frame: #3d5a66;
+    --text-0: #e6f4f5; --text-1: #b8d4d8; --text-2: #5a8a90; --text-gold: #7fd4d8;
+    --font-display: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: var(--font-display); background: var(--felt-glow); background-color: var(--felt-3); color: var(--text-1); padding: 22px 16px 40px; }
+  h1 { color: var(--text-gold); font-size: 1.25rem; text-align: center; margin: 0 0 6px; letter-spacing: .06em; text-shadow: 0 2px 3px #000; }
+  .sub { text-align: center; color: var(--text-2); font-size: .8rem; margin: 0 auto 14px; max-width: 900px; line-height: 1.55; }
+  .sub b { color: var(--text-1); }
+  .bar { max-width: 1500px; margin: 0 auto 10px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .tab { font-family: inherit; font-size: .8rem; font-weight: 900; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--metal-frame); background: transparent; color: var(--text-2); cursor: pointer; }
+  .tab.active { background: var(--metal-1); color: #02181a; border-color: var(--metal-1); }
+  .hint { font-size: .72rem; color: var(--text-2); }
+  .frame-wrap { max-width: 1500px; margin: 0 auto; border: 1px solid var(--metal-frame); border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 24px 70px rgba(0,0,0,.85); }
+  iframe { display: block; width: 100%; height: 76vh; min-height: 520px; border: 0; }
+  .foot { text-align: center; color: var(--text-2); font-size: .76rem; max-width: 900px; margin: 14px auto 0; line-height: 1.55; }
+  .foot b { color: var(--text-gold); }
+</style>
+</head>
+<body>
+  <h1>Preview — layout maior para ecrãs grandes</h1>
+  <p class="sub">
+    Proposta: em ecrãs grandes (Windows, <b>largura ≥ 1000px</b>) as cartas ficam ~25% maiores, os nomes e botões também,
+    e a mesa usa mais a largura do ecrã. <b>O telemóvel não muda nada</b> — as regras só se aplicam a ecrãs grandes.
+    Em baixo tens a app real: cria uma sala com bots dentro do preview para veres a mesa e alterna entre
+    <b>Atual</b> e <b>Proposto</b> (a sala mantém-se ao alternar).
+  </p>
+  <div class="bar">
+    <button class="tab active" id="tab-now" onclick="show('now')">Layout atual</button>
+    <button class="tab" id="tab-big" onclick="show('big')">Layout proposto (maior)</button>
+    <span class="hint" id="mode-hint">a mostrar: layout atual</span>
+  </div>
+  <div class="frame-wrap">
+    <iframe id="frame" src="/" title="preview do jogo"></iframe>
+  </div>
+  <p class="foot">
+    Compara os dois modos no teu ecrã do Windows. Se aprovares, responde <b>“aprovo”</b> (ou diz-me o que ajustar —
+    por exemplo “ainda pequeno” ou “demasiado grande”) — aplico como predefinido em ecrãs grandes, removo esta página
+    e faço o commit final. O commit deste preview serve só para publicar a página.
+  </p>
+<script>
+  const frame = document.getElementById("frame");
+  const hint = document.getElementById("mode-hint");
+  function show(mode) {
+    const big = mode === "big";
+    document.getElementById("tab-now").classList.toggle("active", !big);
+    document.getElementById("tab-big").classList.toggle("active", big);
+    hint.textContent = big ? "a mostrar: layout proposto (maior)" : "a mostrar: layout atual";
+    frame.src = big ? "/?ui=big" : "/";
+  }
+</script>
+</body>
+</html>
