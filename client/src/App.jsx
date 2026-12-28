@@ -150,15 +150,6 @@ export default function App() {
   const [nowTick, setNowTick] = useState(Date.now());
 
   useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
-  // Desktop-big preview: ?ui=big adds the ui-big class to <html>; the CSS
-  // gates it to large screens only (min-width 1000px), so phones never see
-  // it. After approval this becomes the default on large screens.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const big = new URLSearchParams(window.location.search).get("ui") === "big";
-    document.documentElement.classList.toggle("ui-big", big);
-    return () => document.documentElement.classList.remove("ui-big");
-  }, []);
   useEffect(() => { if (code) globalStore.setItem("continental_roomCode", code); }, [code]);
   useEffect(() => { if (seatId) seatStore.setItem("continental_seatId", seatId); }, [seatId]);
   useEffect(() => { if (seatToken) seatStore.setItem("continental_seatToken", seatToken); }, [seatToken]);
