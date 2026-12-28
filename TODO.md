@@ -1,0 +1,33 @@
+# To-do / ideias futuras
+
+## Toggle de idioma PT-PT / EN-US — ADIADO
+Motivo: por agora só há jogadores PT. Retomar quando houver jogadores EN.
+O preview de avaliação foi removido; o conteúdo está no commit `37eb1e7`
+(`client/public/preview-idioma.html`) e pode ser restaurado daí.
+
+### Inventário do que precisa de tradução (esforço estimado)
+- Interface do cliente (~100 textos: homepage, lobby, barra, mesa, botões,
+  pop-ups, toasts): ~1–2 h
+- Texto do ecrã Regras (longo, precisa de aprovação do utilizador): ~1 h
+- Log e erros do servidor: as mensagens são geradas no servidor; para mudarem
+  de idioma é preciso refactor — servidor passa a enviar chaves + parâmetros
+  e cada cliente renderiza na sua língua: ~3–4 h
+- Toggle + persistência (botão PT/EN na barra, localStorage): ~30 min
+
+### Decisões pendentes (D1–D6) com recomendação
+- **D1 Âmbito do EN:** (a) só interface, log fica em PT / (b) tudo incluindo
+  log e erros / (c) servidor envia PT e EN e cada cliente escolhe.
+  Recomendação: **(b)** — único que fica coerente a 100%.
+- **D2 Termos do jogo em EN:** Trio → Set, Sequência → Run, monte → deck,
+  descarte → discard, mão → round, abrir → open, pegar → draw, multa → penalty.
+  Recomendação: aceitar a proposta (ou indicar termos alternativos).
+- **D3 Códigos das rondas (TT, TS, SS…):** manter T/S nos dois idiomas
+  (em EN Set e Sequence começam ambos por S). Recomendação: manter T/S.
+- **D4 Onde vive o toggle:** botão PT/EN na barra de topo (homepage e jogo),
+  escolha guardada por dispositivo (localStorage), predefinição PT-PT.
+  Recomendação: sim, assim.
+- **D5 Idiomas misturados na mesma sala:** cada jogador vê o jogo na SUA
+  língua (toggle por dispositivo). Recomendação: confirmar que é o comportamento
+  desejado.
+- **D6 Quem escreve as traduções EN:** (a) eu redijo e o utilizador aprova antes
+  de publicar / (b) o utilizador fornece os textos. Recomendação: (a).
