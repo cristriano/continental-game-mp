@@ -150,6 +150,15 @@ export default function App() {
   const [nowTick, setNowTick] = useState(Date.now());
 
   useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
+  // Hand hover zoom preview: ?ui=hover adds the ui-hover class to <html>;
+  // the CSS also requires a hover-capable fine pointer, so touch devices
+  // never get it. After approval the class gate is removed.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hover = new URLSearchParams(window.location.search).get("ui") === "hover";
+    document.documentElement.classList.toggle("ui-hover", hover);
+    return () => document.documentElement.classList.remove("ui-hover");
+  }, []);
   useEffect(() => { if (code) globalStore.setItem("continental_roomCode", code); }, [code]);
   useEffect(() => { if (seatId) seatStore.setItem("continental_seatId", seatId); }, [seatId]);
   useEffect(() => { if (seatToken) seatStore.setItem("continental_seatToken", seatToken); }, [seatToken]);

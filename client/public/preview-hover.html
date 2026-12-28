@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview — hover nas cartas + joker</title>
+<style>
+  :root {
+    --felt-0: #0a3038; --felt-1: #07262b; --felt-2: #03151a; --felt-3: #010809;
+    --felt-glow: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%);
+    --wood-0: #161618; --wood-1: #0e0e10; --wood-3: #000000;
+    --wood-v: linear-gradient(180deg, var(--wood-0) 0%, var(--wood-1) 55%, var(--wood-3) 100%);
+    --metal-1: #9fd8dc; --metal-2: #7fd4d8; --metal-4: #23383f; --metal-frame: #3d5a66;
+    --text-0: #e6f4f5; --text-1: #b8d4d8; --text-2: #5a8a90; --text-gold: #7fd4d8;
+    --font-display: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: var(--font-display); background: var(--felt-glow); background-color: var(--felt-3); color: var(--text-1); padding: 22px 16px 40px; }
+  h1 { color: var(--text-gold); font-size: 1.25rem; text-align: center; margin: 0 0 6px; letter-spacing: .06em; text-shadow: 0 2px 3px #000; }
+  h2 { color: var(--text-gold); font-size: .95rem; margin: 24px auto 8px; max-width: 1500px; letter-spacing: .04em; }
+  .sub { text-align: center; color: var(--text-2); font-size: .8rem; margin: 0 auto 14px; max-width: 920px; line-height: 1.55; }
+  .sub b { color: var(--text-1); }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .bar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .tab { font-family: inherit; font-size: .8rem; font-weight: 900; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--metal-frame); background: transparent; color: var(--text-2); cursor: pointer; }
+  .tab.active { background: var(--metal-1); color: #02181a; border-color: var(--metal-1); }
+  .hint { font-size: .72rem; color: var(--text-2); }
+  .frame-wrap { border: 1px solid var(--metal-frame); border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 24px 70px rgba(0,0,0,.85); }
+  iframe { display: block; width: 100%; height: 72vh; min-height: 480px; border: 0; }
+  .joker-row { display: flex; gap: 40px; justify-content: center; align-items: center; flex-wrap: wrap; padding: 18px; border: 1px solid var(--metal-frame); border-radius: 14px; background: var(--felt-glow); background-color: var(--felt-2); }
+  .joker-sample { text-align: center; }
+  .joker-sample .lbl { font-size: .7rem; color: var(--text-2); margin-bottom: 8px; letter-spacing: .06em; text-transform: uppercase; }
+  .jcard { width: 72px; height: 106px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #9fd8dc; font-weight: 900; }
+  .jcard .star { font-size: 1.4em; }
+  .jcard .word { font-size: .5em; letter-spacing: .1em; }
+  .note { max-width: 920px; margin: 10px auto 0; font-size: .76rem; color: var(--text-2); line-height: 1.55; text-align: center; }
+  .note b { color: var(--text-1); }
+  .foot { text-align: center; color: var(--text-2); font-size: .76rem; max-width: 920px; margin: 18px auto 0; line-height: 1.55; }
+  .foot b { color: var(--text-gold); }
+</style>
+</head>
+<body>
+  <h1>Preview — hover nas cartas da mão + joker</h1>
+  <p class="sub">
+    Duas coisas: <b>(1) o joker</b> — medi e a carta tem exatamente o mesmo tamanho das outras; o que acontecia é que o
+    fundo escuro e a border escura se perdiam no feltro escuro, por isso parecia menor. Corrigi o contraste (border clara
+    e brilho) — compara em baixo. <b>(2) o hover</b> — no Windows, ao passar o rato por cima de uma carta da mão ela
+    sobe ligeiramente e aumenta ~10%; ao passar para outra, a anterior volta ao normal. Só com rato (no telemóvel não
+    existe hover, nada muda). Cria uma sala com bots dentro do preview e passa o rato pelas cartas, alternando
+    <b>Atual</b> / <b>Proposto</b>.
+  </p>
+
+  <div class="wrap">
+    <h2>1) Joker — antes / depois (já aplicado)</h2>
+    <div class="joker-row">
+      <div class="joker-sample">
+        <div class="lbl">Antes</div>
+        <div class="jcard" style="background:linear-gradient(160deg,#1a1030,#0d0a1e);border:2px solid #3d5a66;box-shadow:0 6px 16px rgba(0,0,0,.5);">
+          <span class="star">★</span><span class="word">JOKER</span>
+        </div>
+      </div>
+      <div class="joker-sample">
+        <div class="lbl">Depois (corrigido)</div>
+        <div class="jcard" style="background:linear-gradient(160deg,#2e1f52,#191130);border:2px solid #9fd8dc;box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 12px rgba(159,216,220,.4);">
+          <span class="star">★</span><span class="word">JOKER</span>
+        </div>
+      </div>
+    </div>
+    <p class="note">Medição feita no browser: joker e carta normal têm <b>exatamente as mesmas dimensões</b> (72×106 px no desktop grande). A diferença era só de contraste — a border clara e o brilho separam agora a carta do feltro.</p>
+
+    <h2>2) Hover do rato na mão (para aprovares)</h2>
+    <div class="bar">
+      <button class="tab active" id="tab-now" onclick="show('now')">Layout atual</button>
+      <button class="tab" id="tab-hover" onclick="show('hover')">Proposto (hover aumenta a carta)</button>
+      <span class="hint" id="mode-hint">a mostrar: layout atual</span>
+    </div>
+    <div class="frame-wrap">
+      <iframe id="frame" src="/" title="preview do jogo"></iframe>
+    </div>
+    <p class="note">Dentro do preview: cria sala, adiciona bots, começa o jogo e <b>passa o rato por cima das cartas da mão</b>. No modo Proposto a carta sob e aumenta ~10%; ao passares para outra, a anterior volta ao normal. A sala mantém-se ao alternar.</p>
+
+    <p class="foot">Se aprovares o hover, responde <b>“aprovo”</b> (ou “aumenta mais” / “aumenta menos”) — aplico como predefinido no Windows, removo esta página e faço o commit final. O joker já está corrigido em qualquer caso; diz-me se preferires outro tom.</p>
+  </div>
+<script>
+  const frame = document.getElementById("frame");
+  const hint = document.getElementById("mode-hint");
+  function show(mode) {
+    const hover = mode === "hover";
+    document.getElementById("tab-now").classList.toggle("active", !hover);
+    document.getElementById("tab-hover").classList.toggle("active", hover);
+    hint.textContent = hover ? "a mostrar: proposto (hover)" : "a mostrar: layout atual";
+    frame.src = hover ? "/?ui=hover" : "/";
+  }
+</script>
+</body>
+</html>

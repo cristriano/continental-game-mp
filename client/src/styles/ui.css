@@ -61,8 +61,13 @@
 }
 .card.empty { background: rgba(255,255,255,.03); border: 2px dashed var(--metal-4); box-shadow: none; }
 .card.joker {
-  background: linear-gradient(160deg, #1a1030, #0d0a1e);
-  border: 2px solid var(--metal-3);
+  /* Measured: the joker box is exactly the same size as face cards — it only
+     LOOKED smaller because the dark purple face and dark border blurred into
+     the dark felt. Lighter face, light edge and a soft glow restore the
+     perceived size. */
+  background: linear-gradient(160deg, #2e1f52, #191130);
+  border: 2px solid var(--metal-1);
+  box-shadow: var(--shadow-card), 0 0 12px rgba(159,216,220,.4);
   color: var(--metal-1);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
 }
