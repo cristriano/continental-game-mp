@@ -2,14 +2,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:mobile": "vite build --mode mobile",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@capacitor/android": "^9.2.1",
-    "@capacitor/app": "^9.0.3",
-    "@capacitor/cli": "^9.2.1",
-    "@capacitor/core": "^9.2.1",
     "@vitejs/plugin-react": "^6.0.3",
     "lucide-react": "^1.22.0",
     "react": "^19.2.7",
@@ -17,8 +12,5 @@
     "socket.io-client": "^4.8.3",
     "vite": "^8.1.0"
   },
-  "type": "module",
-  "devDependencies": {
-    "@capacitor/assets": "^4.0.0"
-  }
+  "type": "module"
 }

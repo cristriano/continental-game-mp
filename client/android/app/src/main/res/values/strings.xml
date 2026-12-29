@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Continental</string>
-    <string name="title_activity_main">Continental</string>
-    <string name="package_name">pt.cristriano.continental</string>
-    <string name="custom_url_scheme">pt.cristriano.continental</string>
-</resources>

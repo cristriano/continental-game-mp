@@ -71,28 +71,16 @@ Scripts em `D:\Pessoal\tools\browser\` (~66 `.cjs`). Principais: `flows-test.cjs
 
 ## Âmbito das sessões
 
-- A **app web** (Windows + browser do telemóvel) é trabalhada na sessão principal.
-- A **app mobile nativa** (PWA + Capacitor/APK Android + iOS) é trabalhada numa sessão fork: plano, decisões e prompt em `FORK-MOBILE-PROMPT.md`; avaliação de opções e custos em `TODO.md`.
+- A **app web** (Windows + browser do telemóvel, incl. PWA instalável) é trabalhada na sessão principal — é o único alvo atual.
+- A app Android nativa (APK/Capacitor) foi removida por decisão do utilizador (dez/2026); como refazer está em `TODO.md` («Apps móveis»).
 
-## App mobile (toolchain portátil, sem admin)
+## App mobile — PWA (no ar) e nota sobre o APK removido
 
-Trabalhada na sessão fork. Tudo instalado em `D:\Pessoal\tools` (portátil, sem instalar no sistema):
-
-- **JDK Temurin 21**: `D:\Pessoal\tools\jdk\jdk-21.0.13.1+2` (usar como `JAVA_HOME` em path Windows). Capacitor 9 compila com Java 21 (`sourceCompatibility VERSION_21`) — o JDK 17 que lá estava não serve para o build do APK.
-- **Android SDK**: `D:\Pessoal\tools\android-sdk` (`ANDROID_HOME`); tem platform-tools, platforms android-35 e **android-37**, build-tools 35.0.0 e 37.0.0. Capacitor 9 exige compileSdk 37.
-- **Build do APK**: `bash /d/Pessoal/tools/build-apk.sh` — corre `npm run build:mobile`, `npx cap sync android` e `gradlew.bat assembleDebug`; escreve `android/local.properties` com o sdk.dir. APK final em `client/android/app/build/outputs/apk/debug/`.
-- **Capacitor 9.2.1** em `client/`: `capacitor.config.json` (appId `pt.cristriano.continental`, appName Continental, `webDir: dist`, **bundle local** — sem `server.url`, decisão Q3=A do utilizador).
-- **Build mobile**: `npm run build:mobile` = `vite build --mode mobile`; `client/.env.mobile` fixa `VITE_SERVER_URL=https://continental-game-mp.onrender.com` (dentro da WebView o hostname é localhost, não se pode derivar).
-- **CORS**: a Render tem `CLIENT_ORIGIN` em allowlist estrita. A app Android serve de `https://localhost` (iOS: `capacitor://localhost`) — essas origens têm de estar na lista ou o servidor responde 500. Verificado em dez/2026: `https://localhost` estava bloqueado; a origem da Vercel passa (200).
-- **PWA** (fase 1, no ar): `client/public/manifest.webmanifest`, `sw.js` (cache-first só em `/assets/`; nunca intercepta `/api/` nem `/socket.io/`), ícones em `client/public/icons/` (gerados por `/d/Pessoal/tools/make-icons.cjs`), meta iOS no `index.html`, registo do SW só em prod no `main.jsx`. Teste: `node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]` (18 checks).
-- **Ícones/splash da app Android**: fonte em `client/resources/icon.png` (1024×1024, fundo transparente, C na safe zone adaptativa; gerado por `/d/Pessoal/tools/gen-app-resources.cjs` que reutiliza `make-icons.cjs`). Gerar com `npx capacitor-assets generate --android --iconBackgroundColor "#010809" --iconBackgroundColorDark "#010809" --splashBackgroundColor "#010809" --splashBackgroundColorDark "#010809"` (atenção: as flags são `--iconBackgroundColor`/`--splashBackgroundColor`; `--iconBackground` não existe na versão atual). A pasta `resources/` só deve ter o `icon.png` no modo Easy — outros ficheiros confundem a ferramenta.
-- **Botão back Android** (decisão do utilizador): fora de sala/jogo comportamento por defeito (histórico web, senão sair da app); dentro de sala/jogo abre modal de confirmação "Sair da app?" (o lugar fica guardado para reconectar). Implementado em `client/src/nativeBack.js` (listener `backButton` do `@capacitor/app`) + modal no `App.jsx`; só ativo em plataforma nativa — a web não é afetada. Verificado no emulador: back no ecrã inicial fecha a app.
-- **Reconexão mobile (2 bugs encontrados na validação do emulador, corrigidos em dez/2026)**: (1) `seatStore` usa `sessionStorage` de propósito (guarda multi-tab na web), mas no Android o sessionStorage é apagado quando o sistema mata o processo — no nativo passa a `localStorage` (`getSeatStorage()` em `App.jsx` gateia por `Capacitor.isNativePlatform()`); (2) o socket antigo morre sem close limpo e o servidor só o deteta no ping timeout (~45s em polling), rejeitando relaunches rápidos com "Lugar já ligado noutro separador" — o cliente nativo envia `native: true` no `reconnect_room` e o servidor permite a tomada do lugar nesse caso (`gameSocket.js`); clientes web não enviam a flag e mantêm a guarda multi-separador. Testes: `tools/browser/reconnect-test.cjs` (5 checks) + suite 44/44. Verificado de ponta a ponta em produção: force-stop + relaunch de 1s reconecta automaticamente à mesma sala.
-- **Emulador de teste (MuMuPlayer)**: `C:\Program Files\Netease\MuMuPlayer\nx_main\MuMuManager.exe` — `info -v all` lista instâncias, `control -v 0 launch` arranca, `adb --vmindex 0 --cmd "..."` corre adb. ADB do emulador em `nx_device/12.0/shell/adb.exe` (também usável o platform-tools adb com `connect 127.0.0.1:<porta>`). Instâncias: 0 = Android 12, 1 = Android 15. O utilizador não tem Android físico; testa o APK neste emulador.
+- **PWA** (parte da web app, no ar): `client/public/manifest.webmanifest`, `sw.js` (cache-first só em `/assets/`; nunca intercepta `/api/` nem `/socket.io/`), ícones em `client/public/icons/` (gerados por `/d/Pessoal/tools/make-icons.cjs`), meta iOS no `index.html`, registo do SW só em prod no `main.jsx`. É o que torna a web app instalável em Android/iOS ("Adicionar ao ecrã principal"). Teste: `node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]` (18 checks).
+- **App Android nativa (APK/Capacitor): REMOVIDA** por decisão do utilizador (dez/2026) — fica só a web app em todas as plataformas. A nota de como refazer o APK está em `TODO.md` («Apps móveis»); o código completo (Capacitor, botão back, fixes de reconexão mobile) fica no histórico git, commits `60d3a55` a `495ee20`.
 
 ## Ficheiros de referência
 
 - `DEPLOYMENT.md` — configuração Vercel/Render em detalhe.
 - `README.md` — como correr localmente.
-- `TODO.md` — ideias futuras, avaliações e decisões pendentes (idioma EN-US, apps móveis).
-- `FORK-MOBILE-PROMPT.md` — prompt detalhado para a sessão fork da app mobile.
+- `TODO.md` — ideias futuras, avaliações e decisões pendentes (idioma EN-US, apps móveis incl. nota de como refazer o APK).
