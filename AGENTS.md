@@ -30,6 +30,25 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
   `ad448e3` e `5bd0360`). A implementação só começa na sessão seguinte, com esse
   prompt. Estado atual: Fases 0–2 concluídas e pushed; o prompt da Fase 3 está
   preparado em `NEXT_SESSION_PROMPT.md`.
+- **Prompt de arranque da sessão seguinte (regra do utilizador, 2026-12-29):**
+  sempre que preparas o `NEXT_SESSION_PROMPT.md` de uma fase, envia também na
+  resposta ao utilizador um prompt pronto a colar na sessão nova, que manda o
+  agente ler o ficheiro integralmente e executar a missão. Modelo (adaptar a
+  fase, o scope e o baseline):
+
+  ```text
+  Lê integralmente o ficheiro NEXT_SESSION_PROMPT.md do projeto em
+  D:\Pessoal\projects\continental-game-mp e executa a missão nele descrita:
+  Fase N — <nome da fase> (<IDs do scope>).
+
+  Esse ficheiro contém todo o contexto, scope, gate, restrições e regras de
+  commit/deploy — segue-o à risca. Começa pela leitura dos ficheiros que ele
+  indica (AGENTS.md, IMPLEMENTATION_PLAN.md, TODO.md) e pelo baseline
+  (<N> testes do servidor + build do cliente) antes de editar qualquer coisa.
+
+  No fim apresenta o gate, os resultados e as decisões pendentes. Não advances
+  para a Fase N+1 sem instrução explícita minha.
+  ```
 - No handoff, a documentação foi deixada localmente sem commit/deploy. Preservar alterações por commitar e os PDFs untracked; não os misturar com commits da Fase 0. Antes do primeiro commit, perguntar se a documentação deve ter commit separado; sem autorização, apresentar o diff e não fazer commit. Não fazer resets ou limpeza destrutiva.
 - **Chat G4 está adiado: não implementar.** A preview `41655c9` é apenas visual.
 - **D1 mobile precisa de nova preview V1/V2/V3 aprovada.** A proposta B em `aae3bcd` tem naipes sobrepostos e não deve ser implementada. Desktop usa a proposta A.
