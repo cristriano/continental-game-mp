@@ -507,3 +507,56 @@ describe("Phase 1 — B1/B2/C1/E3/B5 (socket level)", () => {
     assert.equal(newJoin.ok, true);
   });
 });
+
+describe("C7 — consecutive timeout counter resets", () => {
+  test("a successful human action resets the counter", async () => {
+    const { newSocket } = setup();
+    const { host, code, seatId } = await startedRoom(newSocket);
+    const game = getRoom(code);
+    game.initialDiscardOfferPending = false;
+    game.turnTimeoutStrikes[seatId] = 2;
+
+    const drew = await emitEvent(host, "action", { code, type: "drawDeck" });
+    assert.equal(drew.ok, true, `drawDeck failed: ${drew.error}`);
+    assert.equal(game.turnTimeoutStrikes[seatId], undefined, "counter reset by the successful action");
+  });
+
+  test("a rejected action does not reset the counter", async () => {
+    const { newSocket } = setup();
+    const { host, code, seatId } = await startedRoom(newSocket);
+    const game = getRoom(code);
+    game.initialDiscardOfferPending = false;
+    game.turnTimeoutStrikes[seatId] = 2;
+
+    const bad = await emitEvent(host, "action", { code, type: "discard", payload: { cardId: "not-a-card" } });
+    assert.equal(bad.ok, false);
+    assert.equal(game.turnTimeoutStrikes[seatId], 2, "counter kept after a rejected action");
+  });
+
+  test("a successful reconnect resets the counter", async () => {
+    const { newSocket } = setup();
+    const { host, code, seatId, seatToken } = await startedRoom(newSocket);
+    const game = getRoom(code);
+    game.turnTimeoutStrikes[seatId] = 2;
+
+    await fireEvent(host, "disconnect");
+    const returning = newSocket();
+    const back = await emitEvent(returning, "reconnect_room", { code, seatId, seatToken });
+    assert.equal(back.ok, true, `reconnect failed: ${back.error}`);
+    assert.equal(game.turnTimeoutStrikes[seatId], undefined, "counter reset by the reconnect");
+  });
+
+  test("claiming a seat via join_room resets the counter for that seat", async () => {
+    const { newSocket } = setup();
+    const { code } = await startedRoom(newSocket);
+    const game = getRoom(code);
+    // seat4 is a bot; give it strikes and have a new human claim it mid-game.
+    game.turnTimeoutStrikes["seat4"] = 2;
+
+    const claimer = newSocket();
+    const join = await emitEvent(claimer, "join_room", { code, name: "Carol", preferSeatId: "seat4" });
+    assert.equal(join.ok, true, `claim failed: ${join.error}`);
+    assert.equal(game.players.find(p => p.id === "seat4").type, "human");
+    assert.equal(game.turnTimeoutStrikes["seat4"], undefined, "counter reset for the claimed seat");
+  });
+});

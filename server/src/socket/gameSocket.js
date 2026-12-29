@@ -47,7 +47,9 @@ import {
 // gets up to TURN_TIMEOUT ms and is broadcast as turnEndsAt so every client
 // can show a countdown ring on the active player's seat. On expiry of a human
 // window the engine auto-plays that action so an idle or disconnected player
-// never deadlocks the table. TURN_TIMEOUT_MS env overrides the default for tests.
+// never deadlocks the table; on the 3rd CONSECUTIVE expiry of the same human
+// the seat is converted to a bot instead (C7 — see onTurnTimeout).
+// TURN_TIMEOUT_MS env overrides the default for tests.
 const TURN_TIMEOUT = Number(process.env.TURN_TIMEOUT_MS) || TURN_TIMEOUT_MS;
 const turnTimers = new Map(); // roomCode -> { turn, phase, deadline, timer }
 
@@ -116,6 +118,23 @@ async function onTurnTimeout(io, roomCode, expectedTurn) {
   if (game.turn !== expectedTurn) { syncTurnTimer(io, roomCode, game); emitRoom(io, roomCode, game); return; }
   const current = game.players.find(p => p.id === expectedTurn);
   if (current?.type !== "human") { syncTurnTimer(io, roomCode, game); emitRoom(io, roomCode, game); return; }
+  // C7: count consecutive timeout failures of the SAME human (the counter
+  // resets when that human successfully acts — see the action handler — and
+  // on reconnect). On the 3rd consecutive failure the seat is converted to a
+  // bot instead of rearming forever. No auto-play on that window: the bot
+  // plays the pending window, continuing exactly where the human left off
+  // (same semantics as the reconnect-grace conversion; seatToken kept so the
+  // original player can still reclaim via reconnect_room).
+  const strikes = (game.turnTimeoutStrikes?.[expectedTurn] || 0) + 1;
+  if (!game.turnTimeoutStrikes) game.turnTimeoutStrikes = {};
+  game.turnTimeoutStrikes[expectedTurn] = strikes;
+  if (strikes >= 3 && convertHumanToBot(game, expectedTurn, { reason: "timeout_strikes" })) {
+    delete game.turnTimeoutStrikes[expectedTurn];
+    syncTurnTimer(io, roomCode, game);
+    emitRoom(io, roomCode, game);
+    await runBotsIfNeeded(io, roomCode);
+    return;
+  }
   try {
     autoPlayTurn(game);
   } catch (e) {
@@ -286,10 +305,20 @@ async function runBotsIfNeeded(io, roomCode) {
       const current = game.players.find(p => p.id === game.turn);
       if (!current || current.type !== "bot") break;
       if (![PHASE.BOT, PHASE.DRAW, PHASE.DISCARD, PHASE.CONTRA].includes(game.phase)) break;
+      const expectedTurn = game.turn;
+      const expectedPhase = game.phase;
       // BOT_DELAY_MS lets tests speed bots up; production keeps the 650ms default.
       await new Promise(resolve => setTimeout(resolve, Number(process.env.BOT_DELAY_MS) || 650));
-      if (game.phase === PHASE.CONTRA) playBotContraDecision(game, current.id);
-      else playBotTurn(game, current.id);
+      // C8: revalidate after the await. A concurrent human action (seat
+      // claim, reconnect reclaim) or a room reap/swap may have changed the
+      // state while we waited — never play a stale move or emit a dead game.
+      const fresh = getRoom(roomCode, { touch: false });
+      if (fresh !== game) break; // room reaped or replaced under the same code
+      if (game.turn !== expectedTurn || game.phase !== expectedPhase) continue; // state moved on — re-evaluate
+      const stillCurrent = game.players.find(p => p.id === expectedTurn);
+      if (!stillCurrent || stillCurrent.type !== "bot") continue; // seat changed hands — re-evaluate
+      if (game.phase === PHASE.CONTRA) playBotContraDecision(game, stillCurrent.id);
+      else playBotTurn(game, stillCurrent.id);
       syncTurnTimer(io, roomCode, game);
       emitRoom(io, roomCode, game);
     }
@@ -339,6 +368,9 @@ export function registerGameSocket(io) {
         // socket from spectators explicitly on any successful join.
         if (game.spectators?.has(socket.id)) game.spectators.delete(socket.id);
         cancelBotTakeover(game.roomCode, seat.id);
+        // C7: a human taking over a seat (bot claim or name-takeover) starts
+        // with a fresh timeout-failure count for that seat.
+        if (game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[seat.id];
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
@@ -359,6 +391,9 @@ export function registerGameSocket(io) {
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
         if (game.spectators?.has(socket.id)) game.spectators.delete(socket.id);
         cancelBotTakeover(game.roomCode, seat.id);
+        // C7: a successful reconnect shows the player is present — fresh
+        // timeout-failure count for that seat.
+        if (game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[seat.id];
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });
@@ -509,6 +544,10 @@ export function registerGameSocket(io) {
         else if (type === "reorderHand") reorderHand(game, player.id, payload.cardIds);
         else if (type === "nextRound") nextRound(game, player.id);
         else throw new GameError(ERR.UNKNOWN_ACTION, "Ação desconhecida");
+
+        // C7: a successful action by a human resets their consecutive
+        // timeout-failure counter.
+        if (player.type === "human" && game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[player.id];
 
         ack?.({ ok:true });
         emitRoomSynced(io, code, game);

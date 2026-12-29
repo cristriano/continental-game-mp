@@ -150,6 +150,36 @@ Preview temporária `client/public/preview-rotate.html` (commit `f7a5e6d`, push 
 
 **Commit/push:** autorizados pelo utilizador; a preview temporária `preview-rotate.html` é removida no mesmo commit.
 
+### 2.9 Execução da Fase 2 — Deck e fluxo de turno (A3, C6, C7, C8) — 2026-12-29 — estado real
+
+Executada numa sessão autónoma (prompt `NEXT_SESSION_PROMPT.md`), **sem commit e sem deploy** — gate apresentado, à espera de autorização. Baseline confirmada antes de editar: 188/188 testes, build OK, soak 100 jogos com 0 stalls não registados.
+
+**Implementado:**
+- **A3/C6 (motor):** caminho único de retirada do baralho (`takeFromDeck` + `drawFromDeck` exportado em `gameEngine.js`). Baralho vazio → reshuffle do descarte **mantendo o topo** (log PT + evento estruturado `reshuffle`; shuffle injetável por `setReshuffleShuffleForTests` para simulações reprodutíveis). Exhaustão total → `endRoundByExhaustion`: a ronda termina e é pontuada; **decisão do utilizador:** vence quem tem menos pontos na mão, desempate pela ordem de turno. Todos os caminhos cobertos: humano (`drawDeckDirect`), bots (`playBotTurn`), contra e **penalização** (`buyContra` — a multa nunca mais é omitida silenciosamente; exhaustão total termina a ronda ali mesmo), auto-play (`autoPlayTurn`), auto-draw da oferta inicial e tap (`continueAfterContra`) e **distribuição** (`dealRound` distribui de `game.drawPile` pelo mesmo primitivo, guards loud `INVALID_ROUND`; C4 inalterado). Fallbacks antigos removidos (auto-play→descarte; try/catch do tap) e `ERR.DECK_EMPTY` removida (órfã) — **C6: nenhum "Monte vazio" escapa em nenhum caminho**.
+- **C7 (socket):** `game.turnTimeoutStrikes` (no objeto do jogo, morre com a sala) conta falhas consecutivas de timeout do mesmo humano; repõe em ação válida e em `reconnect_room`; na **3.ª consecutiva** `convertHumanToBot(..., { reason: "timeout_strikes" })` **sem auto-play** (decisão do utilizador) — o bot joga a janela pendente via `runBotsIfNeeded`; `seatToken` mantida (reclaim por `reconnect_room`, que também limpa o contador). Interpretações documentadas: contador persiste entre rondas até o humano agir; limpado também na conversão.
+- **C8 (socket):** `runBotsIfNeeded` revalida após cada await de `BOT_DELAY_MS`: `getRoom(code) !== game` → pára (reap/respawn); turno/fase mudados ou seat deixou de ser bot → re-avalia; nunca joga jogada obsoleta nem emite estado de jogo morto.
+
+**Verificação (executada):**
+- Suite **209/209** (188 + 21 novos: 12 em `deckExhaustion.test.js` — matriz A3/C6 de todos os caminhos incl. distribuição loud; 3 em `gameSocketBots.test.js` — C8, **provados a falhar sem a correção** por revert temporário (3/3); 4 resets C7 em `gameSocket.test.js` (ação, reconnect, claim); 1 escalação C7 real em `gameSocketTimers.test.js` com asserção de sem auto-play; 1 regressão A3 em `simulation.test.js`). Teste antigo de fallback do auto-play substituído deliberadamente.
+- Build do cliente OK (sem alterações de cliente — o deck não é desativado por `drawCount`, o reshuffle é transparente).
+- Soak `F6_SOAK_GAMES=100`: **0 stalls não registados**, 92/92 jogos até GAME_END.
+- E2E locais: `flows-test.cjs` OK sem erros; `home-test.cjs` 11/11 ALL OK (preview do build na 5173 + backend `BOT_DELAY_MS=100`, rate limits 200); processos parados no fim. `b5-rotate-v2-test.cjs` não corrido (nada do fluxo de convite foi tocado).
+
+**F6-L1 — caracterização atualizada deliberadamente:**
+- Seed de exhaustão **126704 RESOLVIDA** por A3 (7 rondas até GAME_END, 2 reshuffles) — teste de regressão dedicado em `simulation.test.js`.
+- 4 seeds originais de ciclos de bots **inalteradas** (zero reshuffles nas trajetórias).
+- **4 novos ciclos de bots** detetados no soak pós-A3 (443464, 459302, 538492, 586006), registados em `KNOWN_LIVELOCK_SEEDS`. Mecanismo traçado (459302): todos os bots já abertos; o jogador seguinte **compra o descarte grátis (contra sem multa) e devolve a mesma carta** — ping-pong — enquanto os outros fazem churn de compra/descarte. **Classificação: ciclos de decisão de bots → Fase 5 (A11/A14); não são stalls de exhaustação** (baralho não vazio, reshuffle a funcionar). Nota: a taxa subiu de 4/100 para 8/100 jogos porque A3 removeu a pressão acidental de exhaustão que terminava alguns churn loops — input para priorização da Fase 5.
+
+**Findings fora de scope registados para decisão:**
+1. Claim do lugar de bot **cuja vez está a decorrer** a meio do jogo pode deixar `phase=BOT` com turno de humano (pré-existente; confirmado na revisão independente — o loop C8 pára corretamente mas a fase não é reparada). **Decisão do utilizador: tratar na Fase 3.**
+2. Taxa de livelocks de bots 4→8/100 pós-A3 (ver acima) — input para a priorização da Fase 5.
+3. **M1 (revisão) — DECIDIDO pelo utilizador:** limbo do socket na conversão C7 aceite como está (sem aviso dirigido nem kick; o humano convertido vê o jogo sem lugar e as ações falham com `NOT_IN_ROOM`; reclaim por reconnect/reload funciona).
+4. **m3 (revisão) — DECIDIDO pelo utilizador:** strikes persistem entre rondas até o humano agir (confirmado).
+
+**Revisão independente do gate (agente read-only `explore`):** veredito **APROVADO COM RESERVAS, sem bloqueadores**; critérios 1–5 passam estaticamente com evidência. Findings menores corrigidos na sequência e re-verificação completa executada (suite 209/209, soak, build, E2E). Limitações da revisão: sem shell, não executou testes nem `git diff` (negativos de scope verificados pelo agente principal via `git status`: apenas os ficheiros previstos modificados + 2 testes novos; cliente intocado).
+
+**Gate da Fase 2:** apresentado e **aceite pelo utilizador em 2026-12-29** com as decisões acima; commit criado com autorização (hash no git log); **sem push/deploy** (autorização separada). Não se avançou para a Fase 3; chat, D1, A8, B7/B9, D12 e cleanup de mapas de timers intocados.
+
 ## 3. Instruções de trabalho obrigatórias
 
 1. Comunicar em PT-PT, de forma concisa e sem emojis.
@@ -296,7 +326,7 @@ Estes itens não fazem parte do scope comprometido. Recomendações não são au
 | Performance CSS | Medir na Fase 0; agendar apenas com evidência. |
 | Zoom 200%, tipografia e `pendingAction` no lobby | Decidir scope antes de UX. |
 | CI | Opcional e por decidir. |
-| Contagem de testes em `DEPLOYMENT.md` | Atualizada em 2026-12-29 para 168 após as suites da Fase 0; manter atualizada no cleanup final. |
+| Contagem de testes em `DEPLOYMENT.md` | Atualizada em 2026-12-29 para 209 após as suites da Fase 2; manter atualizada no cleanup final. |
 
 ## 6. Plano de fases aprovado
 

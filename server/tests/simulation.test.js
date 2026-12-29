@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import { buildDeck } from "../src/engine/deck.js";
 import {
   createEmptyGame, addBot, playBotTurn, playBotContraDecision,
-  nextRound, publicGameStateFor,
+  nextRound, publicGameStateFor, setReshuffleShuffleForTests,
 } from "../src/engine/gameEngine.js";
 import { ROUNDS, PHASE } from "../../shared/constants.js";
 
@@ -128,6 +128,9 @@ function playRound(game, { maxSteps = 5000, stallRepeatLimit = 25 } = {}) {
 // Plays a full 7-round game with one seed. Returns per-round results.
 function playFullGame(seed) {
   const rng = mulberry32(seed);
+  // A3: reshuffles must stay reproducible per seed — inject the same seeded
+  // RNG stream used for the deal (production uses the crypto shuffle).
+  setReshuffleShuffleForTests((cards) => seededShuffle(cards, rng));
   const game = newBotGame(`SIM${String(seed).slice(-4)}`);
   const rounds = [];
   for (let r = 0; r < ROUNDS.length; r++) {
@@ -139,22 +142,40 @@ function playFullGame(seed) {
   return { seed, rounds, finalPhase: game.phase, finalRanking: game.finalRanking, game };
 }
 
-// FINDING F6-L1 (recorded in Phase 0, pending user decision — do NOT fix here).
-// An extended soak (F6_SOAK_GAMES=100) found 5 deterministic livelocks in
-// 100 games (5/694 rounds ~ 0.7%). All are no-progress cycles in bot play:
-// 4 of 5 happen with a NON-empty deck (deterministic contra/discard decision
-// cycles — e.g. the next player buys the discard for free and discards the
-// same card back, forever), 1 of 5 happens with the deck exhausted (draw=0,
-// hands inflated to 40+ cards; buyContra also silently skips the penalty
-// card when the deck is empty). Related planned work: A3 deck reshuffle
-// (Phase 2) and A11/A14 bot timing/randomness (Phase 5).
+// FINDING F6-L1 (recorded in Phase 0; A3 deck reshuffle landed in Phase 2).
+// An extended soak (F6_SOAK_GAMES=100) found deterministic livelocks in
+// bot-only games. All are no-progress cycles in bot play; none is an
+// exhaustion stall anymore after A3.
+//
+// Phase 2 (A3) resolution, verified 2026-12-29 with the seeded reshuffle
+// hook above: the original exhaustion seed (126704) now plays all 7 rounds
+// to GAME_END (reshuffles recycle the discard pile; the silent penalty omit
+// is gone) — see A3_RESOLVED_EXHAUSTION_SEEDS below.
+//
+// Bot-decision-cycle seeds (Phase 5 scope — A11/A14 bot determinism and
+// randomness; do NOT fix here). Mechanism, traced on 459302: every bot has
+// already opened; the next player buys the discard for free (contra sem
+// multa) and discards the same card back, in a ping-pong, while the rest
+// churn draw/discard. The post-A3 soak also surfaced 4 NEW cycle seeds
+// (443464, 459302, 538492, 586006): A3 intentionally changes deck dynamics,
+// so games that used to bleed hands out via deck exhaustion now keep
+// cycling — the root cause is still bot decision quality, not the deck.
 const KNOWN_LIVELOCK_SEEDS = [
-  { seed: 126704, round: 6, phase: PHASE.CONTRA, turn: "seat4", drawPile: 0, discardPile: 26 },
+  // Original Phase 0 seeds (unchanged trajectories — zero reshuffles):
   { seed: 253408, round: 6, phase: PHASE.DISCARD, turn: "seat2", drawPile: 58, discardPile: 3 },
   { seed: 522654, round: 2, phase: PHASE.CONTRA, turn: "seat3", drawPile: 71, discardPile: 21 },
   { seed: 570168, round: 5, phase: PHASE.DISCARD, turn: "seat2", drawPile: 70, discardPile: 1 },
   { seed: 712710, round: 5, phase: PHASE.CONTRA, turn: "seat3", drawPile: 60, discardPile: 6 },
+  // New post-A3 soak seeds (bot decision cycles, Phase 5 scope):
+  { seed: 443464, round: 6, phase: PHASE.DISCARD, turn: "seat1", drawPile: 74, discardPile: 9 },
+  { seed: 459302, round: 6, phase: PHASE.DISCARD, turn: "seat1", drawPile: 7, discardPile: 4 },
+  { seed: 538492, round: 6, phase: PHASE.DISCARD, turn: "seat3", drawPile: 3, discardPile: 12 },
+  { seed: 586006, round: 5, phase: PHASE.DISCARD, turn: "seat3", drawPile: 3, discardPile: 6 },
 ];
+// F6-L1 seeds resolved by A3 in Phase 2 — kept as regression proof that deck
+// exhaustion no longer stalls the game. Original record for 126704:
+// stalled in round 6, PHASE.CONTRA, turn seat4, drawPile 0, discardPile 26.
+const A3_RESOLVED_EXHAUSTION_SEEDS = [126704];
 const KNOWN_LIVELOCK_SEED_SET = new Set(KNOWN_LIVELOCK_SEEDS.map(k => k.seed));
 
 describe("F6 — seeded full-game simulations", () => {
@@ -212,7 +233,8 @@ describe("F6 — seeded full-game simulations", () => {
 
   // Characterization baseline for finding F6-L1 (see KNOWN_LIVELOCK_SEEDS above).
   // These assertions record CURRENT behavior; they must be deliberately updated
-  // when the livelock is fixed (A3 Phase 2 / A11-A14 Phase 5 or a new decision).
+  // when the livelock is fixed (A11-A14 Phase 5 or a new decision). The A3
+  // exhaustion seed moved to A3_RESOLVED_EXHAUSTION_SEEDS below.
   test("characterization F6-L1: known livelock seeds still stall as recorded", () => {
     for (const k of KNOWN_LIVELOCK_SEEDS) {
       const g = playFullGame(k.seed);
@@ -223,6 +245,19 @@ describe("F6 — seeded full-game simulations", () => {
       assert.equal(stall.turn, k.turn, `seed ${k.seed} stall turn`);
       assert.equal(stall.drawPile, k.drawPile, `seed ${k.seed} stall drawPile`);
       assert.equal(stall.discardPile, k.discardPile, `seed ${k.seed} stall discardPile`);
+    }
+  });
+
+  // A3 regression proof (Phase 2): the F6-L1 deck-exhaustion seed no longer
+  // stalls — the reshuffle recycles the discard pile and the game runs to
+  // GAME_END. If this ever stalls again, A3 regressed.
+  test("A3 regression: former exhaustion livelock seeds now complete the game", () => {
+    for (const seed of A3_RESOLVED_EXHAUSTION_SEEDS) {
+      const g = playFullGame(seed);
+      const stall = g.rounds.find(r => r.result === "stall");
+      assert.ok(!stall, `seed ${seed} must not stall anymore (A3 reshuffle)`);
+      assert.equal(g.rounds.length, ROUNDS.length, `seed ${seed} plays all ${ROUNDS.length} rounds`);
+      assert.equal(g.finalPhase, PHASE.GAME_END, `seed ${seed} reaches GAME_END`);
     }
   });
 

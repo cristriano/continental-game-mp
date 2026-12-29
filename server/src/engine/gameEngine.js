@@ -68,6 +68,7 @@ export function createEmptyGame(roomCode) {
     initialDiscardOfferPending: false,
     finalRanking: null,
     ready: { start: {}, newGame: {} },
+    turnTimeoutStrikes: {}, // C7: consecutive turn-timeout failures per human seat (reset when the human acts)
     players: [makeSeat("seat1"), makeSeat("seat2"), makeSeat("seat3"), makeSeat("seat4")],
     spectators: new Set(), // socketIds of non-playing observers
   };
@@ -241,17 +242,20 @@ export function reconnectHuman(game, seatId, seatToken, socketId) {
 }
 
 // Convert a disconnected human seat to a bot after the reconnect grace
-// period expires. The seat KEEPS its seatToken so the original player can
-// still reclaim it later via reconnectHuman (which converts bot->human).
-// Cards, melds and hasDropped are preserved — the bot continues exactly
-// where the human left off.
-export function convertHumanToBot(game, seatId) {
+// period expires (reason "reconnect_grace"), or after three consecutive
+// turn-timeout failures (reason "timeout_strikes", C7). The seat KEEPS its
+// seatToken so the original player can still reclaim it later via
+// reconnectHuman (which converts bot->human). Cards, melds and hasDropped
+// are preserved — the bot continues exactly where the human left off.
+export function convertHumanToBot(game, seatId, { reason = "reconnect_grace" } = {}) {
   const seat = game.players.find(p => p.id === seatId && p.type === "human");
   if (!seat) return false;
   seat.type = "bot";
   seat.socketId = null;
   seat.connected = true; // bots are always "connected"
-  logEvent(game, `${seat.name} foi substituído por um bot (ausência prolongado).`);
+  logEvent(game, reason === "timeout_strikes"
+    ? `${seat.name} foi substituído por um bot (3 tempos esgotados consecutivos).`
+    : `${seat.name} foi substituído por um bot (ausência prolongado).`);
   return true;
 }
 
@@ -330,18 +334,26 @@ export function dealRound(game, roundIndex) {
   }
   game.roundIndex = roundIndex;
   const round = ROUNDS[roundIndex];
-  const deck = shuffle(buildDeck());
+  // A3/C6: the deal also draws from game.drawPile through the same
+  // reshuffle-aware primitive as every other draw path. The C4 bounds check
+  // below guarantees enough cards, so the null guards are defense-in-depth
+  // and always fail loud (never a silent short deal).
+  game.drawPile = shuffle(buildDeck());
   const needed = round.cards * game.turnOrder.length + 1;
-  if (deck.length < needed) {
+  if (game.drawPile.length < needed) {
     throw new GameError(ERR.INVALID_ROUND, "Baralho insuficiente para distribuir a ronda");
   }
   game.players.forEach(p => { p.cards = []; p.meldedGroups = []; p.hasDropped = false; });
-  let i = 0;
+  game.discardPile = [];
+  const dealOne = () => {
+    const card = takeFromDeck(game);
+    if (!card) throw new GameError(ERR.INVALID_ROUND, "Baralho insuficiente para distribuir a ronda");
+    return card;
+  };
   for (let c = 0; c < round.cards; c++) {
-    for (const seatId of game.turnOrder) getPlayer(game, seatId).cards.push(deck[i++]);
+    for (const seatId of game.turnOrder) getPlayer(game, seatId).cards.push(dealOne());
   }
-  game.discardPile = [deck[i++]];
-  game.drawPile = deck.slice(i);
+  game.discardPile = [dealOne()];
   game.turn = "seat1";
   game.phase = PHASE.DRAW;
   game.contra = null;
@@ -354,11 +366,76 @@ export function dealRound(game, roundIndex) {
   return game;
 }
 
+// A3/C6 — single deck-draw path. Every way a card leaves the deck (human
+// draw, bot draw, contra penalty, auto-play, initial-offer auto-draw and the
+// opening deal) goes through takeFromDeck/drawFromDeck. An empty deck never
+// throws and never silently skips: it reshuffles the discard pile (keeping
+// the top discard) or, if there are not enough cards even after that, ends
+// the round scored. Test hook: simulations inject a seeded shuffle so
+// reshuffles stay reproducible per seed (mirrors setContraMode).
+let reshuffleShuffle = shuffle;
+export function setReshuffleShuffleForTests(fn) {
+  reshuffleShuffle = typeof fn === "function" ? fn : shuffle;
+}
+
+function reshuffleDiscardIntoDeck(game) {
+  // A3: the top discard stays visible; the rest of the pile becomes the new
+  // deck. Returns how many cards were recycled (0 when there is nothing to
+  // reshuffle).
+  if (game.discardPile.length <= 1) return 0;
+  const top = game.discardPile[0];
+  const rest = game.discardPile.slice(1);
+  game.discardPile = [top];
+  game.drawPile = reshuffleShuffle(rest);
+  logEvent(game, `Baralho esgotado: ${rest.length} cartas do descarte baralhadas formam um novo monte (topo do descarte mantido).`, { type: "reshuffle", count: rest.length });
+  return rest.length;
+}
+
+// Takes one card off the deck, reshuffling first when the deck is empty.
+// Returns null when there are no cards left even after the reshuffle —
+// callers must treat null as "the round is over", never as a silent skip.
+function takeFromDeck(game) {
+  if (game.drawPile.length === 0) reshuffleDiscardIntoDeck(game);
+  return game.drawPile.shift() ?? null;
+}
+
+// A3/C6: the one gameplay draw path. Draws a card into the player's hand; on
+// total exhaustion ends the round scored (see endRoundByExhaustion) and
+// returns null. Never throws "Monte vazio".
+export function drawFromDeck(game, playerId) {
+  const card = takeFromDeck(game);
+  if (!card) {
+    endRoundByExhaustion(game);
+    return null;
+  }
+  getPlayer(game, playerId).cards.push(card);
+  return card;
+}
+
+// A3: total deck exhaustion (even after the reshuffle) ends the round and it
+// is scored. Per the approved decision, the hand is won by the player with
+// the fewest points in hand (ties broken by turn order) — nobody went out,
+// so this mirrors the usual rummy rule for an exhausted stock.
+function endRoundByExhaustion(game) {
+  let winnerId = null;
+  let bestPoints = Infinity;
+  for (let i = 0; i < game.turnOrder.length; i++) {
+    const p = getPlayer(game, game.turnOrder[i]);
+    if (p.type === "empty") continue;
+    const points = p.cards.reduce((sum, c) => sum + cardPoints(c), 0);
+    if (points < bestPoints) { bestPoints = points; winnerId = p.id; }
+  }
+  logEvent(game, "Baralho esgotado sem cartas suficientes — a mão termina e é pontuada.", { type: "deck_exhaustion" });
+  if (winnerId) return endRound(game, winnerId);
+  return game;
+}
+
 function drawDeckDirect(game, playerId) {
   const player = getPlayer(game, playerId);
-  const card = game.drawPile.shift();
-  if (!card) throw new GameError(ERR.DECK_EMPTY, "Monte vazio");
-  player.cards.push(card);
+  // A3/C6: single draw path. On total exhaustion the round already ended
+  // scored inside drawFromDeck — nothing left to set up here.
+  const card = drawFromDeck(game, playerId);
+  if (!card) return game;
   game.turn = playerId;
   game.phase = PHASE.DISCARD;
   logEvent(game, `${player.name} pegou uma carta do baralho.`, { type: "draw", source: "deck", playerId });
@@ -444,11 +521,18 @@ export function buyContra(game, playerId) {
   if (cardIdx < 0) return continueAfterContra(game, game.contra.pendingTurn, false, null);
   const [card] = game.discardPile.splice(cardIdx, 1);
   const player = getPlayer(game, playerId);
-  const needsPenalty = contraNeedsPenalty(playerId, game.contra.discardedBy);
-  const penalty = needsPenalty ? game.drawPile.shift() : null;
   player.cards.push(card);
-  if (penalty) player.cards.push(penalty);
-  logEvent(game, needsPenalty && penalty ? `${player.name} pegou ${label(card)} do descarte fora de vez + multa.` : `${player.name} pegou ${label(card)} do descarte fora de vez sem multa.`,
+  const needsPenalty = contraNeedsPenalty(playerId, game.contra.discardedBy);
+  // A3/C6: the penalty card goes through the single draw path — reshuffle
+  // when the deck is empty; if there are no cards left even after that, the
+  // round ends scored right here (the penalty is never silently omitted).
+  const penalty = needsPenalty ? drawFromDeck(game, playerId) : null;
+  if (needsPenalty && !penalty) {
+    logEvent(game, `${player.name} pegou ${label(card)} do descarte fora de vez, mas o baralho esgotou — a mão termina.`,
+      { type: "contra_buy", playerId, cardId: card.id, penalty: false });
+    return game;
+  }
+  logEvent(game, needsPenalty ? `${player.name} pegou ${label(card)} do descarte fora de vez + multa.` : `${player.name} pegou ${label(card)} do descarte fora de vez sem multa.`,
     { type: "contra_buy", playerId, cardId: card.id, penalty: needsPenalty && !!penalty });
   const wasNormalNext = playerId === game.contra.pendingTurn && !needsPenalty;
   return continueAfterContra(game, game.contra.pendingTurn, wasNormalNext);
@@ -479,12 +563,10 @@ function continueAfterContra(game, nextPlayerId, mustDiscard) {
   // DRAW-phase choice, and the discarded card stays on the pile. Popup mode
   // keeps the classic DRAW-phase choice.
   if (getContraMode() === "tap" && !mustDiscard) {
-    try {
-      return drawDeckDirect(game, nextPlayerId);
-    } catch {
-      // Deck empty: fall through to the classic DRAW phase so the player
-      // can still take the pile card.
-    }
+    // A3/C6: drawDeckDirect no longer throws on an empty deck — the single
+    // draw path reshuffles or ends the round scored — so no fallback is
+    // needed here.
+    return drawDeckDirect(game, nextPlayerId);
   }
 
   game.turn = nextPlayerId;
@@ -637,8 +719,11 @@ export function playBotTurn(game, botId) {
       bot.cards.push(card);
       logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`, { type: "draw", source: "discard", playerId: bot.id, cardId: card.id });
     } else {
-      const card = game.drawPile.shift();
-      if (card) { bot.cards.push(card); logEvent(game, `${bot.name} pegou do baralho.`, { type: "draw", source: "deck", playerId: bot.id, cardId: card.id }); }
+      // A3/C6: bot deck draws go through the single path — reshuffle on an
+      // empty deck; total exhaustion ends the round scored (no silent skip).
+      const card = drawFromDeck(game, bot.id);
+      if (!card) return game;
+      logEvent(game, `${bot.name} pegou do baralho.`, { type: "draw", source: "deck", playerId: bot.id, cardId: card.id });
     }
   }
   if (!bot.hasDropped) {
@@ -665,19 +750,18 @@ export function playBotTurn(game, botId) {
 // Turn timer: when a human runs out of time on a decision window (draw,
 // discard or contra), play that single action automatically so an idle or
 // disconnected player never deadlocks the table. Draw -> draw from the deck
-// (falling back to the discard pile if the deck is empty); discard -> discard
-// the least useful card (same heuristic the bots use); contra -> pass.
+// (the single draw path reshuffles the discard when the deck is empty, or
+// ends the round scored on total exhaustion); discard -> discard the least
+// useful card (same heuristic the bots use); contra -> pass.
 // Returns true if a move was made.
 export function autoPlayTurn(game) {
   const player = getPlayer(game, game.turn);
   if (player.type !== "human") return false;
   if (game.phase === PHASE.DRAW) {
     logEvent(game, `Tempo esgotado: ${player.name} pega automaticamente.`);
-    try {
-      drawDeck(game, player.id);
-    } catch {
-      drawDiscard(game, player.id);
-    }
+    // A3/C6: drawDeck never throws "Monte vazio" anymore — the single draw
+    // path reshuffles or ends the round scored.
+    drawDeck(game, player.id);
     return true;
   }
   if (game.phase === PHASE.DISCARD) {

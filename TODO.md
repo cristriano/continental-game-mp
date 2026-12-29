@@ -6,8 +6,9 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 `IMPLEMENTATION_PLAN.md` contém o backlog completo A1–G8, decisões rejeitadas,
 dependências, riscos, referências de código e gates detalhados.
 
-- **Estado:** Fase 0 executada em 2026-12-29 (ver "Fase 0 — execução real" abaixo);
-  fases 1–9 por iniciar, à espera do gate e de instrução explícita do utilizador.
+- **Estado:** Fases 0, 1 e 2 executadas e commitadas em 2026-12-29 (ver secções
+  abaixo); trigger B5 V2 na UI em produção (`3be43b1`). Fases 3–9 por iniciar,
+  à espera de instrução explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
@@ -140,6 +141,72 @@ dependências, riscos, referências de código e gates detalhados.
   (token antigo rejeitado, token novo entra sem password); flows e home sem
   regressões; deploy Vercel verificado (novo asset, preview 404).
 - Detalhe em `IMPLEMENTATION_PLAN.md` secção 2.8.
+
+### Fase 2 — execução real (2026-12-29; gate presented, sem commit/deploy)
+
+- **A3/C6 implementados (motor):** caminho único de retirada do baralho —
+  primitivo `takeFromDeck` + `drawFromDeck` em `gameEngine.js`. Baralho vazio →
+  reshuffle do descarte **mantendo o topo**; exhaustão total → ronda termina e é
+  pontuada (`endRoundByExhaustion`). Caminhos cobertos: compra de humano, bots,
+  compra de contra, **penalização** (nunca mais omitida silenciosamente),
+  auto-play, auto-draw da oferta inicial e **distribuição** (`dealRound` passa a
+  distribuir de `game.drawPile` pelo mesmo primitivo, com guards loud
+  `INVALID_ROUND`; C4 inalterado). Removidos os fallbacks antigos
+  (autoPlayTurn→descarte, continueAfterContra try/catch) e a constante
+  `ERR.DECK_EMPTY` (órfã) — nenhum "Monte vazio" escapa em nenhum caminho.
+- **Decisão do utilizador (A3):** na exhaustão total vence a mão quem tem
+  **menos pontos na mão**; desempate pela ordem de turno.
+- **C7 implementado (socket):** `game.turnTimeoutStrikes` conta falhas
+  consecutivas de timeout do mesmo humano; repõe quando o humano age com sucesso
+  (ação válida) e no reconnect; na **3.ª consecutiva** converte o lugar em bot
+  (`convertHumanToBot` com reason `timeout_strikes`) **sem auto-play** — o bot
+  joga a janela pendente (decisão do utilizador); `seatToken` mantida para
+  reclaim via `reconnect_room`. Interpretações documentadas: o contador
+  persiste entre rondas até o humano agir; é limpado também na conversão.
+- **C8 implementado (socket):** `runBotsIfNeeded` revalida após cada await de
+  `BOT_DELAY_MS`: sala ainda existe e é a mesma (reap/respawn com o mesmo código
+  pára o loop), turno/fase inalterados e o jogador corrente continua bot; caso
+  contrário re-avalia ou pára — nunca joga jogada obsoleta nem emite jogo morto.
+- **Testes:** suite **188 → 209** (21 novos): `deckExhaustion.test.js` (12 —
+  matriz A3/C6 de todos os caminhos), `gameSocketBots.test.js` (3 — C8; **provados
+  a falhar sem a correção** por revert temporário da revalidação: 3/3 falham),
+  `gameSocket.test.js` (4 — resets do contador C7: ação, reconnect e claim via
+  join_room), `gameSocketTimers.test.js` (1 — escalação real na 3.ª falha com
+  reclaim e asserção de sem auto-play), `simulation.test.js` (1 — regressão A3).
+  O teste antigo de fallback do auto-play foi substituído deliberadamente pela
+  nova semântica aprovada.
+- **F6-L1 atualizado deliberadamente:** seed de exhaustão **126704 resolvida**
+  (joga as 7 rondas até GAME_END, 2 reshuffles); as 4 seeds originais de ciclos
+  de bots inalteradas; o soak pós-A3 revelou **4 novos ciclos de bots**
+  (443464, 459302, 538492, 586006) — mecanismo traçado: ping-pong de contra
+  grátis (compra o descarte sem multa e devolve a mesma carta) + churn de
+  compra/descarte com todos os bots já abertos. **Scope Fase 5 (A11/A14)**;
+  registados em `KNOWN_LIVELOCK_SEEDS`. Nota para a Fase 5: a taxa de
+  jogos com livelock subiu de 4/100 para 8/100 porque o A3 removeu a pressão
+  acidental de exhaustão que terminava alguns churn loops.
+- **Verificação executada:** suite **209/209**; build do cliente OK; soak
+  `F6_SOAK_GAMES=100` sem stalls não registados (92/92 jogos até GAME_END);
+  E2E locais `flows-test.cjs` OK sem erros e `home-test.cjs` 11/11 ALL OK
+  (preview do build na 5173 + backend `BOT_DELAY_MS=100`); processos parados.
+- **Revisão independente do gate (agente read-only `explore`):** veredito
+  **APROVADO COM RESERVAS, sem bloqueadores**. Findings menores corrigidos na
+  sequência (teste de desempate que morde, reset de strikes no claim, asserção
+  de sem auto-play na 3.ª falha, teste do ramo turno/fase de C8, docs); reservas
+  maiores M1/M2 e a interpretação m3 passam a **decisões pendentes** abaixo.
+- **Findings fora de scope registados:** (1) claim do lugar de bot **cuja vez
+  está a decorrer** a meio do jogo pode deixar `phase=BOT` com turno de humano
+  (pré-existente, confirmado na revisão independente) — **decisão do utilizador:
+  tratar na Fase 3**; (2) taxa de livelocks de bots 4→8/100 pós-A3 (input para a
+  priorização da Fase 5).
+- **Decisões do utilizador no gate (2026-12-29):** (a) limbo do socket na
+  conversão C7 **aceite como está** — o humano convertido vê o jogo sem lugar e
+  as ações falham com `NOT_IN_ROOM`, sem aviso dirigido nem kick; reclaim por
+  reconnect/reload funciona; (b) deadlock `phase=BOT` no claim do bot ativo fica
+  registado para a **Fase 3**; (c) **strikes persistem entre rondas** até o
+  humano agir — confirmado; (d) **commit da Fase 2 autorizado** (sem push/deploy).
+- **Commit criado com autorização do utilizador em 2026-12-29** (hash no git
+  log); **sem push/deploy** — autorização separada. Gate aceite com as decisões
+  acima; Fase 3 só com nova instrução explícita.
 
 ### Restrições que não podem ser perdidas
 

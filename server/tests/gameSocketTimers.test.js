@@ -13,7 +13,8 @@ import { makeFakeIo, makeFakeSocket, emitEvent, fireEvent, waitFor } from "./hel
 
 const { registerGameSocket } = await import("../src/socket/gameSocket.js");
 const { getRoom } = await import("../src/rooms/roomManager.js");
-const { PHASE } = await import("../../shared/constants.js");
+const { dealRound, setContraMode } = await import("../src/engine/gameEngine.js");
+const { PHASE, CONTRA_MODE } = await import("../../shared/constants.js");
 
 let sockCounter = 0;
 function setup() {
@@ -90,4 +91,54 @@ describe("F3 — gameSocket timers", () => {
     assert.equal(seat.type, "human", "seat was NOT converted to bot");
     assert.equal(seat.connected, true);
   }, { timeout: 15000 });
+
+  test("C7: third consecutive timeout converts the seat to a bot, which plays the pending window; seatToken reclaims it", async () => {
+    const { newSocket } = setup();
+    const { host, code, seatId, seatToken } = await startedRoom(newSocket);
+    const game = getRoom(code);
+    // Redeal round 6 (13 cards, 3 sequences): bots are very unlikely to open
+    // and go out within the test window, so the round cannot end before the
+    // third strike. The already-armed draw window keeps firing for seat1.
+    dealRound(game, 6);
+    game.initialDiscardOfferPending = false;
+    // Popup mode so every human window (including contra) uses the short
+    // TURN_TIMEOUT_MS instead of the 10s tap-mode contra window.
+    setContraMode("popup");
+    try {
+      const seat = () => game.players.find(p => p.id === seatId);
+      const strikes = () => game.turnTimeoutStrikes?.[seatId] || 0;
+
+      const strike1 = await waitFor(() => strikes() >= 1, { timeoutMs: 4000 });
+      assert.ok(strike1, "first timeout counted");
+      assert.equal(seat().type, "human", "no conversion on the 1st failure");
+
+      const strike2 = await waitFor(() => strikes() >= 2, { timeoutMs: 4000 });
+      assert.ok(strike2, "second consecutive timeout counted");
+      assert.equal(seat().type, "human", "no conversion on the 2nd failure");
+
+      const converted = await waitFor(() => seat().type === "bot", { timeoutMs: 8000 });
+      assert.ok(converted, "seat converted to bot on the 3rd consecutive failure");
+      assert.equal(seat().seatToken, seatToken, "seatToken kept for reclaim");
+      assert.ok(game.log.some(m => m.includes("3 tempos esgotados consecutivos")), "conversion logged");
+      assert.equal(strikes(), 0, "counter cleared on conversion");
+      // The 3rd window converted WITHOUT auto-play: only the first two windows
+      // may show the auto-play log line. (Guard against log truncation so the
+      // count is exact.)
+      assert.ok(game.log.length < 200, "log not truncated — auto-play count is exact");
+      assert.equal(game.log.filter(m => m.includes("Tempo esgotado")).length, 2, "only the first two windows were auto-played");
+
+      // The bot plays the pending window: the game moves on without the human.
+      const advanced = await waitFor(() => game.turn !== seatId || game.phase === PHASE.ROUND_END || game.phase === PHASE.GAME_END, { timeoutMs: 4000 });
+      assert.ok(advanced, "the bot played the pending window and the game advanced");
+
+      // The original player can still reclaim the seat via reconnect.
+      const returning = newSocket();
+      const back = await emitEvent(returning, "reconnect_room", { code, seatId, seatToken });
+      assert.equal(back.ok, true, `reclaim failed: ${back.error}`);
+      assert.equal(seat().type, "human");
+      assert.equal(seat().connected, true);
+    } finally {
+      setContraMode(CONTRA_MODE);
+    }
+  }, { timeout: 30000 });
 });

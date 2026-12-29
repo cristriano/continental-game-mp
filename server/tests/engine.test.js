@@ -493,16 +493,25 @@ describe("turn timer — autoPlayTurn", () => {
     assert.notEqual(game.turn, a.id);
   });
 
-  test("falls back to the discard pile when the deck is empty", () => {
+  // A3 (Phase 2) deliberately replaced the old "falls back to the discard
+  // pile when the deck is empty" behavior: an empty deck now reshuffles the
+  // discard (keeping the top) or ends the round scored. Full matrix in
+  // deckExhaustion.test.js.
+  test("auto-play draw with an empty deck reshuffles instead of taking the top discard", () => {
     const { game, a } = newFullGame();
     game.drawPile = [];
+    // Give the discard pile depth so the reshuffle has cards to recycle.
     const topDiscard = game.discardPile[0];
+    game.discardPile.push({ id: "X1", value: "2", suit: "♠", isJoker: false });
+    game.discardPile.push({ id: "X2", value: "3", suit: "♠", isJoker: false });
 
     assert.ok(autoPlayTurn(game));
 
     const me = game.players.find(p => p.id === a.id);
-    assert.ok(me.cards.some(c => c.id === topDiscard.id), "drew the top discard");
+    assert.ok(!me.cards.some(c => c.id === topDiscard.id), "the top discard stays on the pile");
+    assert.equal(game.discardPile[0].id, topDiscard.id, "top discard preserved by the reshuffle");
     assert.equal(game.phase, PHASE.DISCARD);
+    assert.ok(game.log.some(m => m.includes("Baralho esgotado")), "reshuffle was logged");
   });
 
   test("the card just taken from the discard pile may be discarded back (house rule)", () => {
