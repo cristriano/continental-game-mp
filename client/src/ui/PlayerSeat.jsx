@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { PlayingCard } from "./PlayingCard.jsx";
 import { Timer } from "./Timer.jsx";
+import { useCountdown } from "../hooks/useCountdown.js";
 
 /**
  * PlayerSeat — an opponent (or the local player) around the table.
@@ -8,8 +9,9 @@ import { Timer } from "./Timer.jsx";
  * of card-backs representing the whole hand (one back per card, up to
  * maxStack). `orientation` = "top" | "left" | "right" | "bottom".
  * Top seats lay out in a row (avatar + plate + horizontal stack).
- * During the player's own turn window, a countdown ring badges the avatar
- * (timerSeconds = remaining seconds, null hides it).
+ * During the player's own turn window, a countdown ring badges the avatar.
+ * The countdown is computed locally via useCountdown — only this component
+ * re-renders each second, not the App root (performance fix).
  *
  * The stack overlap is measured in JS so EVERY card back stays visible
  * inside the stack's CSS max-height/max-width: a fixed overlap with
@@ -22,8 +24,9 @@ export function PlayerSeat({
   active = false,
   isYou = false,
   maxStack = 20,
-  timerSeconds = null,
-  timerTotal = 90,
+  turnEndsAt = null,
+  turnTimeoutMs = 90000,
+  clockOffsetRef = null,
   onClaim = null,
 }) {
   const stackRef = useRef(null);
@@ -31,6 +34,9 @@ export function PlayerSeat({
   const count = player ? (player.cardCount ?? player.cards?.length ?? 0) : 0;
   const shown = Math.min(count, maxStack);
   const vertical = orientation === "left" || orientation === "right";
+  // Local countdown — only re-renders this seat each second, not the App root.
+  const timerSeconds = useCountdown(active ? turnEndsAt : null, clockOffsetRef);
+  const timerTotal = Math.round(turnTimeoutMs / 1000);
 
   useLayoutEffect(() => {
     const el = stackRef.current;
@@ -75,7 +81,7 @@ export function PlayerSeat({
         <div className="seat-avatar frame" aria-hidden="true">
           {isYou ? "★" : "♟"}
         </div>
-        {timerSeconds != null && (
+        {active && timerSeconds > 0 && (
           <div className="seat-timer">
             <Timer seconds={timerSeconds} total={timerTotal} active urgentAt={10} />
           </div>

@@ -1,11 +1,16 @@
+import { memo } from "react";
 import { RED_SUITS } from "../../../shared/constants.js";
 
 /**
  * PlayingCard — rebuild.
  * Face: cream card, dark ink, red for ♥♦. Back: deep-blue textured.
  * Sizes: "xs" | "sm" | "md" | "lg" via the `size` prop (CSS handles the rest).
+ *
+ * PERFORMANCE: wrapped in React.memo — seat stacks render up to 60 card backs
+ * per broadcast, all with identical primitive props (back, size). Without memo,
+ * every game_state re-rendered all of them.
  */
-export function PlayingCard({
+function PlayingCardInner({
   card,
   size = "md",
   back = false,
@@ -46,3 +51,5 @@ export function PlayingCard({
     </div>
   );
 }
+
+export const PlayingCard = memo(PlayingCardInner);

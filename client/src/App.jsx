@@ -5,12 +5,12 @@ import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
 import { PlayingCard } from "./ui/PlayingCard.jsx";
 import { PlayerSeat } from "./ui/PlayerSeat.jsx";
+import { HandTimer } from "./ui/HandTimer.jsx";
 import { CenterPiles } from "./ui/CenterPiles.jsx";
 import { Hand } from "./ui/Hand.jsx";
 import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
 import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } from "./ui/GameModals.jsx";
-import { Timer } from "./ui/Timer.jsx";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -101,6 +101,7 @@ export default function App() {
   const [ghost, setGhost] = useState(null);
   const ghostRef = useRef(null);
   const ghostRafRef = useRef(0);
+  const moveRafRef = useRef(null); // rAF throttle for expensive pointermove work
   // Torofun-style live reorder while touch-dragging: which cards are hidden
   // (the dragged ones) and where the gap sits. Mirrored in a ref so the
   // pointer handlers always read the latest value without re-binding.
@@ -134,6 +135,13 @@ export default function App() {
     pendingWatchdogRef.current = setTimeout(() => setPendingAction(false), 10000);
   };
   useEffect(() => () => clearTimeout(pendingWatchdogRef.current), []);
+  // Clear ALL tracked timeouts on unmount (flight timers, copy-link, drops, etc.)
+  useEffect(() => () => {
+    for (const id of allTimeoutsRef.current) clearTimeout(id);
+    allTimeoutsRef.current.clear();
+    for (const id of flightQueueTimersRef.current) clearTimeout(id);
+    flightQueueTimersRef.current = [];
+  }, []);
   const reconnectAttemptedRef = useRef(false);
   const voluntaryLeaveRef = useRef(false);
   const deckPileRef = useRef(null);
@@ -141,6 +149,15 @@ export default function App() {
   const handPanelRef = useRef(null);
   const previousGameRef = useRef(null);
   const flightQueueTimersRef = useRef([]);
+  // PERFORMANCE/ROBUSTNESS: track ALL setTimeout IDs so they can be cleared
+  // on unmount. Previously 6 timers were untracked — setState-after-unmount
+  // risk and timers leaking across component lifecycles.
+  const allTimeoutsRef = useRef(new Set());
+  const trackedTimeout = (fn, ms) => {
+    const id = setTimeout(() => { allTimeoutsRef.current.delete(id); fn(); }, ms);
+    allTimeoutsRef.current.add(id);
+    return id;
+  };
   // Concurrent card flights (one element each) so simultaneous plays by
   // different players never cancel each other mid-air.
   const [cardFlights, setCardFlights] = useState([]);
@@ -148,7 +165,9 @@ export default function App() {
   // between server and local clocks is re-estimated on every game_state so the
   // countdown stays correct even on devices with a wrong clock.
   const clockOffsetRef = useRef(0);
-  const [nowTick, setNowTick] = useState(Date.now());
+  // PERFORMANCE: nowTick state removed — it caused a full-tree re-render every
+  // 1s and on every game_state broadcast. Countdown now lives in useCountdown
+  // hook, used only by Timer consumers (PlayerSeat, hand timer).
 
   useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
   useEffect(() => { if (code) globalStore.setItem("continental_roomCode", code); }, [code]);
@@ -177,7 +196,7 @@ export default function App() {
     const onGame = (state) => {
       if (state.roomCode && String(state.roomCode).toUpperCase() !== (activeRoomRef.current || "")) return;
       if (state.serverNow) clockOffsetRef.current = state.serverNow - Date.now();
-      setNowTick(Date.now());
+      // setNowTick removed — countdown is local to Timer consumers now
       // A pending drop is confirmed by the game state that includes the new
       // order. Clear the live-gap overlay in the SAME batch as setGame so the
       // hand renders once, directly in the new order — the dragged card never
@@ -249,13 +268,9 @@ export default function App() {
     setPeekedCardId(null);
   }, [game?.roundIndex, game?.phase === "round_end", game?.phase === "game_end"]);
 
-  // Tick once per second while a turn timer is running so the countdown ring
-  // and text update without waiting for the next game_state broadcast.
-  useEffect(() => {
-    if (!game?.turnEndsAt) return;
-    const id = setInterval(() => setNowTick(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [game?.turnEndsAt]);
+  // PERFORMANCE: 1s interval removed — countdown ticks are local to each
+  // Timer consumer via useCountdown hook. The App root no longer re-renders
+  // every second.
 
   function saveSession(nextCode, nextSeatId, nextSeatToken) {
     if (nextCode) globalStore.setItem("continental_roomCode", String(nextCode).toUpperCase());
@@ -493,7 +508,7 @@ export default function App() {
     try {
       await navigator.clipboard?.writeText(link);
       setError("Link da sala copiado.");
-      setTimeout(()=>setError(""), 1800);
+      trackedTimeout(()=>setError(""), 1800);
     } catch {
       setError(link);
     }
@@ -520,7 +535,7 @@ export default function App() {
     discardDropRef.current = { cardId, ts: Date.now() };
     startCardFlight({ card, back: false, fromEl, toEl: pileCardEl(discardPileRef), direction: "discard" });
     action("discard", { cardId });
-    setTimeout(() => {
+    trackedTimeout(() => {
       unhideCards([cardId]);
       discardDropRef.current = null;
     }, 1500);
@@ -551,7 +566,7 @@ export default function App() {
       if (!r) return;
       queueCardFlight({ card, back: false, fromEl: { getBoundingClientRect: () => r }, toEl: to, direction: "discard" }, i * 90);
     });
-    setTimeout(() => unhideCards(cardIds), 1500);
+    trackedTimeout(() => unhideCards(cardIds), 1500);
   }
 
   function onDiscardDrop(e) {
@@ -605,15 +620,11 @@ export default function App() {
   const viewerSeatId = game?.spectator ? null : (game?.viewerSeatId || seatId);
   const me = game?.players?.find(p => p.id === viewerSeatId);
   const round = ROUNDS[game?.roundIndex || 0];
-  const topDiscard = game?.discardPile?.[0];
+  const topDiscard = game?.discardTop;
   const isMyTurn = game?.turn === viewerSeatId;
-  // Turn timer countdown (server-authoritative deadline, local clock corrected
-  // by the offset estimated from serverNow on each game_state). Broadcast for
-  // every player's window — seats show the ring on the active player.
+  // Turn timer: countdown is computed locally by useCountdown hook inside
+  // PlayerSeat and HandTimer — no root-level tick state (performance fix).
   const turnTotalMs = game?.turnTimeoutMs || TURN_TIMEOUT_MS;
-  const turnSeconds = game?.turnEndsAt
-    ? Math.max(0, Math.ceil((game.turnEndsAt - (nowTick + clockOffsetRef.current)) / 1000))
-    : 0;
 
   // Drop selections for cards that left the hand (discarded, opened, added
   // to a meld) — a stale id otherwise keeps the badge and buttons confused.
@@ -628,7 +639,7 @@ export default function App() {
   const canDraw = isMyTurn && game?.phase === "draw";
   const canDiscard = isMyTurn && game?.phase === "discard";
   const canContra = isMyTurn && game?.phase === "contra" && game?.contra?.cardId;
-  const contraCard = game?.discardPile?.find(c => c.id === game?.contra?.cardId);
+  const contraCard = game?.contra?.card;
   // Tap-mode contra (CONTRA_MODE "tap"): no modal — the decider taps the pile
   // card to buy or the deck / «Passo» button to pass. The «+ multa» note shows
   // only for queued viewers who would pay a penalty (never for the pending
@@ -703,17 +714,20 @@ export default function App() {
         "--flight-dy": `${endY - startY}px`,
       },
     }]);
-    setTimeout(() => setCardFlights(prev => prev.filter(f => f.id !== id)), duration);
+    trackedTimeout(() => setCardFlights(prev => prev.filter(f => f.id !== id)), duration);
     // Draw flights hide the drawn card until they land on its slot. This
     // timer is per-card and independent of other flights, so a later flight
     // can never leave a card hidden forever.
-    if (cardId) setTimeout(() => unhideCards([cardId]), duration);
+    if (cardId) trackedTimeout(() => unhideCards([cardId]), duration);
   }
 
   function queueCardFlight(args, delay = 0) {
-    const timer = setTimeout(() => startCardFlight(args), delay);
+    const timer = trackedTimeout(() => startCardFlight(args), delay);
     flightQueueTimersRef.current.push(timer);
-    flightQueueTimersRef.current = flightQueueTimersRef.current.slice(-8);
+    // Clear dropped timers instead of just dropping their refs (was: silent leak)
+    while (flightQueueTimersRef.current.length > 8) {
+      clearTimeout(flightQueueTimersRef.current.shift());
+    }
   }
 
   function playerFromLogEntry(entry) {
@@ -754,8 +768,8 @@ export default function App() {
     if (!game?.players?.length) return;
     const current = {
       drawCount: game.drawCount ?? 0,
-      discardTopId: game.discardPile?.[0]?.id || null,
-      discardTop: game.discardPile?.[0] || null,
+      discardTopId: game.discardTop?.id || null,
+      discardTop: game.discardTop || null,
       players: Object.fromEntries((game.players || []).map(p => [p.id, {
         id: p.id,
         type: p.type,
@@ -911,6 +925,7 @@ export default function App() {
     function cleanupTouchDrag() {
       clearTimeout(touchDragRef.current.timer);
       if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
+      if (moveRafRef.current) { cancelAnimationFrame(moveRafRef.current); moveRafRef.current = null; }
       touchDragRef.current = { active:false, ready:false, dragging:false, ids:[], startX:0, startY:0, x:0, y:0, offsetX:0, offsetY:0, timer:null };
       dragRef.current = { ids: [], source: null };
       setGhost(null);
@@ -977,14 +992,28 @@ export default function App() {
         }
       });
 
+      // PERFORMANCE: the rest of onPointerMove does forced synchronous layout
+      // (getBoundingClientRect, querySelectorAll, offsetLeft/offsetWidth per
+      // card, elementFromPoint). At raw pointer rate (120-240Hz) this thrashed
+      // layout every event. Throttle to one rAF — store latest coords, process
+      // at most once per frame.
+      d.pendingMoveX = e.clientX;
+      d.pendingMoveY = e.clientY;
+      if (moveRafRef.current) return;
+      moveRafRef.current = requestAnimationFrame(() => {
+        moveRafRef.current = null;
+        const mx = d.pendingMoveX;
+        const my = d.pendingMoveY;
+        if (mx == null || my == null || !touchDragRef.current?.active) return;
+
       // live-reorder gap (Torofun-style): only while the finger is over the
       // hand band; outside it the hand closes the gap and re-forms the fan
       const panel = handPanelRef.current;
       if (panel) {
         const rect = panel.getBoundingClientRect();
-        const inBand = e.clientY > rect.top - 40 && e.clientY < rect.bottom + 30;
+        const inBand = my > rect.top - 40 && my < rect.bottom + 30;
         if (inBand) {
-          const fx = e.clientX - rect.left;
+          const fx = mx - rect.left;
           const els = [...panel.querySelectorAll(".hand-card")];
           let idx = 0;
           for (const el of els) {
@@ -1008,7 +1037,7 @@ export default function App() {
       // Highlights only re-render when the drop target actually changes.
       // While the live-reorder gap is open, the gap itself marks the
       // slot — skip the old dashed outline on hand cards (visual noise).
-      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const el = document.elementFromPoint(mx, my);
       const handEl = el?.closest?.("[data-hand-idx]");
       const meldEl = el?.closest?.("[data-meld-player-id][data-meld-group-index]");
       const newDragIdx = handEl && !dragInfoRef.current ? Number(handEl.dataset.handIdx) : null;
@@ -1019,7 +1048,8 @@ export default function App() {
         if (prev && newDrop && prev.playerId === newDrop.playerId && prev.groupIndex === newDrop.groupIndex) return prev;
         return newDrop;
       });
-    }
+      }); // end rAF-throttled move processing
+    } // end onPointerMove
 
     function onPointerUp(e) {
       const d = touchDragRef.current;
@@ -1091,7 +1121,7 @@ export default function App() {
           const pending = { ...slot, pendingDrop: true, expectedIds: reordered.map((c) => c.id) };
           dragInfoRef.current = pending;
           setDragInfo(pending);
-          setTimeout(() => {
+          trackedTimeout(() => {
             if (dragInfoRef.current?.pendingDrop) {
               dragInfoRef.current = null;
               setDragInfo(null);
@@ -1138,8 +1168,9 @@ export default function App() {
         player={player}
         orientation={orientation}
         active={game.turn === player.id}
-        timerSeconds={game.turn === player.id && turnSeconds > 0 ? turnSeconds : null}
-        timerTotal={Math.round(turnTotalMs / 1000)}
+        turnEndsAt={game.turnEndsAt}
+        turnTimeoutMs={turnTotalMs}
+        clockOffsetRef={clockOffsetRef}
         onClaim={claimable ? claimSeat : null}
       />
     );
@@ -1331,11 +1362,12 @@ export default function App() {
           <div className="hand-actions">
             <div className="hand-count-timer">
               <span className="hand-count">{me?.cardCount ?? me?.cards?.length ?? 0} cartas</span>
-              {isMyTurn && turnSeconds > 0 && (
-                <span className="hand-timer" title="O teu tempo de turno">
-                  <Timer seconds={turnSeconds} total={Math.round(turnTotalMs / 1000)} active urgentAt={10} />
-                </span>
-              )}
+              <HandTimer
+                turnEndsAt={game?.turnEndsAt}
+                turnTimeoutMs={turnTotalMs}
+                clockOffsetRef={clockOffsetRef}
+                isMyTurn={isMyTurn}
+              />
               {selected.size > 0 && (me?.hasDropped
                 ? <span className="sel-badge warn">Já abriste</span>
                 : <span className={selected.size >= neededCards ? "sel-badge" : "sel-badge warn"}>{selected.size} sel. / mín. {neededCards}</span>)}

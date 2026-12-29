@@ -78,7 +78,19 @@ export function reconnectRoom(code, seatId, seatToken, socketId) {
   return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
 }
 
-export function getRoom(code) {
+export function getRoom(code, { touch = true } = {}) {
+  const game = rooms.get(code?.toUpperCase());
+  // PERFORMANCE/SECURITY: touch is optional. The action handler calls
+  // getRoom BEFORE membership validation — with touch:true (default), anyone
+  // who knows a room code could keep it alive forever by spamming invalid
+  // actions (keep-alive abuse defeating the room sweeper). Callers that
+  // validate first should pass { touch: false } and touch explicitly after.
+  if (game && touch) touchRoom(game);
+  return game;
+}
+
+// Exported so handlers can touch after validation instead of on read.
+export function touchRoomByCode(code) {
   const game = rooms.get(code?.toUpperCase());
   if (game) touchRoom(game);
   return game;

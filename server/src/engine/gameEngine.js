@@ -67,16 +67,28 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
   // socketIds. Now only explicit fields are sent.
   // inviteToken goes ONLY to seated players (needed for the Link button),
   // never to spectators.
+  // PERFORMANCE: send discardTop + discardCount instead of the full discardPile
+  // (which grows all round and was re-serialized per socket per action). The
+  // client only ever read discardPile[0]. The contra card object is included
+  // in the contra object so the client doesn't need to search the pile.
+  // Log is capped to the last 30 entries (was 200) — the client only needs
+  // recent entries for flight animations and the Log panel.
+  const LOG_PUBLIC_CAP = 30;
+  const contraWithCard = game.contra ? {
+    ...game.contra,
+    card: game.discardPile.find(c => c.id === game.contra.cardId) || null,
+  } : null;
   return {
     roomCode: game.roomCode,
     phase: game.phase,
     roundIndex: game.roundIndex,
     turn: game.turn,
     turnOrder: game.turnOrder,
-    discardPile: game.discardPile,
-    log: game.log,
+    discardTop: game.discardPile[0] || null,
+    discardCount: game.discardPile.length,
+    log: game.log.slice(0, LOG_PUBLIC_CAP),
     scores: game.scores,
-    contra: game.contra,
+    contra: contraWithCard,
     initialDiscardOfferPending: game.initialDiscardOfferPending,
     finalRanking: game.finalRanking,
     ready: game.ready,

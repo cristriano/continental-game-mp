@@ -7,6 +7,7 @@ import {
   reconnectRoom,
   spectateRoom,
   unspectateRoom,
+  touchRoomByCode,
 } from "../rooms/roomManager.js";
 
 import {
@@ -403,13 +404,16 @@ export function registerGameSocket(io) {
     socket.on("action", async ({ code, type, payload } = {}, ack) => {
       let game;
       try {
-        game = getRoom(code);
+        // PERFORMANCE/SECURITY: don't touch on read — touch only after the
+        // player is validated. Prevents keep-alive abuse via invalid actions.
+        game = getRoom(code, { touch: false });
         if (!game) throw new Error("Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
         if (!player) {
           if (game.spectators?.has(socket.id)) throw new Error("Spectadores não podem jogar");
           throw new Error("Jogador não está na sala");
         }
+        touchRoomByCode(code);
 
         // State mutations below are synchronous, so handlers never interleave
         // mid-mutation on Node's event loop. Turn/phase validation in the engine
