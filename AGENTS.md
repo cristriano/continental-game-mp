@@ -78,7 +78,7 @@ Scripts em `D:\Pessoal\tools\browser\` (~66 `.cjs`). Principais: `flows-test.cjs
 
 Trabalhada na sessão fork. Tudo instalado em `D:\Pessoal\tools` (portátil, sem instalar no sistema):
 
-- **JDK Temurin 17**: `D:\Pessoal\tools\jdk\jdk-17.0.21.1+2` (usar como `JAVA_HOME` em path Windows).
+- **JDK Temurin 21**: `D:\Pessoal\tools\jdk\jdk-21.0.13.1+2` (usar como `JAVA_HOME` em path Windows). Capacitor 9 compila com Java 21 (`sourceCompatibility VERSION_21`) — o JDK 17 que lá estava não serve para o build do APK.
 - **Android SDK**: `D:\Pessoal\tools\android-sdk` (`ANDROID_HOME`); tem platform-tools, platforms android-35 e **android-37**, build-tools 35.0.0 e 37.0.0. Capacitor 9 exige compileSdk 37.
 - **Build do APK**: `bash /d/Pessoal/tools/build-apk.sh` — corre `npm run build:mobile`, `npx cap sync android` e `gradlew.bat assembleDebug`; escreve `android/local.properties` com o sdk.dir. APK final em `client/android/app/build/outputs/apk/debug/`.
 - **Capacitor 9.2.1** em `client/`: `capacitor.config.json` (appId `pt.cristriano.continental`, appName Continental, `webDir: dist`, **bundle local** — sem `server.url`, decisão Q3=A do utilizador).
