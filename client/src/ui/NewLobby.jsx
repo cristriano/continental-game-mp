@@ -11,11 +11,12 @@ export function NewLobby({
   connected, error, name, setName, code, setCode,
   rooms, roomsLoading, joinPwFor, cancelJoinPw,
   createRoom, joinRoom, joinRoomFromList,
-  myRoomCode, hasSavedSeat, onReconnect,
+  myRoomCode, hasSavedSeat, onReconnect, onSpectate,
 }) {
   const [createPw, setCreatePw] = useState("");
   const [pwRoom, setPwRoom] = useState(""); // card code with an open prompt
   const [pwValue, setPwValue] = useState("");
+  const [pwMode, setPwMode] = useState("join"); // "join" | "spectate"
   const [codePw, setCodePw] = useState("");
 
   const isFull = (r) => r.players >= r.maxPlayers;
@@ -48,8 +49,18 @@ export function NewLobby({
 
   const handleButtonClick = (r) => {
     if (isMyRoom(r)) { onReconnect(r.code); return; }
-    if (r.hasPassword) { setPwRoom(r.code); setPwValue(""); }
+    if (r.hasPassword) { setPwRoom(r.code); setPwValue(""); setPwMode("join"); }
     else joinRoomFromList(r.code, "");
+  };
+
+  const handleSpectateClick = (r) => {
+    if (r.hasPassword) { setPwRoom(r.code); setPwValue(""); setPwMode("spectate"); }
+    else onSpectate(r.code, "");
+  };
+
+  const handlePwSubmit = () => {
+    if (pwMode === "spectate") { onSpectate(pwRoom, pwValue); setPwRoom(""); }
+    else joinRoomFromList(pwRoom, pwValue);
   };
 
   return (
@@ -127,6 +138,7 @@ export function NewLobby({
                 <div className="lobby-card-meta">
                   {r.host || "—"} · {r.players}/{r.maxPlayers} jogadores
                   {isInGame(r) && r.humanCount !== undefined && ` · ${r.humanCount} humano${r.humanCount !== 1 ? "s" : ""}`}
+                  {r.spectatorCount > 0 && <span className="lobby-card-spectators">👁 {r.spectatorCount}</span>}
                   {r.roundLabel && <span className="lobby-card-round">{r.roundLabel}</span>}
                 </div>
                 <button
@@ -136,6 +148,16 @@ export function NewLobby({
                 >
                   {buttonLabel(r)}
                 </button>
+                {isInGame(r) && !isMyRoom(r) && (
+                  <button
+                    className="btn ghost full"
+                    disabled={!connected}
+                    onClick={() => handleSpectateClick(r)}
+                    style={{ marginTop: "4px" }}
+                  >
+                    Ver jogo
+                  </button>
+                )}
                 {pwRoom === r.code && (
                   <div className="lobby-pwprompt">
                     <input
@@ -144,12 +166,12 @@ export function NewLobby({
                       value={pwValue}
                       autoFocus
                       onChange={(e) => setPwValue(e.target.value)}
-                      placeholder="Password da sala"
-                      onKeyDown={(e) => { if (e.key === "Enter") joinRoomFromList(r.code, pwValue); }}
+                      placeholder={pwMode === "spectate" ? "Password para ver o jogo" : "Password da sala"}
+                      onKeyDown={(e) => { if (e.key === "Enter") handlePwSubmit(); }}
                     />
                     <div className="lobby-toprow">
-                      <button className="btn accent" onClick={() => joinRoomFromList(r.code, pwValue)} disabled={!connected}>
-                        Entrar
+                      <button className="btn accent" onClick={handlePwSubmit} disabled={!connected}>
+                        {pwMode === "spectate" ? "Ver jogo" : "Entrar"}
                       </button>
                       <button className="btn ghost" onClick={() => setPwRoom("")}>
                         Cancelar

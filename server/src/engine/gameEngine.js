@@ -50,6 +50,7 @@ export function createEmptyGame(roomCode) {
     finalRanking: null,
     ready: { start: {}, newGame: {} },
     players: [makeSeat("seat1"), makeSeat("seat2"), makeSeat("seat3"), makeSeat("seat4")],
+    spectators: new Set(), // socketIds of non-playing observers
   };
 }
 
@@ -57,8 +58,8 @@ function makeSeat(id) {
   return { id, name:id, type:"empty", socketId:null, seatToken:null, cards:[], meldedGroups:[], hasDropped:false, connected:false };
 }
 
-export function publicGameStateFor(game, socketId) {
-  const viewer = game.players.find(p => p.socketId === socketId);
+export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
+  const viewer = spectator ? null : game.players.find(p => p.socketId === socketId);
   // The room password never leaves the server; the inviteToken does go to
   // room members so any of them can build the invite link (Link button).
   const { password, ...publicGame } = game;
@@ -66,9 +67,13 @@ export function publicGameStateFor(game, socketId) {
     ...publicGame,
     serverNow: Date.now(),
     viewerSeatId: viewer?.id || null,
+    spectator,
+    spectatorCount: game.spectators?.size || 0,
     players: game.players.map(p => {
       const { seatToken, ...safe } = p;
-      return { ...safe, cards: p.socketId === socketId ? p.cards : [], cardCount: p.cards.length };
+      // Spectators never see ANY hand cards. Players only see their own.
+      const showCards = !spectator && p.socketId === socketId;
+      return { ...safe, cards: showCards ? p.cards : [], cardCount: p.cards.length };
     }),
     drawPile: [],
     drawCount: game.drawPile.length,

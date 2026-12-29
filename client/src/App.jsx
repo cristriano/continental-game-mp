@@ -395,6 +395,37 @@ export default function App() {
     socket.emit("action", { code, type, payload }, ackHandler);
   };
 
+  // Spectate: join a room as a read-only observer (no seat, no hand cards).
+  const spectateRoom = (roomCode, password = "") => {
+    const wanted = String(roomCode || "").toUpperCase();
+    if (!wanted) { setError("Código da sala em falta."); return; }
+    voluntaryLeaveRef.current = true; // prevent auto-reconnect to old room
+    setPendingAction(true);
+    armPendingWatchdog();
+    socket.emit("spectate_room", { code: wanted, password }, (res) => {
+      ackHandler(res);
+      if (res?.ok) {
+        activeRoomRef.current = wanted;
+        setCode(wanted);
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          url.searchParams.set("room", wanted);
+          window.history.replaceState({}, "", url);
+        }
+      }
+    });
+  };
+
+  const unspectateRoom = () => {
+    const leavingCode = (game?.roomCode || code || "").toUpperCase();
+    if (leavingCode) socket.emit("unspectate_room", { code: leavingCode }, () => {});
+    activeRoomRef.current = "";
+    setCode("");
+    setGame(null);
+    setSelected(new Set());
+    if (typeof window !== "undefined") window.history.replaceState({}, "", window.location.pathname);
+  };
+
   function leaveLocalRoom() {
     // Tell the server to drop this socket from the room (marks the seat
     // disconnected there) — without it the socket kept receiving the old
@@ -1108,6 +1139,7 @@ export default function App() {
         myRoomCode={(globalStore.getItem("continental_roomCode") || "").toUpperCase()}
         hasSavedSeat={!!seatStore.getItem("continental_seatId")}
         onReconnect={reconnectToRoom}
+        onSpectate={spectateRoom}
       />
     );
   }
@@ -1133,6 +1165,8 @@ export default function App() {
       <div className="top-bar">
         <span className="title">CONTINENTAL</span>
         <span className="round-info">{inLobby ? `Sala ${game.roomCode}` : `${round.label} · ${round.goalPT} · ${round.cards} cartas`}</span>
+        {game?.spectator && <span className="spectator-badge">Modo espectador</span>}
+        {game?.spectatorCount > 0 && <span className="spectator-count" title="Spectadores">👁 {game.spectatorCount}</span>}
         <div className="actions">
           <span className="net-status"><span className={connected ? "net-dot ok" : "net-dot bad"} />{connected ? "online" : "offline"}</span>
           {!inLobby && <button className="btn" onClick={() => setShowBoard(v => !v)}>Pontos</button>}
@@ -1141,7 +1175,7 @@ export default function App() {
           <button className="btn" onClick={copyInviteLink}>Link</button>
           {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Adicionar bot</button>}
           {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
-          <button className="btn ghost" onClick={leaveLocalRoom}>Sair</button>
+          <button className="btn ghost" onClick={game?.spectator ? unspectateRoom : leaveLocalRoom}>{game?.spectator ? "Sair do spectate" : "Sair"}</button>
         </div>
       </div>
 
@@ -1175,14 +1209,16 @@ export default function App() {
                 <div className="melds-zone melds-zone-right">
                   <Melds player={positions.right} owner={displayName(positions.right, viewerSeatId)} onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
                 </div>
-                <div
-                  className="melds-zone melds-zone-me"
-                  data-my-melds="true"
-                  onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
-                  onDrop={onMeldZoneDrop}
-                >
-                  <Melds player={me} owner="Tu" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
-                </div>
+                {!game?.spectator && (
+                  <div
+                    className="melds-zone melds-zone-me"
+                    data-my-melds="true"
+                    onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
+                    onDrop={onMeldZoneDrop}
+                  >
+                    <Melds player={me} owner="Tu" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                  </div>
+                )}
               </>
             )}
 
@@ -1240,7 +1276,7 @@ export default function App() {
         </div>
       </div>
 
-      {!inLobby && (
+      {!inLobby && !game?.spectator && (
         <div className="table-bottom">
           {/* landscape: my open melds sit in this overlay strip, directly in
               front of my hand (portrait uses the felt zone above) */}

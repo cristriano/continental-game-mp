@@ -84,6 +84,30 @@ export function getRoom(code) {
   return game;
 }
 
+export function spectateRoom(code, socketId, { password = "" } = {}) {
+  const game = rooms.get(code?.toUpperCase());
+  if (!game) throw new Error("Sala não encontrada");
+  if (game.password && password !== game.password) {
+    throw new Error(password ? "Password errada" : "Sala protegida por password");
+  }
+  // A socket that already has a seat cannot spectate the same room.
+  const hasSeat = game.players.some(p => p.socketId === socketId);
+  if (hasSeat) throw new Error("Já estás a jogar nesta sala");
+  touchRoom(game);
+  if (!game.spectators) game.spectators = new Set();
+  game.spectators.add(socketId);
+  return { code: game.roomCode, game };
+}
+
+export function unspectateRoom(code, socketId) {
+  const game = rooms.get(code?.toUpperCase());
+  if (game?.spectators) {
+    game.spectators.delete(socketId);
+    touchRoom(game);
+  }
+  return game;
+}
+
 export function addBotToRoom(code) {
   const game = getRoom(code);
   if (!game) throw new Error("Sala não encontrada");
@@ -94,7 +118,9 @@ export function handleDisconnect(socketId) {
   const changed = [];
   for (const game of rooms.values()) {
     const seat = game.players.find(p => p.socketId === socketId && p.type === "human");
-    if (removePlayer(game, socketId)) {
+    const wasSpectating = game.spectators?.has(socketId);
+    if (wasSpectating) game.spectators.delete(socketId);
+    if (removePlayer(game, socketId) || wasSpectating) {
       touchRoom(game);
       changed.push({ game, seatId: seat?.id || null });
     }
@@ -126,6 +152,7 @@ export function listRooms() {
       phase: g.phase,
       botCount: g.players.filter(p => p.type === "bot").length,
       humanCount: g.players.filter(p => p.type === "human").length,
-      roundLabel: g.phase !== "lobby" ? (ROUNDS[g.roundIndex]?.label || null) : null,
+      roundLabel: g.phase !== "lobby" ? (ROUNDS[g.roundIndex]?.shortPT || null) : null,
+      spectatorCount: g.spectators?.size || 0,
     }));
 }

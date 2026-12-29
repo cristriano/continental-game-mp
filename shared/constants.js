@@ -4,13 +4,13 @@
 // Do NOT duplicate these values on either side.
 
 export const ROUNDS = [
-  { index:0, label:"Mão 1", code:"TT",  goalPT:"2 Trios",               cards:7,  trios:2, seqs:0 },
-  { index:1, label:"Mão 2", code:"TS",  goalPT:"1 Trio + 1 Sequência",  cards:8,  trios:1, seqs:1 },
-  { index:2, label:"Mão 3", code:"SS",  goalPT:"2 Sequências",           cards:9,  trios:0, seqs:2 },
-  { index:3, label:"Mão 4", code:"TTT", goalPT:"3 Trios",               cards:10, trios:3, seqs:0 },
-  { index:4, label:"Mão 5", code:"TTS", goalPT:"2 Trios + 1 Sequência", cards:11, trios:2, seqs:1 },
-  { index:5, label:"Mão 6", code:"TSS", goalPT:"1 Trio + 2 Sequências", cards:12, trios:1, seqs:2 },
-  { index:6, label:"Mão 7", code:"SSS", goalPT:"3 Sequências",           cards:13, trios:0, seqs:3 },
+  { index:0, label:"Mão 1", code:"TT",  goalPT:"2 Trios",               shortPT:"2 Trios",       cards:7,  trios:2, seqs:0 },
+  { index:1, label:"Mão 2", code:"TS",  goalPT:"1 Trio + 1 Sequência",  shortPT:"1 Trio 1 Seq",  cards:8,  trios:1, seqs:1 },
+  { index:2, label:"Mão 3", code:"SS",  goalPT:"2 Sequências",           shortPT:"2 Seq",         cards:9,  trios:0, seqs:2 },
+  { index:3, label:"Mão 4", code:"TTT", goalPT:"3 Trios",               shortPT:"3 Trios",       cards:10, trios:3, seqs:0 },
+  { index:4, label:"Mão 5", code:"TTS", goalPT:"2 Trios + 1 Sequência", shortPT:"2 Trios 1 Seq", cards:11, trios:2, seqs:1 },
+  { index:5, label:"Mão 6", code:"TSS", goalPT:"1 Trio + 2 Sequências", shortPT:"2 Seq 1 Trio",  cards:12, trios:1, seqs:2 },
+  { index:6, label:"Mão 7", code:"SSS", goalPT:"3 Sequências",           shortPT:"3 Seq",         cards:13, trios:0, seqs:3 },
 ];
 
 export const SUITS = ["♠","♥","♦","♣"];

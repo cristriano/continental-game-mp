@@ -49,6 +49,9 @@
 .lobby-card-code { color: var(--text-gold); font-weight: 900; letter-spacing: .12em; font-size: 1.05rem; }
 .lobby-card-meta { color: var(--text-2); font-size: var(--fs-label); }
 .lobby-card-round { display: block; color: var(--text-gold); font-size: 11px; font-weight: 700; margin-top: 2px; }
+.lobby-card-spectators { color: var(--text-2); font-size: 11px; margin-left: 6px; }
+.spectator-badge { font-size: 10px; font-weight: 900; padding: 2px 10px; border-radius: 999px; background: rgba(159,216,220,.12); color: var(--metal-1); border: 1px solid var(--metal-1); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.spectator-count { font-size: 12px; color: var(--text-2); white-space: nowrap; }
 .lobby-badge { font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--metal-4); letter-spacing: .04em; white-space: nowrap; }
 .lobby-badge.lock { color: var(--warn); border-color: var(--warn); }
 .lobby-badge.open { color: var(--ok); border-color: var(--ok); }

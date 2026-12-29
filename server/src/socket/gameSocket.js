@@ -5,6 +5,8 @@ import {
   addBotToRoom,
   handleDisconnect,
   reconnectRoom,
+  spectateRoom,
+  unspectateRoom,
 } from "../rooms/roomManager.js";
 
 import {
@@ -185,8 +187,10 @@ setInterval(() => {
 
 function emitRoom(io, roomCode, game) {
   const sockets = io.sockets.adapter.rooms.get(roomCode) || new Set();
+  const spectators = game.spectators || new Set();
   for (const socketId of sockets) {
-    io.to(socketId).emit("game_state", publicGameStateFor(game, socketId));
+    const isSpectator = spectators.has(socketId);
+    io.to(socketId).emit("game_state", publicGameStateFor(game, socketId, { spectator: isSpectator }));
   }
 }
 
@@ -213,7 +217,9 @@ function leaveOtherRooms(socket, exceptCode) {
     const game = getRoom(room);
     if (game) {
       const seat = game.players.find(p => p.socketId === socket.id && p.type === "human");
-      if (removePlayer(game, socket.id, { freeSeat: true })) {
+      const wasSpectating = game.spectators?.has(socket.id);
+      if (wasSpectating) game.spectators.delete(socket.id);
+      if (removePlayer(game, socket.id, { freeSeat: true }) || wasSpectating) {
         changed.push({ game, seatId: seat?.id || null });
       }
     }
@@ -319,6 +325,33 @@ export function registerGameSocket(io) {
       }
     });
 
+    socket.on("spectate_room", ({ code, password } = {}, ack) => {
+      try {
+        if (!rateLimit(`spectate:${socket.id}`, 15, 60_000)) throw new Error("Demasiadas tentativas — abranda um pouco");
+        const { game } = spectateRoom(code, socket.id, { password });
+        const departed = leaveOtherRooms(socket, game.roomCode);
+        socket.join(game.roomCode);
+        ack?.({ ok:true, code: game.roomCode });
+        emitRoomSynced(io, game.roomCode, game);
+        emitDepartedRooms(io, departed);
+      } catch (e) {
+        ack?.({ ok:false, error:e.message });
+      }
+    });
+
+    socket.on("unspectate_room", ({ code } = {}, ack) => {
+      try {
+        const game = unspectateRoom(code, socket.id);
+        if (game) {
+          socket.leave(game.roomCode);
+          emitRoomSynced(io, game.roomCode, game);
+        }
+        ack?.({ ok: true });
+      } catch (e) {
+        ack?.({ ok:false, error:e.message });
+      }
+    });
+
     socket.on("add_bot", ({ code } = {}, ack) => {
       try {
         if (!rateLimit(`bot:${socket.id}`, 10, 60_000)) throw new Error("Demasiados bots adicionados — abranda um pouco");
@@ -356,7 +389,10 @@ export function registerGameSocket(io) {
         game = getRoom(code);
         if (!game) throw new Error("Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
-        if (!player) throw new Error("Jogador não está na sala");
+        if (!player) {
+          if (game.spectators?.has(socket.id)) throw new Error("Spectadores não podem jogar");
+          throw new Error("Jogador não está na sala");
+        }
 
         // State mutations below are synchronous, so handlers never interleave
         // mid-mutation on Node's event loop. Turn/phase validation in the engine
