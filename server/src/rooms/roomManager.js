@@ -1,5 +1,6 @@
 import { customAlphabet } from "nanoid";
 import { createEmptyGame, addHuman, addBot, removePlayer, reconnectHuman } from "../engine/gameEngine.js";
+import { ROUNDS } from "../../../shared/constants.js";
 
 const rooms = new Map();
 
@@ -125,5 +126,6 @@ export function listRooms() {
       phase: g.phase,
       botCount: g.players.filter(p => p.type === "bot").length,
       humanCount: g.players.filter(p => p.type === "human").length,
+      roundLabel: g.phase !== "lobby" ? (ROUNDS[g.roundIndex]?.label || null) : null,
     }));
 }

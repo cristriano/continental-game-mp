@@ -135,6 +135,7 @@ export default function App() {
   };
   useEffect(() => () => clearTimeout(pendingWatchdogRef.current), []);
   const reconnectAttemptedRef = useRef(false);
+  const voluntaryLeaveRef = useRef(false);
   const deckPileRef = useRef(null);
   const discardPileRef = useRef(null);
   const handPanelRef = useRef(null);
@@ -155,6 +156,7 @@ export default function App() {
   useEffect(() => { if (seatToken) seatStore.setItem("continental_seatToken", seatToken); }, [seatToken]);
   useEffect(() => {
     const tryReconnect = () => {
+      if (voluntaryLeaveRef.current) return; // explicit Sair — don't auto-rejoin
       const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
       const savedSeatId = seatStore.getItem("continental_seatId");
       const savedToken = seatStore.getItem("continental_seatToken");
@@ -281,6 +283,7 @@ export default function App() {
       return;
     }
     setError("");
+    voluntaryLeaveRef.current = false; // successful join/reconnect clears the flag
 
     // Persist immediately inside the ack. Relying only on useEffect/state can lose
     // the seat token if the user refreshes right after creating/joining a room.
@@ -355,6 +358,32 @@ export default function App() {
     emitJoin({ code: wanted, name, password }, wanted);
   };
 
+  // Rejoin a room the user previously left (within the reconnect grace
+  // period, or reclaiming a bot-converted seat). Uses the saved seat
+  // credentials instead of creating a fresh join.
+  const reconnectToRoom = (roomCode) => {
+    const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
+    const savedSeatId = seatStore.getItem("continental_seatId");
+    const savedToken = seatStore.getItem("continental_seatToken");
+    const wanted = String(roomCode || "").toUpperCase();
+    if (!savedSeatId || !savedToken || savedCode !== wanted) {
+      setError("Sem credenciais guardadas para esta sala.");
+      return;
+    }
+    voluntaryLeaveRef.current = false;
+    reconnectAttemptedRef.current = true;
+    setCode(wanted);
+    activeRoomRef.current = wanted;
+    setPendingAction(true);
+    armPendingWatchdog();
+    socket.emit("reconnect_room", {
+      code: wanted,
+      seatId: savedSeatId,
+      seatToken: savedToken,
+      name: globalStore.getItem("continental_name") || name,
+    }, ackHandler);
+  };
+
   const createRoomWithPassword = (password = "") => {
     if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
     emit("create_room", { name, password });
@@ -370,15 +399,15 @@ export default function App() {
     // Tell the server to drop this socket from the room (marks the seat
     // disconnected there) — without it the socket kept receiving the old
     // room's game_state after joining another room.
+    // NOTE: seat info (seatId/seatToken/roomCode) is intentionally KEPT in
+    // storage so the lobby can offer "Voltar a entrar" for this room within
+    // the reconnect grace period. A voluntaryLeaveRef flag prevents the
+    // auto-reconnect-on-load from firing after an explicit Sair.
     const leavingCode = (game?.roomCode || code || "").toUpperCase();
     if (leavingCode) socket.emit("leave_room", { code: leavingCode }, () => {});
+    voluntaryLeaveRef.current = true;
     activeRoomRef.current = "";
-    globalStore.removeItem("continental_roomCode");
-    seatStore.removeItem("continental_seatId");
-    seatStore.removeItem("continental_seatToken");
     setCode("");
-    setSeatId(null);
-    setSeatToken(null);
     setGame(null);
     setSelected(new Set());
     reconnectAttemptedRef.current = false;
@@ -1076,6 +1105,9 @@ export default function App() {
         createRoom={createRoomWithPassword}
         joinRoom={joinOrReconnect}
         joinRoomFromList={joinRoomFromList}
+        myRoomCode={(globalStore.getItem("continental_roomCode") || "").toUpperCase()}
+        hasSavedSeat={!!seatStore.getItem("continental_seatId")}
+        onReconnect={reconnectToRoom}
       />
     );
   }

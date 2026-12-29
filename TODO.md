@@ -1,5 +1,42 @@
 # To-do / ideias futuras
 
+## Modo Spectate (observador de jogos) — ASSESSMENT (fev/2026)
+
+Pedido do utilizador: botão para ver um jogo a decorrer sem entrar como jogador.
+
+### Abordagem recomendada: socket separado, sem lugar
+
+Novo evento socket `spectate_room` que faz join ao room do socket.io apenas
+para receber updates, SEM atribuir lugar. O servidor envia o estado público
+(messa informação que os jogadores veem dos adversários: melds, descarte,
+contagem de cartas) — NÃO as cartas na mão de cada jogador.
+
+### O que é preciso
+
+1. **Servidor** (~2h):
+   - Evento `spectate_room` em gameSocket.js: socket.join(room) sem addHuman
+   - `publicGameStateFor` com flag `spectator: true` — omite viewerSeatId,
+     não expõe cartas de nenhum jogador
+   - Bloquear ações de sockets sem lugar (validação extra no handler `action`)
+   - Opcional: contar spectators por sala e expor na lista
+
+2. **Cliente** (~3h):
+   - Botão "Ver jogo" nos cards da lista (salas em jogo)
+   - Modo read-only da mesa: mesma UI do jogo mas sem mão, sem botões de ação,
+     sem drag & drop. Banner "Modo espectador" no topo.
+   - Botão "Sair do spectate" para voltar ao lobby
+
+3. **Decisões pendentes**:
+   - Spectators veem as cartas na mão dos jogadores? Recomendação: NÃO —
+     apenas informação pública (melds, descarte, contagens).
+   - Limite de spectators por sala? Recomendação: sem limite por agora.
+   - Spectate de salas com password? Recomendação: exigir password.
+
+### Alternativas rejeitadas
+- **Lugar de spectator no engine**: complica turn order, contra queue, scoring.
+- **Reutilizar ligação existente**: um socket só pode estar numa sala; forçaria
+  sair do jogo actual para espectar outro.
+
 ## Toggle de idioma PT-PT / EN-US — ADIADO
 Motivo: por agora só há jogadores PT. Retomar quando houver jogadores EN.
 O preview de avaliação foi removido; o conteúdo está no commit `37eb1e7`

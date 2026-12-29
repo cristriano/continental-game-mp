@@ -11,6 +11,7 @@ export function NewLobby({
   connected, error, name, setName, code, setCode,
   rooms, roomsLoading, joinPwFor, cancelJoinPw,
   createRoom, joinRoom, joinRoomFromList,
+  myRoomCode, hasSavedSeat, onReconnect,
 }) {
   const [createPw, setCreatePw] = useState("");
   const [pwRoom, setPwRoom] = useState(""); // card code with an open prompt
@@ -19,10 +20,16 @@ export function NewLobby({
 
   const isFull = (r) => r.players >= r.maxPlayers;
   const isInGame = (r) => r.phase && r.phase !== "lobby";
-  const canReplaceBot = (r) => isInGame(r) && r.botCount > 0;
-  const canJoin = (r) => isInGame(r) ? canReplaceBot(r) : !isFull(r);
+  const isMyRoom = (r) => hasSavedSeat && myRoomCode && r.code === myRoomCode;
+  const canReplaceBot = (r) => isInGame(r) && r.botCount > 0 && !isMyRoom(r);
+  const canJoin = (r) => {
+    if (isMyRoom(r)) return true; // always can try to rejoin own room
+    if (isInGame(r)) return canReplaceBot(r);
+    return !isFull(r);
+  };
 
   const badgeFor = (r) => {
+    if (isMyRoom(r)) return <span className="lobby-badge open">a tua sala</span>;
     if (isInGame(r)) {
       return canReplaceBot(r)
         ? <span className="lobby-badge open">em jogo · {r.botCount} bot{r.botCount > 1 ? "s" : ""}</span>
@@ -34,8 +41,15 @@ export function NewLobby({
   };
 
   const buttonLabel = (r) => {
+    if (isMyRoom(r)) return "Voltar a entrar";
     if (isInGame(r)) return canReplaceBot(r) ? "Substituir bot" : "Em jogo";
     return "Entrar";
+  };
+
+  const handleButtonClick = (r) => {
+    if (isMyRoom(r)) { onReconnect(r.code); return; }
+    if (r.hasPassword) { setPwRoom(r.code); setPwValue(""); }
+    else joinRoomFromList(r.code, "");
   };
 
   return (
@@ -113,14 +127,12 @@ export function NewLobby({
                 <div className="lobby-card-meta">
                   {r.host || "—"} · {r.players}/{r.maxPlayers} jogadores
                   {isInGame(r) && r.humanCount !== undefined && ` · ${r.humanCount} humano${r.humanCount !== 1 ? "s" : ""}`}
+                  {r.roundLabel && <span className="lobby-card-round">{r.roundLabel}</span>}
                 </div>
                 <button
                   className="btn full"
                   disabled={!connected || !canJoin(r)}
-                  onClick={() => {
-                    if (r.hasPassword) { setPwRoom(r.code); setPwValue(""); }
-                    else joinRoomFromList(r.code, "");
-                  }}
+                  onClick={() => handleButtonClick(r)}
                 >
                   {buttonLabel(r)}
                 </button>
