@@ -24,6 +24,7 @@ export function PlayerSeat({
   maxStack = 20,
   timerSeconds = null,
   timerTotal = 90,
+  onClaim = null,
 }) {
   const stackRef = useRef(null);
   const [stackOverlap, setStackOverlap] = useState(null); // negative margin, px
@@ -64,7 +65,13 @@ export function PlayerSeat({
   if (!player) return null;
 
   return (
-    <div className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""}`} data-player-seat={player.id}>
+    <div
+      className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""} ${onClaim ? "claimable" : ""}`}
+      data-player-seat={player.id}
+      onClick={onClaim ? () => onClaim(player.id) : undefined}
+      title={onClaim ? `Ocupar lugar de ${player.name}` : undefined}
+    >
+      {onClaim && <span className="seat-claim-badge">Jogar</span>}
       <div className="seat-avatar-wrap">
         <div className="seat-avatar frame" aria-hidden="true">
           {isYou ? "★" : "♟"}

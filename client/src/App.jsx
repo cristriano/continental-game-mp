@@ -400,6 +400,14 @@ export default function App() {
     const wanted = String(roomCode || "").toUpperCase();
     if (!wanted) { setError("Código da sala em falta."); return; }
     voluntaryLeaveRef.current = true; // prevent auto-reconnect to old room
+    // Clear any stale seat credentials — spectating must not inherit a
+    // previous game's seat, otherwise the lobby shows "Voltar a entrar"
+    // for a seat the user does not hold.
+    seatStore.removeItem("continental_seatId");
+    seatStore.removeItem("continental_seatToken");
+    globalStore.removeItem("continental_roomCode");
+    setSeatId(null);
+    setSeatToken(null);
     setPendingAction(true);
     armPendingWatchdog();
     socket.emit("spectate_room", { code: wanted, password }, (res) => {
@@ -581,7 +589,10 @@ export default function App() {
     action("addToMeldMany", { cardIds: ids, targetPlayerId, groupIndex });
   }
 
-  const viewerSeatId = game?.viewerSeatId || seatId;
+  // Spectators must NEVER fall back to a stale seatId from storage — that
+  // made the client believe it had a seat while only spectating, which
+  // caused phantom "Voltar a entrar" buttons and wrong Sair behavior.
+  const viewerSeatId = game?.spectator ? null : (game?.viewerSeatId || seatId);
   const me = game?.players?.find(p => p.id === viewerSeatId);
   const round = ROUNDS[game?.roundIndex || 0];
   const topDiscard = game?.discardPile?.[0];
@@ -1112,25 +1123,15 @@ export default function App() {
     }
     // In spectate mode, bot seats are clickable to claim them.
     const claimable = game?.spectator && player.type === "bot";
-    const seatEl = (
+    return (
       <PlayerSeat
         player={player}
         orientation={orientation}
         active={game.turn === player.id}
         timerSeconds={game.turn === player.id && turnSeconds > 0 ? turnSeconds : null}
         timerTotal={Math.round(turnTotalMs / 1000)}
+        onClaim={claimable ? claimSeat : null}
       />
-    );
-    if (!claimable) return seatEl;
-    return (
-      <div
-        className="seat-claimable"
-        onClick={() => claimSeat(player.id)}
-        title={`Ocupar lugar de ${player.name}`}
-      >
-        {seatEl}
-        <span className="seat-claim-badge">Jogar</span>
-      </div>
     );
   }
 
