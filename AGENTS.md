@@ -74,6 +74,19 @@ Scripts em `D:\Pessoal\tools\browser\` (~66 `.cjs`). Principais: `flows-test.cjs
 - A **app web** (Windows + browser do telemóvel) é trabalhada na sessão principal.
 - A **app mobile nativa** (PWA + Capacitor/APK Android + iOS) é trabalhada numa sessão fork: plano, decisões e prompt em `FORK-MOBILE-PROMPT.md`; avaliação de opções e custos em `TODO.md`.
 
+## App mobile (toolchain portátil, sem admin)
+
+Trabalhada na sessão fork. Tudo instalado em `D:\Pessoal\tools` (portátil, sem instalar no sistema):
+
+- **JDK Temurin 17**: `D:\Pessoal\tools\jdk\jdk-17.0.21.1+2` (usar como `JAVA_HOME` em path Windows).
+- **Android SDK**: `D:\Pessoal\tools\android-sdk` (`ANDROID_HOME`); tem platform-tools, platforms android-35 e **android-37**, build-tools 35.0.0 e 37.0.0. Capacitor 9 exige compileSdk 37.
+- **Build do APK**: `bash /d/Pessoal/tools/build-apk.sh` — corre `npm run build:mobile`, `npx cap sync android` e `gradlew.bat assembleDebug`; escreve `android/local.properties` com o sdk.dir. APK final em `client/android/app/build/outputs/apk/debug/`.
+- **Capacitor 9.2.1** em `client/`: `capacitor.config.json` (appId `pt.cristriano.continental`, appName Continental, `webDir: dist`, **bundle local** — sem `server.url`, decisão Q3=A do utilizador).
+- **Build mobile**: `npm run build:mobile` = `vite build --mode mobile`; `client/.env.mobile` fixa `VITE_SERVER_URL=https://continental-game-mp.onrender.com` (dentro da WebView o hostname é localhost, não se pode derivar).
+- **CORS**: a Render tem `CLIENT_ORIGIN` em allowlist estrita. A app Android serve de `https://localhost` (iOS: `capacitor://localhost`) — essas origens têm de estar na lista ou o servidor responde 500. Verificado em dez/2026: `https://localhost` estava bloqueado; a origem da Vercel passa (200).
+- **PWA** (fase 1, no ar): `client/public/manifest.webmanifest`, `sw.js` (cache-first só em `/assets/`; nunca intercepta `/api/` nem `/socket.io/`), ícones em `client/public/icons/` (gerados por `/d/Pessoal/tools/make-icons.cjs`), meta iOS no `index.html`, registo do SW só em prod no `main.jsx`. Teste: `node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]` (18 checks).
+- **Emulador de teste (MuMuPlayer)**: `C:\Program Files\Netease\MuMuPlayer\nx_main\MuMuManager.exe` — `info -v all` lista instâncias, `control -v 0 launch` arranca, `adb --vmindex 0 --cmd "..."` corre adb. ADB do emulador em `nx_device/12.0/shell/adb.exe` (também usável o platform-tools adb com `connect 127.0.0.1:<porta>`). Instâncias: 0 = Android 12, 1 = Android 15. O utilizador não tem Android físico; testa o APK neste emulador.
+
 ## Ficheiros de referência
 
 - `DEPLOYMENT.md` — configuração Vercel/Render em detalhe.
