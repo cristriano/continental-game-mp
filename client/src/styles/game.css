@@ -197,8 +197,10 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .center-piles::before { content: ""; position: absolute; inset: -12px; z-index: -1; }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  /* side seats move up to free the middle band for piles and meld zones */
-  .seat-left, .seat-right { top: 32%; }
+  /* side seats move up to free the middle band for piles and meld zones.
+     36% (was 32%) leaves enough room above for the timer ring, which was
+     clipped by table-inner overflow:hidden on short landscape screens. */
+  .seat-left, .seat-right { top: 36%; }
   .seat-top { top: 4px; }
   .seat-stack.v { max-height: 104px; }
   .seat-stack.h { max-width: 130px; }

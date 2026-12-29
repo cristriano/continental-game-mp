@@ -85,7 +85,6 @@ export function PlayerSeat({
         <span className="seat-name">{isYou ? "Tu" : player.name}</span>
         <span className="seat-count">{count}</span>
       </div>
-      {active && <span className="seat-turn">▶</span>}
       {shown > 0 && (
         <div
           ref={stackRef}
