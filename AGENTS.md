@@ -31,10 +31,11 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
   prompt. Estado atual: Fases 0–2 concluídas e pushed; o prompt da Fase 3 está
   preparado em `NEXT_SESSION_PROMPT.md`.
 - **Prompt de arranque da sessão seguinte (regra do utilizador, 2026-12-29):**
-  sempre que preparas o `NEXT_SESSION_PROMPT.md` de uma fase, envia também na
-  resposta ao utilizador um prompt pronto a colar na sessão nova, que manda o
-  agente ler o ficheiro integralmente e executar a missão. Modelo (adaptar a
-  fase, o scope e o baseline):
+  sempre que preparas o `NEXT_SESSION_PROMPT.md` de uma fase, envia também ao
+  utilizador um prompt pronto a colar na sessão nova, **em mensagem própria e
+  sem chamadas de ferramentas** (para não ficar dobrado no resumo de
+  ferramentas da interface), que manda o agente ler o ficheiro integralmente e
+  executar a missão. Modelo (adaptar a fase, o scope e o baseline):
 
   ```text
   Lê integralmente o ficheiro NEXT_SESSION_PROMPT.md do projeto em
