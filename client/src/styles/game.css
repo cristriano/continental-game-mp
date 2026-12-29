@@ -493,9 +493,11 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 /* Empty phase hint keeps its box without painting (no layout shift). */
 .table-hint.hint-empty { visibility: hidden; }
 
-/* Landscape phones are height-tight: the «+ multa» note sits beside the
-   discard card instead of above it. MUST stay after the base .contra-note
-   rule — same specificity, later rule wins the cascade. */
+/* Landscape phones are height-tight: the «+ multa» note and the «Passo»
+   button sit beside the discard card instead of above/below it. Stacked
+   vertically on the right edge: note above center, button below center.
+   MUST stay after the base rules — same specificity, later rule wins. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .contra-note { top: 50%; left: calc(100% + 8px); right: auto; transform: translateY(-50%); }
+  .contra-note { top: 50%; left: calc(100% + 8px); right: auto; transform: translateY(calc(-50% - 20px)); }
+  .contra-pass-btn { top: 50%; left: calc(100% + 8px); right: auto; translate: 0 4px; }
 }

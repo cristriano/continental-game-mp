@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propostas de Design — Cartas Continental</title>
+<style>
+  :root {
+    --card-face-0: #eef0ea;
+    --card-face-1: #c8c8bc;
+    --card-ink: #15151a;
+    --card-red: #a01818;
+    --card-border: #888;
+    --r-card: 6px;
+    --shadow-card: 0 3px 8px rgba(0,0,0,.6);
+    --felt: #0a1a1c;
+    --text-1: #e8e8e0;
+    --text-2: #9a9a8e;
+    --metal-1: #9fd8dc;
+    --metal-2: #6fb8c0;
+    --warn: #fca5a5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--felt);
+    color: var(--text-1);
+    padding: 24px;
+    min-height: 100vh;
+  }
+  h1 { font-size: 1.4rem; margin-bottom: 4px; color: var(--metal-1); }
+  .subtitle { color: var(--text-2); font-size: .85rem; margin-bottom: 24px; }
+
+  .proposal {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(159,216,220,.15);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .proposal h2 {
+    font-size: 1.05rem;
+    color: var(--metal-1);
+    margin-bottom: 4px;
+  }
+  .proposal .desc {
+    color: var(--text-2);
+    font-size: .8rem;
+    margin-bottom: 16px;
+  }
+  .card-row {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .card-sample {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-label {
+    font-size: .65rem;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+
+  /* ---------- Base card (shared) ---------- */
+  .card {
+    position: relative;
+    border-radius: var(--r-card);
+    font-weight: 900;
+    user-select: none;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    background: linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+    border: 1px solid var(--card-border);
+    color: var(--card-ink);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3px 4px;
+    line-height: 1;
+  }
+  .card.red { color: var(--card-red); }
+
+  /* size-md = hand size on desktop (58x86) */
+  .card.md { width: 58px; height: 86px; }
+  /* size-sm = table size on mobile landscape (42x62) */
+  .card.sm { width: 42px; height: 62px; }
+
+  /* ---------- ATUAL: 3 símbolos de naipe ---------- */
+  .card .corner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.05;
+  }
+  .card .corner.bottom { align-items: flex-end; transform: rotate(180deg); }
+  .card.md .corner .v { font-size: 16px; }
+  .card.md .corner .s { font-size: 14px; }
+  .card.sm .corner .v { font-size: 11px; }
+  .card.sm .corner .s { font-size: 10px; }
+  .card .pip {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    font-size: 28px; opacity: .9; pointer-events: none;
+  }
+  .card.sm .pip { font-size: 20px; }
+
+  /* ---------- PROPOSTA A: número só nos cantos ---------- */
+  .card.pa .corner .s { display: none; }
+  .card.pa.md .corner .v { font-size: 16px; }
+  .card.pa.sm .corner .v { font-size: 11px; }
+
+  /* ---------- PROPOSTA B: número maior nos cantos ---------- */
+  .card.pb .corner .s { display: none; }
+  .card.pb.md .corner .v { font-size: 20px; }
+  .card.pb.sm .corner .v { font-size: 14px; }
+  .card.pb .corner { line-height: 1; }
+
+  /* ---------- PROPOSTA C: número + naipe inline (horizontal) ---------- */
+  .card.pc .corner {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .card.pc .corner.bottom { flex-direction: row; align-items: baseline; }
+  .card.pc.md .corner .v { font-size: 14px; }
+  .card.pc.md .corner .s { font-size: 11px; }
+  .card.pc.sm .corner .v { font-size: 10px; }
+  .card.pc.sm .corner .s { font-size: 8px; }
+
+  /* ---------- PROPOSTA D: número + naipe minúsculo em baixo ---------- */
+  .card.pd.md .corner .v { font-size: 15px; }
+  .card.pd.md .corner .s { font-size: 8px; opacity: .7; }
+  .card.pd.sm .corner .v { font-size: 10px; }
+  .card.pd.sm .corner .s { font-size: 6px; opacity: .7; }
+
+  /* ---------- PROPOSTA E: número só, pip maior ---------- */
+  .card.pe .corner .s { display: none; }
+  .card.pe.md .corner .v { font-size: 16px; }
+  .card.pe.sm .corner .v { font-size: 11px; }
+  .card.pe.md .pip { font-size: 34px; }
+  .card.pe.sm .pip { font-size: 24px; }
+
+  .comparison-note {
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: rgba(159,216,220,.06);
+    border-radius: 6px;
+    font-size: .75rem;
+    color: var(--text-2);
+  }
+  .comparison-note strong { color: var(--metal-1); }
+
+  .suits { display: flex; gap: 12px; margin-top: 8px; }
+  .suits .card { width: 46px; height: 68px; }
+  .suits .card .corner .v { font-size: 13px; }
+  .suits .card .corner .s { font-size: 12px; }
+  .suits .card .pip { font-size: 22px; }
+</style>
+</head>
+<body>
+
+<h1>Propostas de Design — Cartas</h1>
+<p class="subtitle">Continental · Reduzir de 3 símbolos de naipe para 1 (só no centro)</p>
+
+<!-- ATUAL -->
+<div class="proposal">
+  <h2>Atual (3 símbolos de naipe)</h2>
+  <p class="desc">Canto: número + naipe empilhados. Centro: naipe grande. Total: 3 naipes por carta.</p>
+  <div class="card-row">
+    <div class="card-sample">
+      <div class="card md red">
+        <div class="corner top"><span class="v">A</span><span class="s">♥</span></div>
+        <div class="pip">♥</div>
+        <div class="corner bottom"><span class="v">A</span><span class="s">♥</span></div>
+      </div>
+      <span class="card-label">Mão (58×86)</span>
+    </div>
+    <div class="card-sample">
+      <div class="card md">
+        <div class="corner top"><span class="v">K</span><span class="s">♠</span></div>
+        <div class="pip">♠</div>
+        <div class="corner bottom"><span class="v">K</span><span class="s">♠</span></div>
+      </div>
+      <span class="card-label">Mão (58×86)</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm red">
+        <div class="corner top"><span class="v">7</span><span class="s">♦</span></div>
+        <div class="pip">♦</div>
+        <div class="corner bottom"><span class="v">7</span><span class="s">♦</span></div>
+      </div>
+      <span class="card-label">Mesa (42×62)</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm">
+        <div class="corner top"><span class="v">10</span><span class="s">♣</span></div>
+        <div class="pip">♣</div>
+        <div class="corner bottom"><span class="v">10</span><span class="s">♣</span></div>
+      </div>
+      <span class="card-label">Mesa (42×62)</span>
+    </div>
+  </div>
+</div>
+
+<!-- PROPOSTA A -->
+<div class="proposal">
+  <h2>Proposta A — Número só nos cantos</h2>
+  <p class="desc">Remove o naipe dos cantos. Mantém o tamanho do número igual ao atual. Centro inalterado. <strong>1 naipe por carta.</strong></p>
+  <div class="card-row">
+    <div class="card-sample">
+      <div class="card md red pa">
+        <div class="corner top"><span class="v">A</span><span class="s">♥</span></div>
+        <div class="pip">♥</div>
+        <div class="corner bottom"><span class="v">A</span><span class="s">♥</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card md pa">
+        <div class="corner top"><span class="v">K</span><span class="s">♠</span></div>
+        <div class="pip">♠</div>
+        <div class="corner bottom"><span class="v">K</span><span class="s">♠</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm red pa">
+        <div class="corner top"><span class="v">7</span><span class="s">♦</span></div>
+        <div class="pip">♦</div>
+        <div class="corner bottom"><span class="v">7</span><span class="s">♦</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm pa">
+        <div class="corner top"><span class="v">10</span><span class="s">♣</span></div>
+        <div class="pip">♣</div>
+        <div class="corner bottom"><span class="v">10</span><span class="s">♣</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+  </div>
+  <div class="comparison-note">Mais limpa. O naipe só no centro é suficiente para identificar a carta rapidamente.</div>
+</div>
+
+<!-- PROPOSTA B -->
+<div class="proposal">
+  <h2>Proposta B — Número maior nos cantos</h2>
+  <p class="desc">Remove o naipe dos cantos e aumenta o número para ocupar o espaço libertado. Centro inalterado. <strong>1 naipe por carta.</strong></p>
+  <div class="card-row">
+    <div class="card-sample">
+      <div class="card md red pb">
+        <div class="corner top"><span class="v">A</span><span class="s">♥</span></div>
+        <div class="pip">♥</div>
+        <div class="corner bottom"><span class="v">A</span><span class="s">♥</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card md pb">
+        <div class="corner top"><span class="v">K</span><span class="s">♠</span></div>
+        <div class="pip">♠</div>
+        <div class="corner bottom"><span class="v">K</span><span class="s">♠</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm red pb">
+        <div class="corner top"><span class="v">7</span><span class="s">♦</span></div>
+        <div class="pip">♦</div>
+        <div class="corner bottom"><span class="v">7</span><span class="s">♦</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm pb">
+        <div class="corner top"><span class="v">10</span><span class="s">♣</span></div>
+        <div class="pip">♣</div>
+        <div class="corner bottom"><span class="v">10</span><span class="s">♣</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+  </div>
+  <div class="comparison-note">Números mais legíveis, sobretudo em ecrãs pequenos. Boa para jogadores com dificuldade visual.</div>
+</div>
+
+<!-- PROPOSTA C -->
+<div class="proposal">
+  <h2>Proposta C — Número + naipe inline</h2>
+  <p class="desc">Canto: número e naipe lado a lado (horizontal), mais compacto que o atual empilhado. Centro inalterado. <strong>3 naipes mas cantos mais discretos.</strong></p>
+  <div class="card-row">
+    <div class="card-sample">
+      <div class="card md red pc">
+        <div class="corner top"><span class="v">A</span><span class="s">♥</span></div>
+        <div class="pip">♥</div>
+        <div class="corner bottom"><span class="v">A</span><span class="s">♥</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card md pc">
+        <div class="corner top"><span class="v">K</span><span class="s">♠</span></div>
+        <div class="pip">♠</div>
+        <div class="corner bottom"><span class="v">K</span><span class="s">♠</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm red pc">
+        <div class="corner top"><span class="v">7</span><span class="s">♦</span></div>
+        <div class="pip">♦</div>
+        <div class="corner bottom"><span class="v">7</span><span class="s">♦</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm pc">
+        <div class="corner top"><span class="v">10</span><span class="s">♣</span></div>
+        <div class="pip">♣</div>
+        <div class="corner bottom"><span class="v">10</span><span class="s">♣</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+  </div>
+  <div class="comparison-note">Mantém a informação do naipe nos cantos mas de forma mais compacta. Utils para jogos rápidos onde se quer ver o naipe sem olive para o centro.</div>
+</div>
+
+<!-- PROPOSTA D -->
+<div class="proposal">
+  <h2>Proposta D — Número + naipe minúsculo</h2>
+  <p class="desc">Canto: número com naipe muito pequeno e discretos por baixo. Centro inalterado. <strong>3 naipes mas cantos quase limpos.</strong></p>
+  <div class="card-row">
+    <div class="card-sample">
+      <div class="card md red pd">
+        <div class="corner top"><span class="v">A</span><span class="s">♥</span></div>
+        <div class="pip">♥</div>
+        <div class="corner bottom"><span class="v">A</span><span class="s">♥</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card md pd">
+        <div class="corner top"><span class="v">K</span><span class="s">♠</span></div>
+        <div class="pip">♠</div>
+        <div class="corner bottom"><span class="v">K</span><span class="s">♠</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm red pd">
+        <div class="corner top"><span class="v">7</span><span class="s">♦</span></div>
+        <div class="pip">♦</div>
+        <div class="corner bottom"><span class="v">7</span><span class="s">♦</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm pd">
+        <div class="corner top"><span class="v">10</span><span class="s">♣</span></div>
+        <div class="pip">♣</div>
+        <div class="corner bottom"><span class="v">10</span><span class="s">♣</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+  </div>
+  <div class="comparison-note">Compromisso: o naipe está lá mas mal se nota. Quase como a Proposta A mas com informação extra discreta.</div>
+</div>
+
+<!-- PROPOSTA E -->
+<div class="proposal">
+  <h2>Proposta E — Número só + pip maior</h2>
+  <p class="desc">Remove o naipe dos cantos E aumenta o naipe central para dominar a carta. <strong>1 naipe por carta, bem evidente.</strong></p>
+  <div class="card-row">
+    <div class="card-sample">
+      <div class="card md red pe">
+        <div class="corner top"><span class="v">A</span><span class="s">♥</span></div>
+        <div class="pip">♥</div>
+        <div class="corner bottom"><span class="v">A</span><span class="s">♥</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card md pe">
+        <div class="corner top"><span class="v">K</span><span class="s">♠</span></div>
+        <div class="pip">♠</div>
+        <div class="corner bottom"><span class="v">K</span><span class="s">♠</span></div>
+      </div>
+      <span class="card-label">Mão</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm red pe">
+        <div class="corner top"><span class="v">7</span><span class="s">♦</span></div>
+        <div class="pip">♦</div>
+        <div class="corner bottom"><span class="v">7</span><span class="s">♦</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+    <div class="card-sample">
+      <div class="card sm pe">
+        <div class="corner top"><span class="v">10</span><span class="s">♣</span></div>
+        <div class="pip">♣</div>
+        <div class="corner bottom"><span class="v">10</span><span class="s">♣</span></div>
+      </div>
+      <span class="card-label">Mesa</span>
+    </div>
+  </div>
+  <div class="comparison-note">O naipe central grande torna a carta imediatamente reconhecível. Os cantos só com número ficam muito limpos.</div>
+</div>
+
+</body>
+</html>
