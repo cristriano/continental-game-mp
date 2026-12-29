@@ -178,7 +178,7 @@ Executada numa sessão autónoma (prompt `NEXT_SESSION_PROMPT.md`), **sem commit
 
 **Revisão independente do gate (agente read-only `explore`):** veredito **APROVADO COM RESERVAS, sem bloqueadores**; critérios 1–5 passam estaticamente com evidência. Findings menores corrigidos na sequência e re-verificação completa executada (suite 209/209, soak, build, E2E). Limitações da revisão: sem shell, não executou testes nem `git diff` (negativos de scope verificados pelo agente principal via `git status`: apenas os ficheiros previstos modificados + 2 testes novos; cliente intocado).
 
-**Gate da Fase 2:** apresentado e **aceite pelo utilizador em 2026-12-29** com as decisões acima; commit criado com autorização (hash no git log); **sem push/deploy** (autorização separada). Não se avançou para a Fase 3; chat, D1, A8, B7/B9, D12 e cleanup de mapas de timers intocados.
+**Gate da Fase 2:** apresentado e **aceite pelo utilizador em 2026-12-29** com as decisões acima; commit `88d1a2e` criado com autorização e **pushed** no mesmo dia (Vercel HTTP 200 — asset inalterado porque o cliente não mudou no push; Render `/health` OK em 2 verificações espaçadas; ressalva: `/health` não expoe o commit, a prova externa do build exato é limitada). Não se avançou para a Fase 3; chat, D1, A8, B7/B9, D12 e cleanup de mapas de timers intocados.
 
 ## 3. Instruções de trabalho obrigatórias
 

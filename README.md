@@ -12,8 +12,8 @@ autoritativo e regras partilhadas em `shared/`.
   por decisão do utilizador.
 - Modo espectador, drag unificado por pointer events, contra em modo tap, bots,
   reconexão/takeover e layout para mobile/tablet/desktop já implementados.
-- Últimos commits: `ad448e3` (docs da Fase 2), `3be43b1` (trigger B5 V2 na UI),
-  `b75ccbf` (Fase 1), `5b8d1b4` (Fase 0).
+- Últimos commits: `88d1a2e` (Fase 2 — deck e fluxo de turno, pushed),
+  `ad448e3` (docs da Fase 2), `3be43b1` (trigger B5 V2 na UI), `b75ccbf` (Fase 1).
 
 ## Documentação de implementação
 
@@ -27,8 +27,8 @@ autoritativo e regras partilhadas em `shared/`.
 
 O plano está aprovado. As **Fases 0, 1 e 2 foram executadas e commitadas em
 2026-12-29** (Fase 2: A3/C6/C7/C8 — estado real em `IMPLEMENTATION_PLAN.md`
-secção 2.9; commit local, sem push). As fases 3–9 não avançaram e aguardam
-instrução explícita do utilizador. Chat está adiado; D1 mobile precisa de
+secção 2.9; commit `88d1a2e` pushed, deploys verificados). As fases 3–9 não
+avançaram e aguardam instrução explícita do utilizador. Chat está adiado; D1 mobile precisa de
 nova preview; A8 precisa de spike; B7/B9 ficam para a segurança final.
 
 ## Executar localmente

@@ -204,9 +204,10 @@ dependências, riscos, referências de código e gates detalhados.
   reconnect/reload funciona; (b) deadlock `phase=BOT` no claim do bot ativo fica
   registado para a **Fase 3**; (c) **strikes persistem entre rondas** até o
   humano agir — confirmado; (d) **commit da Fase 2 autorizado** (sem push/deploy).
-- **Commit criado com autorização do utilizador em 2026-12-29** (hash no git
-  log); **sem push/deploy** — autorização separada. Gate aceite com as decisões
-  acima; Fase 3 só com nova instrução explícita.
+- **Commit `88d1a2e` criado com autorização do utilizador em 2026-12-29 e
+  pushed** (Vercel HTTP 200, asset inalterado por o cliente não ter mudado no
+  push; Render `/health` OK em 2 verificações espaçadas). Este commit de docs
+  regista o push. Fase 3 só com nova instrução explícita.
 
 ### Restrições que não podem ser perdidas
 
