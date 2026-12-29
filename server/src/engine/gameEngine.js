@@ -60,21 +60,43 @@ function makeSeat(id) {
 
 export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
   const viewer = spectator ? null : game.players.find(p => p.socketId === socketId);
-  // The room password never leaves the server; the inviteToken does go to
-  // room members so any of them can build the invite link (Link button).
-  const { password, ...publicGame } = game;
+  // SECURITY: whitelist DTO instead of blacklist spread. The old code used
+  // `const { password, ...publicGame } = game` which leaked inviteToken (to
+  // spectators too — they could mint invite links bypassing the room password),
+  // botRunning, lastActivity, and the spectators Set. Also leaked player
+  // socketIds. Now only explicit fields are sent.
+  // inviteToken goes ONLY to seated players (needed for the Link button),
+  // never to spectators.
   return {
-    ...publicGame,
+    roomCode: game.roomCode,
+    phase: game.phase,
+    roundIndex: game.roundIndex,
+    turn: game.turn,
+    turnOrder: game.turnOrder,
+    discardPile: game.discardPile,
+    log: game.log,
+    scores: game.scores,
+    contra: game.contra,
+    initialDiscardOfferPending: game.initialDiscardOfferPending,
+    finalRanking: game.finalRanking,
+    ready: game.ready,
+    turnEndsAt: game.turnEndsAt ?? null,
+    turnTimeoutMs: game.turnTimeoutMs ?? null,
+    inviteToken: spectator ? undefined : game.inviteToken,
     serverNow: Date.now(),
     viewerSeatId: viewer?.id || null,
     spectator,
     spectatorCount: game.spectators?.size || 0,
-    players: game.players.map(p => {
-      const { seatToken, ...safe } = p;
-      // Spectators never see ANY hand cards. Players only see their own.
-      const showCards = !spectator && p.socketId === socketId;
-      return { ...safe, cards: showCards ? p.cards : [], cardCount: p.cards.length };
-    }),
+    players: game.players.map(p => ({
+      id: p.id,
+      name: p.name,
+      type: p.type,
+      connected: p.connected,
+      meldedGroups: p.meldedGroups,
+      hasDropped: p.hasDropped,
+      cards: !spectator && p.socketId === socketId ? p.cards : [],
+      cardCount: p.cards.length,
+    })),
     drawPile: [],
     drawCount: game.drawPile.length,
   };
@@ -87,13 +109,20 @@ export function addHuman(game, socketId, name, preferSeatId = null) {
   // Same player joining from a second device (e.g. PC + mobile) must not
   // occupy two seats. Without this, leaving from one device freed only that
   // device's seat while the other stayed occupied, and rejoining failed with
-  // "Sala cheia". Instead, a join with a name that matches an existing human
-  // takes over that seat: the new socket gets a fresh seatToken and the old
-  // device's actions stop matching (it can rejoin afterwards).
+  // "Sala cheia".
+  // SECURITY: takeover is ONLY allowed when the existing seat is DISCONNECTED.
+  // Allowing takeover of a connected seat = trivial seat hijacking — anyone
+  // who knows a player's display name (visible to all, including spectators)
+  // could steal their seat mid-game, see their cards, and play their turns.
+  // For device switching while connected, the proper flow is reconnect_room
+  // with the seatToken (stored in sessionStorage on the original device).
   const normalizedName = (name || "").trim();
   if (normalizedName) {
     const sameName = game.players.find(p => p.type === "human" && p.name === normalizedName);
     if (sameName) {
+      if (sameName.connected) {
+        throw new Error("Esse nome já está em jogo. Se és tu, usa o link de convite ou reconeta no dispositivo original.");
+      }
       sameName.socketId = socketId;
       sameName.seatToken = nanoid(18);
       sameName.connected = true;
@@ -420,6 +449,12 @@ export function meldCards(game, playerId, cardIds) {
   assertTurn(game, playerId, PHASE.DISCARD);
   const player = getPlayer(game, playerId);
   if (player.hasDropped) throw new Error("Já abriste nesta mão.");
+  // SECURITY: reject duplicate cardIds — without this, a malicious client can
+  // send ["A","A","A","B","B","B"] with only 2 real cards and fabricate a valid
+  // 6-card contract (phantom cards). PoC-confirmed exploit.
+  if (!Array.isArray(cardIds) || new Set(cardIds).size !== cardIds.length) {
+    throw new Error("Cartas selecionadas inválidas");
+  }
   const selected = cardIds.map(id => player.cards.find(c => c.id === id));
   if (selected.some(c => !c)) throw new Error("Cartas selecionadas inválidas");
   const result = validateContract(selected, ROUNDS[game.roundIndex]);
@@ -436,6 +471,10 @@ export function meldCards(game, playerId, cardIds) {
 export function reorderHand(game, playerId, cardIds) {
   const player = getPlayer(game, playerId);
   if (!Array.isArray(cardIds)) throw new Error("Ordem de cartas inválida");
+  // SECURITY: reject duplicate cardIds — without this, ["A","A","B"] for a
+  // 3-card hand [A,B,C] passes length+membership checks and results in
+  // [A,A,B]: card C destroyed, card A duplicated (can be discarded twice).
+  if (new Set(cardIds).size !== cardIds.length) throw new Error("Ordem de cartas inválida");
   const currentIds = new Set(player.cards.map(c => c.id));
   if (cardIds.length !== player.cards.length || cardIds.some(id => !currentIds.has(id))) throw new Error("Ordem de cartas inválida");
   const byId = new Map(player.cards.map(c => [c.id, c]));

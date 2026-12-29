@@ -19,10 +19,18 @@
 
 /* ---------- Entry lobby / reconnecting ---------- */
 .lobby-screen {
-  min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+  /* was: justify-content: center — clips the top when content overflows short
+     screens (landscape phones, 200% zoom) with no way to scroll to it.
+     Now: flex-start + margin:auto on first/last child centers content when it
+     fits and allows scrolling when it doesn't. */
+  justify-content: flex-start;
+  overflow-y: auto;
   gap: var(--sp-4); padding: var(--sp-5) var(--sp-4);
   background: var(--felt-glow);
 }
+.lobby-screen > :first-child { margin-top: auto; flex-shrink: 0; }
+.lobby-screen > :last-child { margin-bottom: auto; flex-shrink: 0; }
 .lobby-title {
   font-size: 1.6rem; font-weight: 900; letter-spacing: .14em; margin: 0; text-align: center;
   color: var(--text-gold); text-shadow: 0 2px 3px #000, var(--glow-metal);

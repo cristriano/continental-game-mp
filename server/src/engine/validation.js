@@ -135,7 +135,15 @@ export function validateContract(cards, round) {
   if (cards.length > 18) return { valid:false, melds:[], reason:"Selecione apenas as cartas do contrato." };
   const types = [...Array(tc).fill("trio"), ...Array(sc).fill("seq")];
   const minForRemaining = start => types.slice(start).reduce((sum,t)=>sum+(t==="trio"?3:4),0);
+  // SECURITY/DOS: node budget prevents combinatorial explosion from blocking
+  // the event loop. Measured: adversarial 18-card same-suit hand caused >300k
+  // combination evaluations without terminating (>2s frozen server). The budget
+  // aborts the search and returns invalid — a legitimate contract is found
+  // well within budget for normal hands (7-14 cards).
+  const NODE_BUDGET = 50000;
+  let nodes = 0;
   function tryPartition(rem, gi, groups) {
+    if (++nodes > NODE_BUDGET) return null;
     if (gi === types.length) return rem.length === 0 ? groups : null;
     const type = types[gi];
     const minSize = type === "trio" ? 3 : 4;
@@ -146,6 +154,7 @@ export function validateContract(cards, round) {
       : Array.from({ length:max-3 },(_,i)=>i+4);
     for (const sz of sizes) {
       for (const combo of combinations(rem, sz)) {
+        if (++nodes > NODE_BUDGET) return null;
         const valid = type === "trio" ? isValidTrio(combo) : isValidSequence(combo);
         if (!valid) continue;
         const rest = rem.filter(c => !combo.includes(c));

@@ -147,7 +147,11 @@ function scheduleBotTakeover(io, roomCode, game, seatId) {
       if (roomTimers.size === 0) disconnectTimers.delete(roomCode);
     }
     const g = getRoom(roomCode);
-    if (!g || g.phase === PHASE.LOBBY || g.phase === PHASE.GAME_END) return;
+    // GAME_END is allowed: a disconnected human in GAME_END blocks the
+    // new-game vote forever (allHumansReady requires every human). Converting
+    // to bot removes them from humanSeats, unblocking the vote. Bots are
+    // auto-ready so they never block.
+    if (!g || g.phase === PHASE.LOBBY) return;
     const s = g.players.find(p => p.id === seatId);
     // Only convert if still human and still disconnected.
     if (!s || s.type !== "human" || s.connected) return;
@@ -252,6 +256,12 @@ async function runBotsIfNeeded(io, roomCode) {
       syncTurnTimer(io, roomCode, game);
       emitRoom(io, roomCode, game);
     }
+  } catch (e) {
+    // SECURITY/ROBUSTNESS: a throwing bot move must never produce an unhandled
+    // promise rejection — Node >=15 defaults to process exit, dropping every
+    // connected room. Log and swallow; the turn timer will auto-play or the
+    // room will be reaped.
+    console.error(`[bots] error in room ${roomCode}: ${e.message}`);
   } finally {
     game.botRunning = false;
   }
@@ -304,7 +314,7 @@ export function registerGameSocket(io) {
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });
         emitRoomSynced(io, game.roomCode, game);
         emitDepartedRooms(io, departed);
-        runBotsIfNeeded(io, game.roomCode);
+        runBotsIfNeeded(io, game.roomCode).catch(() => {});
       } catch (e) {
         ack?.({ ok:false, error:e.message });
       }

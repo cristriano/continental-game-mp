@@ -9,7 +9,7 @@ import { contraNeedsPenalty, FREE_DISCARD_FROM } from "../../shared/rules.js";
 import {
   createEmptyGame, addHuman, addBot, publicGameStateFor,
   requestStartGame, drawDeck, drawDiscard, discardCard, nextRound, reconnectHuman, passContra,
-  autoPlayTurn, buyContra, setContraMode, convertHumanToBot,
+  autoPlayTurn, buyContra, setContraMode, convertHumanToBot, meldCards, reorderHand,
 } from "../src/engine/gameEngine.js";
 
 const card = (value, suit, extra = {}) => ({ id: `${value}${suit}-${Math.random()}`, value, suit, isJoker: false, ...extra });
@@ -205,12 +205,14 @@ describe("gameEngine — setup and turn flow", () => {
     assert.throws(() => addHuman(game, "s5", "E"), /cheia/i);
   });
 
-  test("same name on a second device takes over the existing seat", () => {
+  test("same name on a second device takes over DISCONNECTED seat only", () => {
     const game = createEmptyGame("ABC12");
     const first = addHuman(game, "socket-pc", "Cristiano");
     const firstToken = first.seatToken;
-    // Second device joins with the same name — takes over the same seat
-    // instead of occupying a second one.
+    // SECURITY: connected seat + same name = rejected (seat hijacking prevention)
+    assert.throws(() => addHuman(game, "socket-mobile", "Cristiano"), /já está em jogo/i);
+    // Disconnect the original device first — then takeover is allowed
+    game.players.find(p => p.id === first.id).connected = false;
     const second = addHuman(game, "socket-mobile", "Cristiano");
     assert.equal(second.id, first.id);
     assert.equal(second.socketId, "socket-mobile");
@@ -221,17 +223,45 @@ describe("gameEngine — setup and turn flow", () => {
     assert.equal(game.players.find(p => p.socketId === "socket-pc"), undefined);
   });
 
-  test("same name takeover works even when the room is full", () => {
+  test("same name takeover of disconnected seat works even when room is full", () => {
     const game = createEmptyGame("ABC12");
-    addHuman(game, "s1", "Alice");
+    const alice = addHuman(game, "s1", "Alice");
     addHuman(game, "s2", "Bob");
     addBot(game);
     addBot(game);
-    // Room is full, but "Alice" joining again takes over her own seat.
+    // Connected: rejected
+    assert.throws(() => addHuman(game, "s1-new", "Alice"), /já está em jogo/i);
+    // Disconnected: allowed
+    game.players.find(p => p.id === alice.id).connected = false;
     const seat = addHuman(game, "s1-new", "Alice");
     assert.equal(seat.name, "Alice");
     assert.equal(seat.socketId, "s1-new");
     assert.equal(game.players.filter(p => p.type === "human").length, 2);
+  });
+
+  test("meldCards rejects duplicate cardIds (phantom card fabrication)", () => {
+    const game = createEmptyGame("ABC12");
+    const p = addHuman(game, "s1", "Alice");
+    game.players.find(x => x.id === p.id).cards = [
+      { id: "5S-0", value: "5", suit: "♠", isJoker: false },
+      { id: "9H-0", value: "9", suit: "♥", isJoker: false },
+    ];
+    game.phase = PHASE.DISCARD;
+    game.turn = p.id;
+    // Duplicate IDs — must be rejected
+    assert.throws(() => meldCards(game, p.id, ["5S-0", "5S-0", "5S-0"]), /inválidas/i);
+  });
+
+  test("reorderHand rejects duplicate cardIds (card duplication/destruction)", () => {
+    const game = createEmptyGame("ABC12");
+    const p = addHuman(game, "s1", "Alice");
+    game.players.find(x => x.id === p.id).cards = [
+      { id: "A", value: "A", suit: "♠", isJoker: false },
+      { id: "B", value: "K", suit: "♠", isJoker: false },
+      { id: "C", value: "Q", suit: "♠", isJoker: false },
+    ];
+    // ["A","A","B"] would destroy C and duplicate A — must be rejected
+    assert.throws(() => reorderHand(game, p.id, ["A", "A", "B"]), /inválida/i);
   });
 
   test("start is rejected while seats are empty (deadlock prevention)", () => {

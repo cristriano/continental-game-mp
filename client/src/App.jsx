@@ -396,6 +396,11 @@ export default function App() {
   };
 
   // Spectate: join a room as a read-only observer (no seat, no hand cards).
+  // Persist the spectate password so claimSeat can forward it — without this,
+  // claiming a bot seat in a password-protected room always fails with
+  // "Sala protegida por password" and there is no password prompt in-game.
+  const spectatePasswordRef = useRef("");
+
   const spectateRoom = (roomCode, password = "") => {
     const wanted = String(roomCode || "").toUpperCase();
     if (!wanted) { setError("Código da sala em falta."); return; }
@@ -408,6 +413,7 @@ export default function App() {
     globalStore.removeItem("continental_roomCode");
     setSeatId(null);
     setSeatToken(null);
+    spectatePasswordRef.current = password;
     setPendingAction(true);
     armPendingWatchdog();
     socket.emit("spectate_room", { code: wanted, password }, (res) => {
@@ -420,6 +426,8 @@ export default function App() {
           url.searchParams.set("room", wanted);
           window.history.replaceState({}, "", url);
         }
+      } else {
+        spectatePasswordRef.current = "";
       }
     });
   };
@@ -436,6 +444,7 @@ export default function App() {
 
   // Claim a bot seat while spectating. Emits join_room with preferSeatId —
   // the server replaces that specific bot and cleans up spectator status.
+  // Forwards the spectate password for password-protected rooms.
   const claimSeat = (seatId) => {
     const roomCode = (game?.roomCode || code || "").toUpperCase();
     if (!roomCode) return;
@@ -445,6 +454,7 @@ export default function App() {
     socket.emit("join_room", {
       code: roomCode,
       name,
+      password: spectatePasswordRef.current,
       preferSeatId: seatId,
     }, ackHandler);
   };
