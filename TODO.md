@@ -95,9 +95,11 @@ dependências, riscos, referências de código e gates detalhados.
   (`server/src/security.js`, node:crypto); verificação em tempo constante.
 - **B4 implementado:** `seatToken` e `inviteToken` comparados com
   `timingSafeEqual` (`safeEqual`).
-- **B5 implementado (servidor):** `rotateInviteToken` + evento socket
+- **B5 implementado (servidor + UI):** `rotateInviteToken` + evento socket
   `rotate_invite` (só humanos sentados; token antigo morre imediatamente).
-  **Sem trigger na UI do cliente** — mudança visual exige preview e aprovação.
+  Trigger na UI na variante **V2 aprovada** (ação «Gerar novo link» no toast
+  «Link da sala copiado», com cópia automática do link novo) — ver
+  IMPLEMENTATION_PLAN.md 2.8.
 - **B6 implementado:** `groupIndex` validado (inteiro >= 0 e < length) ANTES do
   acesso à propriedade, rejeição uniforme "Grupo de destino inválido";
   testes de caracterização da Fase 0 atualizados deliberadamente.

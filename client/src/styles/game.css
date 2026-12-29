@@ -591,3 +591,17 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   /* Drag ghost matches the tablet hand card size */
   .drag-ghost-cards .card { width: 58px; height: 86px; }
 }
+
+/* ---------- Invite link toast (B5 V2: rotate action inside the copied toast) ---------- */
+.toast-link {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 52px); left: 50%; transform: translateX(-50%);
+  z-index: 1200; max-width: 92vw; padding: 8px 14px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+  background: rgba(3,21,26,.95); border: 1px solid var(--metal-3); color: var(--text-0);
+  font-size: var(--fs-label); font-weight: 700; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.6);
+}
+.toast-action {
+  min-height: 34px; padding: 5px 10px; border: 1px solid var(--metal-0); border-radius: 8px;
+  background: linear-gradient(180deg, var(--metal-1), var(--metal-3)); color: #02181a;
+  font: 900 11px 'Segoe UI', system-ui, sans-serif; cursor: pointer;
+}

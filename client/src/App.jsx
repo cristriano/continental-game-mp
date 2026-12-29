@@ -102,6 +102,7 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [error, setError] = useState("");
+  const [linkToast, setLinkToast] = useState("");
   const [connected, setConnected] = useState(() => socket.connected);
   const [selected, setSelected] = useState(new Set());
   const [peekedCardId, setPeekedCardId] = useState(null);
@@ -523,12 +524,12 @@ export default function App() {
     if (typeof window !== "undefined") window.history.replaceState({}, "", window.location.pathname);
   }
 
-  function inviteLink(roomCode = game?.roomCode || code) {
+  function inviteLink(roomCode = game?.roomCode || code, token = game?.inviteToken) {
     if (typeof window === "undefined" || !roomCode) return "";
     const url = new URL(window.location.href);
     url.searchParams.set("room", String(roomCode).toUpperCase());
     // The invite token lets the recipient join without the room password.
-    if (game?.inviteToken) url.searchParams.set("convite", game.inviteToken);
+    if (token) url.searchParams.set("convite", token);
     return url.toString();
   }
 
@@ -537,11 +538,34 @@ export default function App() {
     if (!link) return;
     try {
       await navigator.clipboard?.writeText(link);
-      setError("Link da sala copiado.");
-      trackedTimeout(()=>setError(""), 1800);
+      // B5 V2 (approved preview): the copied toast carries the rotate action.
+      setLinkToast("copied");
+      trackedTimeout(()=>setLinkToast(""), 6000);
     } catch {
       setError(link);
     }
+  }
+
+  async function rotateInvite() {
+    const roomCode = (game?.roomCode || code || "").toUpperCase();
+    if (!roomCode || !canRotateInvite) return;
+    socket.emit("rotate_invite", { code: roomCode }, async (res) => {
+      if (!res?.ok) {
+        setLinkToast("");
+        setError(res?.error || "Não foi possível gerar um novo link.");
+        trackedTimeout(()=>setError(""), 2600);
+        return;
+      }
+      const link = inviteLink(res.code || roomCode, res.inviteToken);
+      try {
+        await navigator.clipboard?.writeText(link);
+        setLinkToast("rotated");
+        trackedTimeout(()=>setLinkToast(""), 3500);
+      } catch {
+        setLinkToast("");
+        setError(link);
+      }
+    });
   }
 
 
@@ -649,6 +673,8 @@ export default function App() {
   // caused phantom "Voltar a entrar" buttons and wrong Sair behavior.
   const viewerSeatId = game?.spectator ? null : (game?.viewerSeatId || seatId);
   const me = game?.players?.find(p => p.id === viewerSeatId);
+  // B5 V2: only seated humans may rotate the invite token (the server enforces this too).
+  const canRotateInvite = !!me && me.type === "human" && !game?.spectator;
   const round = ROUNDS[game?.roundIndex || 0];
   const topDiscard = game?.discardTop;
   const isMyTurn = game?.turn === viewerSeatId;
@@ -1311,6 +1337,14 @@ export default function App() {
       </div>
 
       {error && <div className="toast-error">{error}</div>}
+      {linkToast && (
+        <div className="toast-link" role="status">
+          <span>{linkToast === "copied" ? "Link da sala copiado." : "Novo link gerado e copiado. O anterior deixou de funcionar."}</span>
+          {linkToast === "copied" && canRotateInvite && (
+            <button type="button" className="toast-action" onClick={rotateInvite}>Gerar novo link</button>
+          )}
+        </div>
+      )}
 
       <div
         className="table-felt"

@@ -115,12 +115,12 @@ Executada nesta sessão, **sem commit e sem deploy** (tudo por commitar, sujeito
 
 ### 2.7 Execução da Fase 1 (2026-12-29) — estado real
 
-Executada na mesma sessão após aprovação do gate da Fase 0 e push autorizado dos commits da Fase 0 (`aae3bcd..5b8d1b4`; Vercel verificado por hash de asset, Render `/health` OK). **Commit/push da Fase 1 pendente de autorização do utilizador.**
+Executada na mesma sessão após aprovação do gate da Fase 0 e push autorizado dos commits da Fase 0 (`aae3bcd..5b8d1b4`; Vercel verificado por hash de asset, Render `/health` OK). **Commit `b75ccbf`; push `5b8d1b4..b75ccbf` autorizado e verificado** (Vercel por hash de asset, Render `/health` OK). Trigger B5 na UI: ver 2.8.
 
 **Implementado:**
 - **E9:** `PHASE` partilhada no servidor (`gameSocket.js`, `roomManager.js`) e no cliente (`App.jsx`, `NewLobby.jsx`, `GameModals.jsx`); zero literais remanescentes; hook E2E `data-phase` mantém o valor cru.
 - **B1/B2:** rate limiting por IP (primeira entrada de `X-Forwarded-For`, fallback `handshake.address`; assunção documentada sobre a Render) e limite de reconnect; thresholds overrideáveis por env `RATE_LIMIT_*_PER_MIN` (defaults de produção inalterados) para workflows E2E locais que partilham 127.0.0.1.
-- **B3:** passwords apenas como scrypt `salt:hash` (`server/src/security.js`); **B4:** `safeEqual` (timingSafeEqual) para `seatToken` e `inviteToken`; **B5:** `rotateInviteToken` + evento `rotate_invite` (só humanos sentados) — **sem trigger na UI** (mudança visual exige preview/aprovação).
+- **B3:** passwords apenas como scrypt `salt:hash` (`server/src/security.js`); **B4:** `safeEqual` (timingSafeEqual) para `seatToken` e `inviteToken`; **B5:** `rotateInviteToken` + evento `rotate_invite` (só humanos sentados); trigger na UI na variante V2 aprobada pelo utilizador — ver 2.8.
 - **B6:** `groupIndex` validado antes do acesso à propriedade (inteiro >= 0 e < length; rejeição uniforme); caracterizações da Fase 0 atualizadas deliberadamente. **B8:** colisão de códigos de sala com retry (25 tentativas) e gerador injetável para testes.
 - **C1:** `server/src/payloads.js` (schemas de shape; regras de jogo no motor). **C4:** bounds em `dealRound` (`INVALID_ROUND`).
 - **E2 (dual-format):** eventos estruturados com `seq` monotónico no motor (`game.events`, cap 50) + `publicGameStateFor.events`; log PT intacto; cliente anima por eventos com fallback legacy de parsing do log.
@@ -130,11 +130,25 @@ Executada na mesma sessão após aprovação do gate da Fase 0 e push autorizado
 **Verificação (executada):** suite **188/188** verde (20 testes novos); build do cliente OK; `flows-test.cjs` OK sem erros; `home-test.cjs` 11/11 (link de convite, prompt de password, reconnect); PWA **18/18** contra preview local; smoke visual 5 views + regressão D12 OK; processos parados no fim.
 
 **Achados registados:**
-1. `room-list-test.cjs` tem 1 check **stale** ("sala em jogo sai da lista") que contradiz a functionality aprovada de salas em jogo visíveis (D12); a lógica de listagem é idêntica já em `aae3bcd` — pré-existente, não é regressão da Fase 1. Atualizar o script requer decisão do utilizador (ficheiro fora do repo).
-2. B5 sem trigger na UI do cliente (pendente de preview/aprovação).
+1. `room-list-test.cjs` tem 1 check **stale** ("sala em jogo sai da lista") que contradiz a funcionalidade aprovada de salas em jogo visíveis (D12); a lógica de listagem é idêntica já em `aae3bcd` — pré-existente, não é regressão da Fase 1. Atualizar o script requer decisão do utilizador (ficheiro fora do repo).
+2. B5 sem trigger na UI do cliente — **resolvido em 2.8** (variante V2 aprovada via preview temporária).
 3. Assunção B1 documentada: Render sobrescreve `X-Forwarded-For`; reavaliar se o serviço for algum dia exposto sem proxy.
 
-**Gate da Fase 1 (apresentado, aguarda aprovação):** testes de payload/reconnect/password verdes (cobertos por C1/B2/B3 + suite); animações e E2E em dual-format sem regressões (flows-test + home-test + smoke); identidade por tab preservada (E8 mantém sessionStorage por tab; home-test cobre refresh/reconnect). B7/B9 permanecem para a Fase 9. F6-L1 permanece registado para as Fases 2/5 conforme decisão do utilizador.
+**Gate da Fase 1 (apresentado e aprovado pelo utilizador):** testes de payload/reconnect/password verdes (cobertos por C1/B2/B3 + suite); animações e E2E em dual-format sem regressões (flows-test + home-test + smoke); identidade por tab preservada (E8 mantém sessionStorage por tab; home-test cobre refresh/reconnect). B7/B9 permanecem para a Fase 9. F6-L1 permanece registado para as Fases 2/5 conforme decisão do utilizador.
+
+### 2.8 Trigger B5 na UI — variante V2 (2026-12-29) — estado real
+
+Preview temporária `client/public/preview-rotate.html` (commit `f7a5e6d`, push verificado na Vercel) com 3 variantes (V1/V2/V3); o utilizador aprovou a **V2**: ação «Gerar novo link» dentro do toast «Link da sala copiado».
+
+**Implementado (apenas cliente; servidor inalterado):**
+- Toast próprio `.toast-link` (estado `linkToast`) para «Link da sala copiado.» — antes usava o toast de erro; duração 6 s para dar tempo à ação.
+- Ação «Gerar novo link» (`button.toast-action`) dentro do toast, visível só para humanos sentados (`canRotateInvite`); emite `rotate_invite` e, no ack OK, copia automaticamente o link novo (`inviteLink(code, token)` parametrizado com o token do ack) e mostra «Novo link gerado e copiado. O anterior deixou de funcionar.» (3,5 s).
+- Erro do ack vai para o toast de erro; falha de clipboard mostra o link (fallback anterior preservado).
+- CSS no fim de `game.css` (`.toast-link`, `.toast-action`); hooks E2E intactos; sem mudanças de regras.
+
+**Verificação (executada):** suite do servidor **188/188**; build do cliente OK; E2E novo `b5-rotate-v2-test.cjs` (fora do repo) **15/15 ALL OK** — toast com ação, rotação, auto-cópia do link novo, token antigo rejeitado (prompt de password), token novo entra sem password pelo fluxo real `?room=...&convite=...`, re-cópia usa o token novo; regressões `flows-test` OK sem erros e `home-test` 11/11 ALL OK; screenshots em `D:\Pessoal\tools\browser\shots\b5-v2-toast.png` e `b5-v2-rotated.png`; processos parados no fim.
+
+**Commit/push:** autorizados pelo utilizador; a preview temporária `preview-rotate.html` é removida no mesmo commit.
 
 ## 3. Instruções de trabalho obrigatórias
 
