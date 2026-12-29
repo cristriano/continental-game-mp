@@ -1,4 +1,4 @@
-import { ROUNDS } from "../../../shared/constants.js";
+import { ROUNDS, CONTRA_MODE } from "../../../shared/constants.js";
 import { displayName, totalsByPlayer, rankingForGame } from "../cardUtils.js";
 import { PlayingCard } from "./PlayingCard.jsx";
 
@@ -75,7 +75,14 @@ export function RulesModal({ onClose }) {
           </section>
           <section>
             <h3>Pegar na carta do descarte</h3>
-            <p>Quando um jogador descarta, os outros (por ordem) podem <b>pegar essa carta</b> antes de o jogo seguir — aparece o aviso <b>«Queres a carta?»</b>. Se a carta não for do jogador imediatamente anterior a ti, levas também <b>1 carta de multa</b> do monte («+ multa»). Depois de pegares tens de descartar.</p>
+            {CONTRA_MODE === "tap" ? (
+              <>
+                <p>Quando um jogador descarta, o próximo decide <b>tocando na carta do descarte</b> (leva-a <b>grátis</b> e depois descarta) ou <b>no baralho</b> (passa a decisão aos seguintes e no fim recebe uma carta do baralho).</p>
+                <p>Os seguintes decidem pela ordem: tocam na carta para a levar <b>+ 1 carta de multa</b> do monte (a pilha mostra o aviso «+ multa») ou no botão <b>«Passo»</b> por baixo da pilha. Cada decisão tem <b>10 segundos</b> — quem não tocar passa automaticamente.</p>
+              </>
+            ) : (
+              <p>Quando um jogador descarta, os outros (por ordem) podem <b>pegar essa carta</b> antes de o jogo seguir — aparece o aviso <b>«Queres a carta?»</b>. Se a carta não for do jogador imediatamente anterior a ti, levas também <b>1 carta de multa</b> do monte («+ multa»). Depois de pegares tens de descartar.</p>
+            )}
             <p>Quem já abriu só pode pegar <b>sem multa</b> (a carta do jogador imediatamente anterior). No início da mão, se o primeiro jogador pegar do monte em vez do descarte inicial, os outros podem pegar essa carta — sempre com multa.</p>
           </section>
           <section>

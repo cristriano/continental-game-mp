@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { buildDeck, shuffle } from "../src/engine/deck.js";
 import { cardPoints } from "../src/engine/scoring.js";
 import { isValidTrio, isValidSequence, validateContract, canAddCardToMeld } from "../src/engine/validation.js";
-import { ROUNDS, PHASE, TURN_ORDER } from "../../shared/constants.js";
+import { ROUNDS, PHASE, TURN_ORDER, CONTRA_MODE } from "../../shared/constants.js";
 import { contraNeedsPenalty, FREE_DISCARD_FROM } from "../../shared/rules.js";
 import {
   createEmptyGame, addHuman, addBot, publicGameStateFor,
   requestStartGame, drawDeck, drawDiscard, discardCard, nextRound, reconnectHuman, passContra,
-  autoPlayTurn,
+  autoPlayTurn, buyContra, setContraMode,
 } from "../src/engine/gameEngine.js";
 
 const card = (value, suit, extra = {}) => ({ id: `${value}${suit}-${Math.random()}`, value, suit, isJoker: false, ...extra });
@@ -398,18 +398,23 @@ describe("turn timer — autoPlayTurn", () => {
     assert.ok(!game.players.find(p => p.id === a.id).cards.some(c => c.id === taken.id));
   });
 
-  test("auto-passes a contra window", () => {
-    const { game, a, b } = newFullGame();
-    // Hand-craft a contra window where Bob is the only decider.
-    game.phase = PHASE.CONTRA;
-    game.turn = b.id;
-    game.contra = { cardId: game.discardPile[0].id, discardedBy: a.id, pendingTurn: a.id, queue: [b.id] };
+  test("auto-passes a contra window (popup mode: classic DRAW choice)", () => {
+    setContraMode("popup");
+    try {
+      const { game, a, b } = newFullGame();
+      // Hand-craft a contra window where Bob is the only decider.
+      game.phase = PHASE.CONTRA;
+      game.turn = b.id;
+      game.contra = { cardId: game.discardPile[0].id, discardedBy: a.id, pendingTurn: a.id, queue: [b.id] };
 
-    assert.ok(autoPlayTurn(game));
+      assert.ok(autoPlayTurn(game));
 
-    assert.equal(game.turn, a.id, "play continues with the pending player");
-    assert.equal(game.phase, PHASE.DRAW);
-    assert.ok(game.log.some(m => m.includes("passa automaticamente")));
+      assert.equal(game.turn, a.id, "play continues with the pending player");
+      assert.equal(game.phase, PHASE.DRAW);
+      assert.ok(game.log.some(m => m.includes("passa automaticamente")));
+    } finally {
+      setContraMode(CONTRA_MODE);
+    }
   });
 
   test("does nothing on a bot turn or a non-actionable phase", () => {
@@ -479,5 +484,106 @@ describe("addToMeldMany", () => {
     assert.equal(bob.meldedGroups[0].cards.length, 3, "nothing was added");
     const alice = game.players.find(p => p.id === a.id);
     assert.equal(alice.cards.length, 3, "hand untouched");
+  });
+});
+
+describe("contra — tap mode (CONTRA_MODE \"tap\")", () => {
+  // Full table: Alice (seat1), Bob (seat2) + 2 bots (seat3, seat4).
+  // Turn order: seat1 → seat4 → seat3 → seat2 → seat1.
+  function fullGame() {
+    const game = createEmptyGame("TAP01");
+    const a = addHuman(game, "socket-a", "Alice");
+    const b = addHuman(game, "socket-b", "Bob");
+    addBot(game); addBot(game);
+    requestStartGame(game, a.id);
+    requestStartGame(game, b.id);
+    const bot = game.players.find(p => p.type === "bot"); // seat3
+    return { game, a, b, bot };
+  }
+
+  test("all pass: discarded card stays on the pile, pending player auto-draws from the deck", () => {
+    setContraMode("tap");
+    try {
+      const { game, a, b, bot } = fullGame();
+      const pileTopId = game.discardPile[0].id;
+      const handBefore = b.cards.length;
+      const deckBefore = game.drawPile.length;
+      // Bot (seat3) "discarded"; Bob (seat2) is the pending player, Alice next.
+      game.phase = PHASE.CONTRA;
+      game.turn = b.id;
+      game.contra = { cardId: pileTopId, discardedBy: bot.id, pendingTurn: b.id, queue: [b.id, a.id] };
+
+      passContra(game, b.id);
+      passContra(game, a.id);
+
+      assert.equal(game.phase, PHASE.DISCARD, "pending player goes straight to discard");
+      assert.equal(game.turn, b.id);
+      assert.equal(b.cards.length, handBefore + 1, "auto-drew one deck card");
+      assert.equal(game.drawPile.length, deckBefore - 1);
+      assert.equal(game.discardPile[0].id, pileTopId, "discarded card stays on the pile");
+      assert.ok(game.log.some(m => m.includes("pegou uma carta do baralho")));
+    } finally { setContraMode(CONTRA_MODE); }
+  });
+
+  test("interceptor buys with multa: card + penalty, then pending player auto-draws", () => {
+    setContraMode("tap");
+    try {
+      const { game, a, b, bot } = fullGame();
+      const pileTopId = game.discardPile[0].id;
+      const aliceBefore = a.cards.length;
+      const bobBefore = b.cards.length;
+      game.phase = PHASE.CONTRA;
+      game.turn = b.id;
+      game.contra = { cardId: pileTopId, discardedBy: bot.id, pendingTurn: b.id, queue: [b.id, a.id] };
+
+      passContra(game, b.id); // pending player passes
+      buyContra(game, a.id);  // Alice (seat1) intercepts: her free seat is seat2, not seat3 -> multa
+
+      assert.equal(a.cards.length, aliceBefore + 2, "card + penalty card");
+      assert.ok(a.cards.some(c => c.id === pileTopId), "interceptor got the discarded card");
+      assert.equal(b.cards.length, bobBefore + 1, "pending player auto-drew from the deck");
+      assert.equal(game.phase, PHASE.DISCARD);
+      assert.equal(game.turn, b.id);
+      assert.ok(game.log.some(m => m.includes("fora de vez + multa")));
+    } finally { setContraMode(CONTRA_MODE); }
+  });
+
+  test("pending player buys free: keeps the card, must discard, no auto-draw", () => {
+    setContraMode("tap");
+    try {
+      const { game, b, bot } = fullGame();
+      const pileTopId = game.discardPile[0].id;
+      const handBefore = b.cards.length;
+      const deckBefore = game.drawPile.length;
+      game.phase = PHASE.CONTRA;
+      game.turn = b.id;
+      game.contra = { cardId: pileTopId, discardedBy: bot.id, pendingTurn: b.id, queue: [b.id] };
+
+      buyContra(game, b.id); // Bob's free seat IS seat3 (the discarder) -> free
+
+      assert.equal(b.cards.length, handBefore + 1, "only the bought card");
+      assert.equal(game.drawPile.length, deckBefore, "no penalty and no auto-draw");
+      assert.ok(b.cards.some(c => c.id === pileTopId));
+      assert.equal(game.phase, PHASE.DISCARD, "must discard after the free pickup");
+      assert.equal(game.turn, b.id);
+    } finally { setContraMode(CONTRA_MODE); }
+  });
+
+  test("timeout auto-pass resolves with an automatic deck draw for the pending player", () => {
+    setContraMode("tap");
+    try {
+      const { game, b, bot } = fullGame();
+      const handBefore = b.cards.length;
+      game.phase = PHASE.CONTRA;
+      game.turn = b.id;
+      game.contra = { cardId: game.discardPile[0].id, discardedBy: bot.id, pendingTurn: b.id, queue: [b.id] };
+
+      assert.ok(autoPlayTurn(game)); // Bob times out -> auto-pass
+
+      assert.equal(game.phase, PHASE.DISCARD);
+      assert.equal(game.turn, b.id);
+      assert.equal(b.cards.length, handBefore + 1, "pending player auto-drew after the auto-pass");
+      assert.ok(game.log.some(m => m.includes("passa automaticamente")));
+    } finally { setContraMode(CONTRA_MODE); }
   });
 });

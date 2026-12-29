@@ -1,5 +1,5 @@
 import { nanoid } from "nanoid";
-import { ROUNDS, PHASE, TURN_ORDER } from "../../../shared/constants.js";
+import { ROUNDS, PHASE, TURN_ORDER, CONTRA_MODE } from "../../../shared/constants.js";
 import { contraNeedsPenalty } from "../../../shared/rules.js";
 import { buildDeck, shuffle } from "./deck.js";
 import { validateContract, canAddCardToMeld, normalizeMeldGroup } from "./validation.js";
@@ -7,6 +7,14 @@ import { cardPoints } from "./scoring.js";
 import { chooseDrawSource, chooseBestDiscard, shouldBotBuyContra, tryAutoPlaceOnMelds, findContractMelds } from "./botAI.js";
 
 const MAX_LOG_ENTRIES = 200;
+
+// Contra UI mode lives in a single flag (shared/constants.js) so the pop-up
+// can be re-enabled with a one-line change. The engine keeps both behaviours;
+// tests swap the mode through setContraMode.
+let contraMode = CONTRA_MODE;
+export function getContraMode() { return contraMode; }
+export function setContraMode(mode) { contraMode = mode; }
+
 function logEvent(game, message) {
   game.log.unshift(message);
   if (game.log.length > MAX_LOG_ENTRIES) game.log.length = MAX_LOG_ENTRIES;
@@ -319,6 +327,19 @@ function continueAfterContra(game, nextPlayerId, mustDiscard) {
 
   if (afterAction === "drawDeck") {
     return drawDeckDirect(game, nextPlayerId);
+  }
+
+  // Tap mode: the next player already chose the deck by tapping it to pass,
+  // so when the window resolves the deck card is dealt automatically — no
+  // DRAW-phase choice, and the discarded card stays on the pile. Popup mode
+  // keeps the classic DRAW-phase choice.
+  if (getContraMode() === "tap" && !mustDiscard) {
+    try {
+      return drawDeckDirect(game, nextPlayerId);
+    } catch {
+      // Deck empty: fall through to the classic DRAW phase so the player
+      // can still take the pile card.
+    }
   }
 
   game.turn = nextPlayerId;

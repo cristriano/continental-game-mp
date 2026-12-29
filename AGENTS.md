@@ -64,6 +64,7 @@ cd server && npm.cmd test             # node:test, suite em server/tests/
 - **Ligação do cliente** (`client/src/socket.js`): usa `import.meta.env.VITE_SERVER_URL` em build; senão deriva do hostname (`localhost` → `http://localhost:3001`; LAN → mesmo IP na porta 3001). `window.__socket` fica exposto para os testes E2E; `SOCKET_URL` é exportado para fetchs (ex.: `/api/rooms`).
 - **CORS no servidor** (`server/src/server.js`): allowlist por `CLIENT_ORIGIN` (variável de ambiente separada por vírgulas). Sem `CLIENT_ORIGIN` em prod, degrada para permitir todas as origens (decisão deliberada, incidente 12/2026). Fora de prod, origens localhost/LAN são permitidas por regex.
 - **Hint de fase** (`.table-hint`): "Pega numa carta" (draw), "Descarte ou abre" (discard), "A aguardar …" (outro jogador) — útil para os testes E2E.
+- **Modo do contra** (`CONTRA_MODE` em `shared/constants.js`): `"tap"` (atual) = sem modal; quem decide toca na carta da pilha para a levar (com multa se aplicável — nota «+ multa» sobre a pilha) ou no baralho / botão «Passo» para passar; janela de 10s (`CONTRA_DECISION_MS`, timeout = auto-pass); ao resolver, o jogador seguinte recebe automaticamente uma carta do baralho. `"popup"` = o modal clássico «Queres a carta?» (código mantido, reativar = mudar a flag). O motor expõe `setContraMode()` para testes; E2E: `D:\Pessoal\tools\browser\contra-tap-test.cjs`. NOTA para scripts E2E: no modo tap a fase «Pega numa carta» pode nunca aparecer (auto-draw) — esperar por «Descarte ou abre» também.
 
 ## Testes E2E
 

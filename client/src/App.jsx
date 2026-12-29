@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket, SOCKET_URL } from "./socket";
-import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS } from "../../shared/constants.js";
+import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
 import { PlayingCard } from "./ui/PlayingCard.jsx";
@@ -533,6 +533,16 @@ export default function App() {
   const canDiscard = isMyTurn && game?.phase === "discard";
   const canContra = isMyTurn && game?.phase === "contra" && game?.contra?.cardId;
   const contraCard = game?.discardPile?.find(c => c.id === game?.contra?.cardId);
+  // Tap-mode contra (CONTRA_MODE "tap"): no modal — the decider taps the pile
+  // card to buy or the deck / «Passo» button to pass. The «+ multa» note shows
+  // only for queued viewers who would pay a penalty (never for the pending
+  // player, whose pickup is free).
+  const contraTapMode = CONTRA_MODE === "tap";
+  const inContraWindow = !!game?.contra?.cardId && game?.phase === "contra";
+  const contraIsDecider = inContraWindow && game.turn === viewerSeatId;
+  const contraIsPending = inContraWindow && game?.contra?.pendingTurn === viewerSeatId;
+  const contraInQueue = inContraWindow && (game?.contra?.queue || []).includes(viewerSeatId);
+  const contraNote = contraInQueue && contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy) ? "+ multa" : null;
   const roomFull = (game?.players || []).filter(p => p.type !== "empty").length >= 4;
   const actionBlocked = pendingAction && game?.phase !== "lobby";
   const humanSeats = (game?.players || []).filter(p => p.type === "human");
@@ -1070,7 +1080,11 @@ export default function App() {
     );
   }
 
-  const hint = canContra
+  const hint = inContraWindow && contraTapMode
+    ? (contraIsDecider
+        ? (contraIsPending ? "Toca na carta ou no baralho" : "Toca na carta ou em Passo")
+        : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`)
+    : canContra
     ? "Decide se pegas na carta"
     : canDraw
       ? "Pega numa carta"
@@ -1177,6 +1191,13 @@ export default function App() {
                 discardRef={discardPileRef}
                 onDiscardDragOver={e => canDiscard && e.preventDefault()}
                 onDiscardDrop={onDiscardDrop}
+                contraTap={contraTapMode && inContraWindow ? {
+                  isDecider: contraIsDecider,
+                  isPendingTurn: contraIsPending,
+                  note: contraNote,
+                  onBuy: () => !actionBlocked && action("buyContra"),
+                  onPass: () => !actionBlocked && action("passContra"),
+                } : null}
               />
             )}
           </div>
@@ -1246,7 +1267,7 @@ export default function App() {
         </div>
       ))}
 
-      {canContra && (
+      {canContra && !contraTapMode && (
         <ContraModal
           card={contraCard}
           needsPenalty={contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy)}

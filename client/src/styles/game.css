@@ -217,6 +217,9 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
      the center column fits seat + melds + piles + my strip + actions + hand */
   .center-piles { top: 104px; transform: translateX(-50%); gap: 6px; }
   .center-piles .card.size-md { width: 36px; height: 52px; }
+  /* landscape phones are height-tight: the «+ multa» note sits beside the
+     discard card instead of above it (no room for the enlarged gap) */
+  .contra-note { top: 50%; right: -12px; left: auto; transform: translateY(-50%); }
 
   /* the adjacent seat already shows the owner's name — the in-zone caption
      only added height (it pushed the top zone's groups onto the hint) */
@@ -464,4 +467,19 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .hand-actions { gap: 4px; padding-inline: 6px; }
   .hand-actions .btn { padding-inline: 7px; }
   .sel-badge { font-size: 9px; padding: 1px 6px; }
+}
+
+/* ---------- Contra tap mode (CONTRA_MODE "tap") ----------
+   The «+ multa» note and the «Passo» button are absolutely positioned inside
+   .discard-col so the piles never shift layout when a contra window opens. */
+.discard-col { position: relative; display: flex; }
+.contra-note {
+  position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+  z-index: 5; pointer-events: none; white-space: nowrap;
+  font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+  background: rgba(252,165,165,.14); color: var(--warn); border: 1px solid var(--warn);
+}
+.contra-pass-btn {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; z-index: 5;
 }

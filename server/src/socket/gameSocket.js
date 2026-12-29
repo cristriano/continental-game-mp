@@ -24,9 +24,10 @@ import {
   autoPlayTurn,
   addToMeldMany,
   removePlayer,
+  getContraMode,
 } from "../engine/gameEngine.js";
 
-import { PHASE, TURN_TIMEOUT_MS } from "../../../shared/constants.js";
+import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS } from "../../../shared/constants.js";
 
 // Turn timer. Each decision window (draw, discard, and each contra decision)
 // gets up to TURN_TIMEOUT ms and is broadcast as turnEndsAt so every client
@@ -57,6 +58,12 @@ function syncTurnTimer(io, roomCode, game) {
     (game.phase === PHASE.DRAW || game.phase === PHASE.DISCARD || game.phase === PHASE.CONTRA);
   const prev = turnTimers.get(roomCode);
 
+  // Tap mode shortens only the contra decision windows (CONTRA_DECISION_MS);
+  // every other window (draw, discard) keeps TURN_TIMEOUT.
+  const windowMs = game.phase === PHASE.CONTRA && getContraMode() === "tap"
+    ? CONTRA_DECISION_MS
+    : TURN_TIMEOUT;
+
   if (!inTurnPhase) {
     if (prev) clearTurnTimer(roomCode);
     game.turnEndsAt = null;
@@ -70,17 +77,17 @@ function syncTurnTimer(io, roomCode, game) {
   const sameWindow = prev && prev.turn === game.turn && prev.phase === game.phase;
   if (sameWindow) {
     game.turnEndsAt = prev.deadline;
-    game.turnTimeoutMs = TURN_TIMEOUT;
+    game.turnTimeoutMs = windowMs;
     return;
   }
 
   if (prev) clearTurnTimer(roomCode);
-  const deadline = Date.now() + TURN_TIMEOUT;
+  const deadline = Date.now() + windowMs;
   game.turnEndsAt = deadline;
-  game.turnTimeoutMs = TURN_TIMEOUT;
+  game.turnTimeoutMs = windowMs;
   let timer = null;
   if (armAutoPlay) {
-    timer = setTimeout(() => { onTurnTimeout(io, roomCode, game.turn); }, TURN_TIMEOUT);
+    timer = setTimeout(() => { onTurnTimeout(io, roomCode, game.turn); }, windowMs);
     timer.unref?.();
   }
   turnTimers.set(roomCode, { turn: game.turn, phase: game.phase, deadline, timer });
