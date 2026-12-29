@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#010809" />
+  <title>Continental — Preview do trigger B5 (novo link de convite)</title>
+  <style>
+    :root {
+      --felt-0: #0a3038; --felt-1: #07262b; --felt-2: #03151a; --felt-3: #010809;
+      --wood-0: #161618; --wood-1: #0e0e10; --wood-3: #050506;
+      --metal-0: #c8f0f2; --metal-1: #9fd8dc; --metal-2: #7fd4d8; --metal-3: #3d5a66; --metal-4: #23383f;
+      --text-0: #e6f4f5; --text-1: #b8d4d8; --text-2: #5a8a90; --ok: #86efac; --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--felt-3); color: var(--text-1); font-family: Georgia, 'Times New Roman', serif; }
+    button { font: inherit; cursor: pointer; }
+    .page { max-width: 1180px; margin: 0 auto; padding: 22px 18px 40px; font-family: 'Segoe UI', system-ui, sans-serif; }
+    h1 { margin: 0 0 6px; color: var(--metal-2); font-size: 24px; letter-spacing: .04em; }
+    .subtitle { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+    .notice { margin: 14px 0; padding: 10px 12px; border: 1px solid var(--metal-3); border-radius: 10px; background: rgba(127,212,216,.06); color: var(--text-1); font-size: 13px; line-height: 1.5; }
+    .notice strong { color: var(--metal-2); }
+    .variant { margin: 26px 0 8px; padding: 16px; border: 1px solid var(--metal-3); border-radius: 14px; background: rgba(10,48,56,.35); }
+    .variant h2 { margin: 0 0 4px; color: var(--metal-1); font-size: 18px; }
+    .variant .desc { margin: 0 0 12px; color: var(--text-1); font-size: 13px; line-height: 1.5; }
+    .demo { border: 1px solid var(--metal-4); border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 80%, var(--felt-3) 100%); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: linear-gradient(90deg, var(--wood-0), var(--wood-1), var(--wood-3)); border-bottom: 2px solid var(--metal-3); }
+    .brand { color: var(--metal-2); font-weight: 900; letter-spacing: .12em; text-shadow: 0 2px 3px #000; white-space: nowrap; font-size: 15px; }
+    .round { color: var(--text-2); font-size: 11px; font-weight: 700; text-align: center; }
+    .actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .btn { min-height: 44px; padding: 7px 10px; border: 1px solid var(--metal-3); border-radius: 8px; background: linear-gradient(180deg, var(--wood-0), var(--wood-3)); color: var(--text-1); box-shadow: 0 2px 5px rgba(0,0,0,.5); font-size: 11px; font-weight: 900; }
+    .btn.accent { background: linear-gradient(180deg, var(--metal-1), var(--metal-3)); color: #02181a; border-color: var(--metal-0); }
+    .btn.ghost { opacity: .55; }
+    .stage { position: relative; min-height: 190px; padding: 18px 14px; }
+    .stage-label { color: var(--text-2); font-size: 11px; margin: 0 0 10px; }
+    .toast { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--metal-3); border-radius: 10px; background: rgba(0,0,0,.72); color: var(--text-0); font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+    .toast .btn { min-height: 34px; padding: 5px 10px; }
+    .dialog-backdrop { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(1,8,9,.66); }
+    .dialog { width: min(360px, 92%); padding: 16px; border: 1px solid var(--metal-3); border-radius: 12px; background: linear-gradient(180deg, var(--wood-0), var(--wood-1)); box-shadow: 0 18px 50px rgba(0,0,0,.8); }
+    .dialog h3 { margin: 0 0 8px; color: var(--metal-1); font-size: 15px; }
+    .dialog p { margin: 0 0 14px; color: var(--text-1); font-size: 13px; line-height: 1.5; }
+    .dialog .actions { justify-content: flex-end; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+    .panel { padding: 10px 12px; border: 1px solid var(--metal-4); border-radius: 10px; background: rgba(0,0,0,.25); }
+    .panel h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    .panel.pro h4 { color: var(--ok); }
+    .panel.con h4 { color: var(--warn); }
+    .panel ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+    th, td { padding: 8px 10px; border: 1px solid var(--metal-4); text-align: left; vertical-align: top; }
+    th { color: var(--metal-2); background: rgba(0,0,0,.3); }
+    .foot { margin-top: 18px; color: var(--text-2); font-size: 12px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Preview do trigger B5 — gerar novo link de convite</h1>
+    <p class="subtitle">
+      O servidor já tem o evento <strong>rotate_invite</strong> (Fase 1, B5): gera um token novo, invalida o link anterior
+      e só é aceite por humanos sentados. Esta preview serve apenas para escolher <strong>onde vive o botão na interface</strong>.
+      Não altera regras do jogo. Clica nos botões para simular o fluxo.
+    </p>
+    <div class="notice">
+      Contexto: o botão <strong>Link</strong> na barra superior copia o link de convite da sala. Salas com password partilham
+      esse link; quem o tiver pode tentar entrar. Gerar um link novo é útil quando o link foi partilhado além do grupo de jogadores.
+    </div>
+
+    <!-- V1 -->
+    <section class="variant">
+      <h2>V1 — Botão «Novo link» na barra superior (só em salas com password)</h2>
+      <p class="desc">Aparece ao lado de «Link», apenas para humanos sentados em salas com password. Pede confirmação e copia o link novo automaticamente.</p>
+      <div class="demo">
+        <div class="topbar">
+          <span class="brand">CONTINENTAL</span>
+          <span class="round">Sala ABC123 · Ronda 2 · com password</span>
+          <span class="actions">
+            <button class="btn" type="button">Regras</button>
+            <button class="btn" type="button" data-v1="copy">Link</button>
+            <button class="btn accent" type="button" data-v1="rotate">Novo link</button>
+            <button class="btn" type="button">Sair</button>
+          </span>
+        </div>
+        <div class="stage">
+          <p class="stage-label">Simulação: clica em «Novo link».</p>
+          <div class="toast" data-v1-toast hidden>Link copiado.</div>
+          <div class="dialog-backdrop" data-v1-confirm hidden>
+            <div class="dialog">
+              <h3>Gerar novo link de convite?</h3>
+              <p>O link atual deixa de funcionar imediatamente. Os jogadores já sentados não são afetados.</p>
+              <div class="actions">
+                <button class="btn" type="button" data-v1="cancel">Cancelar</button>
+                <button class="btn accent" type="button" data-v1="confirm">Gerar e copiar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="panel pro"><h4>Prós</h4><ul>
+          <li>Descobrível: fica visível onde já existe o botão «Link».</li>
+          <li>Só aparece quando faz sentido (salas com password), sem poluir salas abertas.</li>
+          <li>Confirmação evita rotações acidentais.</li>
+        </ul></div>
+        <div class="panel con"><h4>Contras</h4><ul>
+          <li>Ocupa espaço na barra superior, que já tem vários botões (telemóvel).</li>
+          <li>Requer expor no estado público se a sala tem password (campo booleano novo).</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <!-- V2 -->
+    <section class="variant">
+      <h2>V2 — Ação «Gerar novo link» dentro do toast «Link copiado»</h2>
+      <p class="desc">Sem botão novo na barra. Depois de copiar o link, o toast mostra uma ação para o substituir. Desaparece quando o toast fecha.</p>
+      <div class="demo">
+        <div class="topbar">
+          <span class="brand">CONTINENTAL</span>
+          <span class="round">Sala ABC123 · Ronda 2 · com password</span>
+          <span class="actions">
+            <button class="btn" type="button">Regras</button>
+            <button class="btn" type="button" data-v2="copy">Link</button>
+            <button class="btn" type="button">Sair</button>
+          </span>
+        </div>
+        <div class="stage">
+          <p class="stage-label">Simulação: clica em «Link» para ver o toast com a ação.</p>
+          <div class="toast" data-v2-toast hidden>
+            <span>Link copiado.</span>
+            <button class="btn accent" type="button" data-v2="rotate">Gerar novo link</button>
+          </div>
+          <div class="toast" data-v2-done hidden>Novo link gerado e copiado. O anterior deixou de funcionar.</div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="panel pro"><h4>Prós</h4><ul>
+          <li>Zero espaço permanente na barra superior.</li>
+          <li>Contextual: só aparece no momento em que o utilizador mexe no link.</li>
+          <li>Não precisa de saber se a sala tem password para o mostrar (pode limitar-se no cliente ao toast das salas com password, ou deixar sempre).</li>
+        </ul></div>
+        <div class="panel con"><h4>Contras</h4><ul>
+          <li>Menos descobrível: só quem copia o link é que vê a opção.</li>
+          <li>Toast tem pouco tempo de vida; em telemóvel pode ser fácil perder a ação.</li>
+          <li>Se a rotação exigir confirmação, o fluxo fica com dois passos dentro de um elemento temporário.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <!-- V3 -->
+    <section class="variant">
+      <h2>V3 — Botão «Novo link» sempre visível em jogo</h2>
+      <p class="desc">Igual ao V1, mas aparece em todas as salas (com ou sem password) e para qualquer humano sentado. Confirmação igual.</p>
+      <div class="demo">
+        <div class="topbar">
+          <span class="brand">CONTINENTAL</span>
+          <span class="round">Sala XYZ789 · Ronda 1 · sem password</span>
+          <span class="actions">
+            <button class="btn" type="button">Regras</button>
+            <button class="btn" type="button" data-v3="copy">Link</button>
+            <button class="btn accent" type="button" data-v3="rotate">Novo link</button>
+            <button class="btn" type="button">Sair</button>
+          </span>
+        </div>
+        <div class="stage">
+          <p class="stage-label">Simulação: clica em «Novo link».</p>
+          <div class="toast" data-v3-toast hidden>Novo link gerado e copiado. O anterior deixou de funcionar.</div>
+          <div class="dialog-backdrop" data-v3-confirm hidden>
+            <div class="dialog">
+              <h3>Gerar novo link de convite?</h3>
+              <p>O link atual deixa de funcionar imediatamente. Os jogadores já sentados não são afetados.</p>
+              <div class="actions">
+                <button class="btn" type="button" data-v3="cancel">Cancelar</button>
+                <button class="btn accent" type="button" data-v3="confirm">Gerar e copiar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="panel pro"><h4>Prós</h4><ul>
+          <li>Comportamento uniforme: o botão está sempre no mesmo sítio.</li>
+          <li>Não precisa de campo novo no estado público (não depende de saber se há password).</li>
+          <li>Útil também em salas abertas quando o link circula além do grupo.</li>
+        </ul></div>
+        <div class="panel con"><h4>Contras</h4><ul>
+          <li>Em salas sem password o link novo não acresce segurança real (a entrada é livre na mesma).</li>
+          <li>Mais um botão permanente na barra superior.</li>
+          <li>Pode induzir expectativa de proteção que a sala aberta não tem.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section class="variant">
+      <h2>Comparação rápida</h2>
+      <table>
+        <tr><th></th><th>V1</th><th>V2</th><th>V3</th></tr>
+        <tr><td>Onde vive</td><td>Barra superior, ao lado de «Link»</td><td>Toast «Link copiado»</td><td>Barra superior, sempre</td></tr>
+        <tr><td>Quando aparece</td><td>Só salas com password, humanos sentados</td><td>Depois de copiar o link</td><td>Sempre em jogo, humanos sentados</td></tr>
+        <tr><td>Confirmação</td><td>Sim</td><td>Opcional (recomendado)</td><td>Sim</td></tr>
+        <tr><td>Mudança no servidor</td><td>Campo booleano «tem password» no estado público</td><td>Nenhuma (ou a mesma, se limitarmos por password)</td><td>Nenhuma</td></tr>
+        <tr><td>Espaço na barra</td><td>+1 botão (condicional)</td><td>Nenhum</td><td>+1 botão (sempre)</td></tr>
+      </table>
+      <p class="foot">
+        Nota: em todas as variantes, o servidor continua a ser a autoridade — o evento rotate_invite só é aceite por
+        humanos sentados e invalida o token anterior. Espectadores e sockets sem lugar recebem erro, como já acontece hoje.
+        Esta página é uma preview temporária; será removida após a escolha.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      function $(sel) { return document.querySelector(sel); }
+      function show(el, visible) { if (el) el.hidden = !visible; }
+
+      // V1
+      var v1Confirm = $('[data-v1-confirm]');
+      var v1Toast = $('[data-v1-toast]');
+      document.querySelectorAll('[data-v1]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var action = btn.getAttribute('data-v1');
+          if (action === 'rotate') { show(v1Confirm, true); show(v1Toast, false); }
+          if (action === 'cancel') { show(v1Confirm, false); }
+          if (action === 'confirm') { show(v1Confirm, false); show(v1Toast, true); v1Toast.textContent = 'Novo link gerado e copiado. O anterior deixou de funcionar.'; }
+          if (action === 'copy') { show(v1Toast, true); v1Toast.textContent = 'Link copiado.'; }
+        });
+      });
+
+      // V2
+      var v2Toast = $('[data-v2-toast]');
+      var v2Done = $('[data-v2-done]');
+      document.querySelectorAll('[data-v2]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var action = btn.getAttribute('data-v2');
+          if (action === 'copy') { show(v2Toast, true); show(v2Done, false); }
+          if (action === 'rotate') { show(v2Toast, false); show(v2Done, true); }
+        });
+      });
+
+      // V3
+      var v3Confirm = $('[data-v3-confirm]');
+      var v3Toast = $('[data-v3-toast]');
+      document.querySelectorAll('[data-v3]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var action = btn.getAttribute('data-v3');
+          if (action === 'rotate') { show(v3Confirm, true); show(v3Toast, false); }
+          if (action === 'cancel') { show(v3Confirm, false); }
+          if (action === 'confirm') { show(v3Confirm, false); show(v3Toast, true); }
+          if (action === 'copy') { show(v3Toast, true); v3Toast.textContent = 'Link copiado.'; }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
