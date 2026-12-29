@@ -16,5 +16,8 @@
     "socket.io-client": "^4.8.3",
     "vite": "^8.1.0"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0"
+  }
 }
