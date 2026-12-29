@@ -163,6 +163,13 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .seat-left, .seat-right { top: 36%; }
 .seat-stack.v { max-height: 104px; }
 .center-piles { top: 46%; }
+/* Extend the discard drop hitbox ~12px around the center piles (the drop
+   logic accepts the whole .center-piles zone). The pseudo-element
+   hit-tests as part of .center-piles, so elementFromPoint near-misses
+   still resolve to the zone, without shifting layout in any orientation
+   (portrait positions the box by its top edge). z-index:-1 keeps it under
+   the pile buttons so taps on the deck/discard still reach them. */
+.center-piles::before { content: ""; position: absolute; inset: -12px; z-index: -1; }
 
 @media (orientation: landscape) and (max-height: 500px) {
   /* side seats move up to free the middle band for piles and meld zones */

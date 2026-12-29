@@ -938,7 +938,10 @@ export default function App() {
       const tableEl = el?.closest?.("[data-table-drop]");
       const myZoneEl = el?.closest?.("[data-my-melds]");
 
-      if (discardEl && canDiscard && ids.length === 1) {
+      // The whole center-piles zone (hint + deck + discard pile) counts as
+      // the discard drop zone: the pile button alone was a small hitbox and
+      // near-miss drops made the card fly back to the hand.
+      if ((discardEl || pilesEl) && canDiscard && ids.length === 1) {
         setSelected(new Set());
         setPeekedCardId(null);
         // fly from the ghost's current visual position (under the finger)
