@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#010809" />
+  <title>Continental — Previews de chat</title>
+  <style>
+    :root {
+      --felt-0: #0a3038; --felt-1: #07262b; --felt-2: #03151a; --felt-3: #010809;
+      --wood-0: #161618; --wood-1: #0e0e10; --wood-3: #050506;
+      --metal-0: #c8f0f2; --metal-1: #9fd8dc; --metal-2: #7fd4d8; --metal-3: #3d5a66; --metal-4: #23383f;
+      --text-0: #e6f4f5; --text-1: #b8d4d8; --text-2: #5a8a90; --ok: #86efac;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--felt-3); color: var(--text-1); font-family: Georgia, 'Times New Roman', serif; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .page { max-width: 1480px; margin: 0 auto; padding: 22px 18px 40px; }
+    .page-head, .toolbar, .comparison, .common-rules { font-family: 'Segoe UI', system-ui, sans-serif; }
+    h1 { margin: 0 0 6px; color: var(--metal-2); font-size: 26px; letter-spacing: .04em; }
+    .subtitle { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+    .notice { margin: 14px 0; padding: 10px 12px; border: 1px solid var(--metal-3); border-radius: 10px; background: rgba(127,212,216,.06); color: var(--text-1); font: 13px/1.45 'Segoe UI', system-ui, sans-serif; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 10px; }
+    .tool { min-height: 44px; padding: 8px 13px; border: 1px solid var(--metal-3); border-radius: 8px; background: linear-gradient(180deg, var(--wood-0), var(--wood-3)); color: var(--text-1); font-weight: 700; }
+    .tool.active { background: linear-gradient(180deg, var(--metal-1), var(--metal-3)); border-color: var(--metal-0); color: #02181a; }
+    .toolbar-sep { width: 1px; height: 28px; background: var(--metal-4); margin: 0 4px; }
+    .proposal-info { max-width: 1180px; min-height: 44px; margin: 0 auto 8px; color: var(--text-1); font: 14px/1.45 'Segoe UI', system-ui, sans-serif; }
+    .proposal-info strong { color: var(--metal-2); }
+    .demo-shell { position: relative; width: 100%; max-width: 1180px; height: 720px; margin: 0 auto 22px; transition: max-width .2s ease; }
+    .demo-shell.mobile { max-width: 390px; height: 780px; }
+    .game { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--metal-3); border-radius: 16px; background: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%); box-shadow: 0 24px 70px rgba(0,0,0,.85); }
+    .topbar { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: linear-gradient(90deg, var(--wood-0), var(--wood-1), var(--wood-3)); border-bottom: 2px solid var(--metal-3); }
+    .brand { color: var(--metal-2); font-weight: 900; letter-spacing: .12em; text-shadow: 0 2px 3px #000; white-space: nowrap; }
+    .round { color: var(--text-2); font: 700 11px 'Segoe UI', system-ui, sans-serif; text-align: center; }
+    .actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .btn { position: relative; min-height: 44px; padding: 7px 10px; border: 1px solid var(--metal-3); border-radius: 8px; background: linear-gradient(180deg, var(--wood-0), var(--wood-3)); color: var(--text-1); box-shadow: 0 2px 5px rgba(0,0,0,.5); font: 900 11px 'Segoe UI', system-ui, sans-serif; }
+    .btn.accent { background: linear-gradient(180deg, var(--metal-1), var(--metal-3)); color: #02181a; border-color: var(--metal-0); }
+    .unread { display: inline-grid; place-items: center; min-width: 19px; height: 19px; margin-left: 5px; padding: 0 5px; border-radius: 999px; background: var(--metal-2); color: #02181a; font: 900 11px 'Segoe UI', system-ui, sans-serif; }
+    .table-wrap { flex: 1; min-height: 0; padding: 8px; transition: margin-right .2s ease; }
+    .table { position: relative; height: 100%; overflow: hidden; border: 5px solid var(--wood-0); border-radius: 22px; outline: 1px solid var(--metal-3); background: radial-gradient(ellipse at 50% 38%, var(--felt-0) 0%, var(--felt-1) 45%, var(--felt-2) 75%, var(--felt-3) 100%); box-shadow: inset 0 0 60px rgba(0,0,0,.55); }
+    .demo-shell[data-proposal="a"].chat-open:not(.mobile) .table-wrap { margin-right: 310px; }
+    .seat { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .seat.top { top: 12px; left: 50%; transform: translateX(-50%); flex-direction: row; }
+    .seat.left { left: 12px; top: 40%; }
+    .seat.right { right: 12px; top: 40%; }
+    .seat.bottom { bottom: 96px; left: 50%; transform: translateX(-50%); flex-direction: row; }
+    .avatar { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--metal-3); border-radius: 10px; background: linear-gradient(180deg, var(--wood-0), var(--wood-3)); color: var(--metal-1); font-size: 18px; font-weight: 900; box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0,0,0,.7); }
+    .seat.active .avatar { border-color: var(--metal-1); box-shadow: 0 0 14px rgba(127,212,216,.25); }
+    .plate { min-width: 58px; padding: 4px 9px; border: 1px solid var(--metal-3); border-radius: 8px; background: linear-gradient(180deg, var(--wood-0), var(--wood-3)); text-align: center; font-size: 11px; font-weight: 900; }
+    .count { display: block; color: var(--metal-2); font-size: 12px; }
+    .center { position: absolute; top: 43%; left: 50%; z-index: 3; transform: translate(-50%,-50%); text-align: center; }
+    .hint { display: inline-block; padding: 6px 12px; border: 1px solid var(--metal-3); border-radius: 8px; background: rgba(0,0,0,.55); color: var(--text-1); font: 900 11px 'Segoe UI', system-ui, sans-serif; white-space: nowrap; }
+    .piles { display: flex; justify-content: center; gap: 12px; margin-top: 14px; }
+    .playing-card { display: grid; place-items: center; width: 46px; height: 68px; flex-shrink: 0; border: 1px solid #888; border-radius: 6px; background: linear-gradient(160deg, #eef0ea, #c8c8bc); color: #15151a; box-shadow: 0 3px 8px rgba(0,0,0,.6); font-size: 20px; font-weight: 900; }
+    .playing-card.red { color: #a01818; }
+    .playing-card.back { border: 2px solid #060f20; background: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 2px, transparent 2px 4px), linear-gradient(135deg, #0e1f3d, #16406e); color: var(--metal-1); font-size: 10px; }
+    .hand { position: absolute; bottom: 10px; left: 50%; z-index: 5; display: flex; transform: translateX(-50%); padding-left: 12px; }
+    .hand .playing-card { width: 52px; height: 76px; margin-left: -12px; }
+    .hand .playing-card:first-child { margin-left: 0; }
+    .table-caption { position: absolute; top: 8px; left: 10px; color: var(--text-2); font: 10px 'Segoe UI', system-ui, sans-serif; }
+    .chat-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--metal-3); border-radius: 14px; background: linear-gradient(180deg, var(--wood-0), var(--wood-3)); box-shadow: 0 18px 50px rgba(0,0,0,.75); font-family: 'Segoe UI', system-ui, sans-serif; }
+    .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-bottom: 1px solid var(--metal-4); }
+    .chat-title { color: var(--metal-2); font-size: 15px; font-weight: 900; }
+    .chat-sub { margin-top: 2px; color: var(--text-2); font-size: 10px; }
+    .chat-close { min-width: 44px; min-height: 44px; padding: 6px 9px; }
+    .chat-messages { display: flex; flex: 1; flex-direction: column; gap: 9px; min-height: 120px; overflow-y: auto; padding: 12px; }
+    .msg { max-width: 90%; padding: 8px 10px; border: 1px solid var(--metal-4); border-radius: 10px; background: rgba(255,255,255,.045); color: var(--text-1); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+    .msg.own { align-self: flex-end; border-color: var(--metal-3); background: rgba(127,212,216,.12); }
+    .msg.system { align-self: center; max-width: 100%; padding: 2px; border: 0; background: transparent; color: var(--text-2); font-size: 11px; text-align: center; }
+    .meta { margin-bottom: 3px; color: var(--text-2); font-size: 10px; font-weight: 700; }
+    .own .meta { color: var(--metal-1); }
+    .chat-form { display: flex; gap: 7px; padding: 10px; border-top: 1px solid var(--metal-4); }
+    .chat-input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--metal-3); border-radius: 8px; outline: none; background: var(--felt-2); color: var(--text-0); font: 13px 'Segoe UI', system-ui, sans-serif; }
+    .chat-input:focus { border-color: var(--metal-1); box-shadow: 0 0 0 2px rgba(127,212,216,.15); }
+    .send { min-width: 66px; }
+    .chat-foot { display: flex; justify-content: space-between; gap: 8px; padding: 0 10px 9px; color: var(--text-2); font-size: 10px; }
+    .chat-side { position: absolute; top: 65px; right: 0; bottom: 0; z-index: 30; width: 310px; border-radius: 14px 0 0 0; }
+    .demo-shell.mobile .chat-side { top: auto; left: 0; width: auto; height: 58%; border-radius: 14px 14px 0 0; border-top: 2px solid var(--metal-3); }
+    .chat-float { position: absolute; right: 14px; bottom: 14px; z-index: 40; width: 330px; max-height: 68%; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .float-panel { max-height: 480px; }
+    .float-launcher { min-height: 48px; padding: 10px 15px; border: 1px solid var(--metal-0); border-radius: 999px; background: linear-gradient(180deg, var(--metal-1), var(--metal-3)); color: #02181a; box-shadow: 0 8px 24px rgba(0,0,0,.65); font-weight: 900; }
+    .demo-shell.mobile .chat-float { right: 12px; bottom: 12px; left: 12px; width: auto; max-height: 64%; }
+    .chat-modal-overlay { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.74); }
+    .chat-modal { width: 100%; max-width: 430px; height: min(600px, 86%); }
+    .comparison { max-width: 1180px; margin: 0 auto 18px; }
+    .comparison h2, .common-rules h2 { margin: 0 0 8px; color: var(--metal-2); font-size: 18px; }
+    .compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .compare-card { padding: 14px; border: 1px solid var(--metal-4); border-radius: 12px; background: rgba(0,0,0,.25); font-size: 13px; }
+    .compare-card h3 { margin: 0 0 10px; color: var(--metal-1); font-size: 16px; }
+    .compare-row { padding: 8px 0; border-top: 1px solid var(--metal-4); line-height: 1.45; }
+    .compare-row strong { display: block; margin-bottom: 3px; color: var(--text-0); }
+    @media (max-width: 800px) { .compare-grid { grid-template-columns: 1fr; } }
+    .common-rules { max-width: 1180px; margin: 0 auto; padding: 14px; border: 1px solid var(--metal-4); border-radius: 12px; background: rgba(0,0,0,.25); font-size: 13px; line-height: 1.55; }
+    .common-rules ul { margin: 8px 0 0; padding-left: 20px; }
+    .footer { margin-top: 18px; color: var(--text-2); font: 12px 'Segoe UI', system-ui, sans-serif; text-align: center; }
+    @media (max-width: 700px) {
+      .page { padding: 14px 8px 28px; }
+      h1 { font-size: 22px; }
+      .demo-shell { height: 700px; }
+      .demo-shell.mobile { height: 720px; }
+      .round { display: none; }
+      .optional { display: none; }
+      .brand { font-size: 13px; }
+      .btn { padding: 7px 8px; }
+      .seat.left { left: 7px; }
+      .seat.right { right: 7px; }
+      .playing-card { width: 38px; height: 56px; font-size: 17px; }
+      .hand .playing-card { width: 44px; height: 64px; }
+      .chat-side { top: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="page-head">
+      <h1>Continental — Propostas de chat</h1>
+      <p class="subtitle">Três maneiras diferentes de mostrar as mensagens da sala. Escolhe a proposta e o tamanho do ecrã para comparares.</p>
+    </header>
+    <div class="notice">Preview temporária e apenas visual. As mensagens são apenas uma demonstração local: não são enviadas para o servidor, não afetam salas reais e desaparecem ao recarregar.</div>
+    <div class="toolbar" aria-label="Controlos da preview">
+      <button type="button" class="tool active" data-proposal="a">A — Painel lateral</button>
+      <button type="button" class="tool" data-proposal="b">B — Janela flutuante</button>
+      <button type="button" class="tool" data-proposal="c">C — Modal</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button type="button" class="tool" data-view="desktop">Desktop</button>
+      <button type="button" class="tool" data-view="mobile">Telemóvel</button>
+      <button type="button" class="tool" id="resetDemo">Repor demonstração</button>
+    </div>
+    <p class="proposal-info" id="proposalInfo"></p>
+
+    <section class="demo-shell" id="demo" data-proposal="a" aria-label="Demonstração do jogo com chat">
+      <div class="game">
+        <header class="topbar">
+          <div class="brand">CONTINENTAL</div>
+          <div class="round">Mão 1 · 2 Trios · 7 cartas</div>
+          <div class="actions">
+            <button type="button" class="btn optional">Pontos</button>
+            <button type="button" class="btn optional">Log</button>
+            <button type="button" class="btn optional">Regras</button>
+            <button type="button" class="btn accent" data-action="toggle-chat">Chat <span class="unread" id="topUnread" hidden>0</span></button>
+            <button type="button" class="btn optional">Sair</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <div class="table">
+            <span class="table-caption">Mesa de demonstração</span>
+            <div class="seat top"><div class="avatar">B3</div><div class="plate">Bot 3<span class="count">7</span></div></div>
+            <div class="seat left"><div class="avatar">123</div><div class="plate">123<span class="count">8</span></div></div>
+            <div class="seat right"><div class="avatar">B4</div><div class="plate">Bot 4<span class="count">7</span></div></div>
+            <div class="seat bottom active"><div class="avatar">C</div><div class="plate">Cristiano<span class="count">7</span></div></div>
+            <div class="center">
+              <div class="hint">A aguardar Cristiano...</div>
+              <div class="piles"><div class="playing-card back">DECK</div><div class="playing-card red">A</div></div>
+            </div>
+            <div class="hand" aria-label="Mão de demonstração">
+              <div class="playing-card red">A</div><div class="playing-card red">A</div><div class="playing-card red">3</div><div class="playing-card">3</div><div class="playing-card red">5</div><div class="playing-card">8</div><div class="playing-card">Q</div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="chat-side chat-panel" data-chat="a" aria-label="Chat em painel lateral">
+          <div class="chat-head"><div><div class="chat-title">Chat da sala</div><div class="chat-sub">Painel fixo à mesa no desktop</div></div><button type="button" class="btn chat-close" data-action="close" data-key="a">Fechar</button></div>
+          <div class="chat-messages" data-messages="a" aria-live="polite"></div>
+          <form class="chat-form" data-form="a"><input class="chat-input" maxlength="200" aria-label="Mensagem do painel lateral" placeholder="Escreve uma mensagem..." /><button type="submit" class="btn accent send">Enviar</button></form>
+          <div class="chat-foot"><span>Apenas jogadores</span><span data-count="a">0/200</span></div>
+        </aside>
+
+        <div class="chat-float" data-chat="b">
+          <button type="button" class="float-launcher" data-action="open-float">Abrir chat <span class="unread" data-float-unread hidden>0</span></button>
+          <section class="chat-panel float-panel" aria-label="Chat em janela flutuante">
+            <div class="chat-head"><div><div class="chat-title">Chat da sala</div><div class="chat-sub">Flutua por cima da mesa</div></div><button type="button" class="btn chat-close" data-action="close" data-key="b">Minimizar</button></div>
+            <div class="chat-messages" data-messages="b" aria-live="polite"></div>
+            <form class="chat-form" data-form="b"><input class="chat-input" maxlength="200" aria-label="Mensagem da janela flutuante" placeholder="Escreve uma mensagem..." /><button type="submit" class="btn accent send">Enviar</button></form>
+            <div class="chat-foot"><span>Apenas jogadores</span><span data-count="b">0/200</span></div>
+          </section>
+        </div>
+
+        <div class="chat-modal-overlay" data-chat="c">
+          <section class="chat-panel chat-modal" role="dialog" aria-modal="true" aria-label="Chat em modal">
+            <div class="chat-head"><div><div class="chat-title">Chat da sala</div><div class="chat-sub">Abre só quando quiseres</div></div><button type="button" class="btn chat-close" data-action="close" data-key="c">Fechar</button></div>
+            <div class="chat-messages" data-messages="c" aria-live="polite"></div>
+            <form class="chat-form" data-form="c"><input class="chat-input" maxlength="200" aria-label="Mensagem do modal" placeholder="Escreve uma mensagem..." /><button type="submit" class="btn accent send">Enviar</button></form>
+            <div class="chat-foot"><span>Apenas jogadores</span><span data-count="c">0/200</span></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="comparison">
+      <h2>Comparação rápida</h2>
+      <div class="compare-grid">
+        <article class="compare-card">
+          <h3>A — Painel lateral</h3>
+          <div class="compare-row"><strong>Espaço da mesa</strong>No desktop, a mesa encolhe para dar lugar ao chat.</div>
+          <div class="compare-row"><strong>Telemóvel</strong>Gaveta na parte inferior, com cerca de 58% do ecrã.</div>
+          <div class="compare-row"><strong>Visibilidade</strong>As mensagens estão sempre à vista quando aberto.</div>
+          <div class="compare-row"><strong>Melhor adequado para</strong>Jogadores que queiram conversa visível e usem principalmente desktop.</div>
+        </article>
+        <article class="compare-card">
+          <h3>B — Janela flutuante</h3>
+          <div class="compare-row"><strong>Espaço da mesa</strong>A mesa mantém o tamanho; o chat pode tapar cartas ou jogadores.</div>
+          <div class="compare-row"><strong>Telemóvel</strong>Painel flutuante largo, minimizável para um botão.</div>
+          <div class="compare-row"><strong>Visibilidade</strong>Botão com contador quando minimizado.</div>
+          <div class="compare-row"><strong>Melhor adequado para</strong>Quem quiera ler e responder sem mudar o layout da mesa.</div>
+        </article>
+        <article class="compare-card">
+          <h3>C — Modal</h3>
+          <div class="compare-row"><strong>Espaço da mesa</strong>A mesa mantém o tamanho, mas fica indisponível enquanto o modal está aberto.</div>
+          <div class="compare-row"><strong>Telemóvel</strong>Janela centrada que ocupa quase todo o ecrã pequeno.</div>
+          <div class="compare-row"><strong>Visibilidade</strong>Botão na barra superior com contador; sem painel permanente.</div>
+          <div class="compare-row"><strong>Melhor adequado para</strong>Quem quiera a opção mais contida e abrir o chat apenas ocasionalmente.</div>
+        </article>
+      </div>
+    </section>
+    <section class="common-rules">
+      <h2>Limites comuns a qualquer proposta</h2>
+      <ul>
+        <li>Apenas jogadores da sala podem enviar; espetadores não teriam chat.</li>
+        <li>Mensagens apenas enquanto a sala existir, sem histórico permanente.</li>
+        <li>Limite de 200 caracteres por mensagem e rate limiting no servidor.</li>
+        <li>O chat seria opcional e poderia ser fechado sem sair do jogo.</li>
+      </ul>
+    </section>
+    <p class="footer">Preview temporária para avaliação — não faz parte do jogo.</p>
+  </main>
+
+  <script>
+    (function () {
+      const shell = document.getElementById('demo');
+      const info = document.getElementById('proposalInfo');
+      const topUnread = document.getElementById('topUnread');
+      const descriptions = {
+        a: '<strong>A — Painel lateral:</strong> no desktop, o chat ocupa uma coluna própria e a mesa encolhe. No telemóvel, passa a gaveta inferior. É a proposta mais visível, mas também a que mais altera o espaço de jogo.',
+        b: '<strong>B — Janela flutuante:</strong> o chat abre por cima da mesa e pode ser minimizado, deixando um botão com mensagens por ler. Não muda o layout, mas pode tapar parte das cartas.',
+        c: '<strong>C — Modal:</strong> o chat abre numa janela centrada apenas quando carregas em Chat. É a opção mais contida, mas obriga a interromper a visualização da mesa enquanto estás a ler ou escrever.'
+      };
+      const sample = function () {
+        return [
+          { name: 'Sistema', text: 'Mensagens disponíveis apenas para os jogadores desta sala.', system: true, time: '' },
+          { name: 'Bot 3', text: 'Boa sorte a todos!', time: '14:31' },
+          { name: '123', text: 'Vou tentar abrir este trio.', time: '14:32' },
+          { name: 'Cristiano', text: 'Boa! Depois logo se vê.', own: true, time: '14:32' }
+        ];
+      };
+      const state = {
+        a: { open: true, unread: 0, messages: sample() },
+        b: { open: true, unread: 0, messages: sample() },
+        c: { open: true, unread: 0, messages: sample() }
+      };
+      let current = 'a';
+
+      function renderMessages(key) {
+        const box = document.querySelector('[data-messages="' + key + '"]');
+        box.textContent = '';
+        state[key].messages.forEach(function (message) {
+          const el = document.createElement('div');
+          el.className = 'msg' + (message.own ? ' own' : '') + (message.system ? ' system' : '');
+          if (!message.system) {
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            meta.textContent = message.name + (message.time ? ' · ' + message.time : '');
+            el.appendChild(meta);
+          }
+          const text = document.createElement('div');
+          text.textContent = message.text;
+          el.appendChild(text);
+          box.appendChild(el);
+        });
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function render() {
+        shell.dataset.proposal = current;
+        shell.classList.toggle('chat-open', state[current].open);
+        info.innerHTML = descriptions[current];
+        document.querySelectorAll('.tool[data-proposal]').forEach(function (button) {
+          button.classList.toggle('active', button.dataset.proposal === current);
+        });
+        document.querySelectorAll('[data-chat]').forEach(function (el) {
+          const key = el.dataset.chat;
+          if (key !== current) { el.hidden = true; return; }
+          if (key === 'b') {
+            el.hidden = false;
+            el.querySelector('.float-panel').hidden = !state.b.open;
+            el.querySelector('.float-launcher').hidden = state.b.open;
+            const badge = el.querySelector('[data-float-unread]');
+            badge.hidden = state.b.open || state.b.unread === 0;
+            badge.textContent = state.b.unread;
+          } else {
+            el.hidden = !state[key].open;
+          }
+        });
+        topUnread.hidden = state[current].open || state[current].unread === 0;
+        topUnread.textContent = state[current].unread;
+        Object.keys(state).forEach(renderMessages);
+      }
+
+      function setView(view) {
+        shell.classList.toggle('mobile', view === 'mobile');
+        document.querySelectorAll('.tool[data-view]').forEach(function (button) {
+          button.classList.toggle('active', button.dataset.view === view);
+        });
+      }
+
+      document.querySelectorAll('.tool[data-proposal]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          current = button.dataset.proposal;
+          state[current].open = true;
+          state[current].unread = 0;
+          render();
+        });
+      });
+      document.querySelectorAll('.tool[data-view]').forEach(function (button) {
+        button.addEventListener('click', function () { setView(button.dataset.view); });
+      });
+      document.querySelectorAll('[data-action]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          const action = button.dataset.action;
+          if (action === 'toggle-chat') {
+            state[current].open = !state[current].open;
+            state[current].unread = state[current].open ? 0 : (current === 'a' ? 1 : 2);
+          } else if (action === 'close') {
+            const key = button.dataset.key;
+            state[key].open = false;
+            state[key].unread = key === 'a' ? 1 : 2;
+          } else if (action === 'open-float') {
+            state.b.open = true;
+            state.b.unread = 0;
+          }
+          render();
+        });
+      });
+      document.querySelectorAll('.chat-form').forEach(function (form) {
+        const key = form.dataset.form;
+        const input = form.querySelector('.chat-input');
+        input.addEventListener('input', function () {
+          document.querySelector('[data-count="' + key + '"]').textContent = input.value.length + '/200';
+        });
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          const text = input.value.trim();
+          if (!text) return;
+          state[key].messages.push({
+            name: 'Cristiano', text: text, own: true,
+            time: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
+          });
+          input.value = '';
+          document.querySelector('[data-count="' + key + '"]').textContent = '0/200';
+          renderMessages(key);
+        });
+      });
+      document.getElementById('resetDemo').addEventListener('click', function () {
+        Object.keys(state).forEach(function (key) {
+          state[key].open = true;
+          state[key].unread = 0;
+          state[key].messages = sample();
+        });
+        document.querySelectorAll('.chat-input').forEach(function (input) { input.value = ''; });
+        document.querySelectorAll('[data-count]').forEach(function (counter) { counter.textContent = '0/200'; });
+        render();
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || !state[current].open) return;
+        state[current].open = false;
+        state[current].unread = current === 'a' ? 1 : 2;
+        render();
+      });
+      setView(window.innerWidth < 700 ? 'mobile' : 'desktop');
+      render();
+    })();
+  </script>
+</body>
+</html>
