@@ -482,7 +482,11 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   background: rgba(252,165,165,.14); color: var(--warn); border: 1px solid var(--warn);
 }
 .contra-pass-btn {
-  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  /* Centered via the `translate` property, NOT `transform`: .btn:active
+     (table.css) sets transform: translateY(1px) at higher specificity and
+     would wipe out a translateX(-50%) centering, making the button jump
+     sideways by half its width while pressed (visible on touch). */
+  position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0;
   white-space: nowrap; z-index: 5;
 }
 
