@@ -346,13 +346,9 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .card.size-md { width: 72px; height: 106px; }
   .card.size-lg { width: 92px; height: 136px; }
   .card.size-md .corner .v,
-  .card.size-lg .corner .v { font-size: 20px; }
-  .card.size-md .corner .s,
-  .card.size-lg .corner .s { font-size: 17px; }
+  .card.size-lg .corner .v { font-size: 26px; }
   .card.size-sm .corner .v,
-  .card.size-xs .corner .v { font-size: 14px; }
-  .card.size-sm .corner .s,
-  .card.size-xs .corner .s { font-size: 12px; }
+  .card.size-xs .corner .v { font-size: 18px; }
   .card.size-md .pip,
   .card.size-lg .pip { font-size: 35px; }
   .card.size-sm .pip,
@@ -500,4 +496,12 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   .contra-note { top: 50%; left: calc(100% + 8px); right: auto; transform: translateY(calc(-50% - 20px)); }
   .contra-pass-btn { top: 50%; left: calc(100% + 8px); right: auto; translate: 0 4px; }
+}
+
+/* Landscape phones: cards are smaller (36-42px wide), so corner numbers
+   stay at a moderate size instead of the larger base/portrait values.
+   Placed at the end of game.css so it wins the cascade. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .card.size-md .corner .v, .card.size-lg .corner .v { font-size: 14px; }
+  .card.size-sm .corner .v, .card.size-xs .corner .v { font-size: 10px; }
 }

@@ -40,9 +40,9 @@ export function PlayingCard({
       style={style}
       {...handlers}
     >
-      <div className="corner top"><span className="v">{card.value}</span><span className="s">{card.suit}</span></div>
+      <div className="corner top"><span className="v">{card.value}</span></div>
       <div className="pip">{card.suit}</div>
-      <div className="corner bottom"><span className="v">{card.value}</span><span className="s">{card.suit}</span></div>
+      <div className="corner bottom"><span className="v">{card.value}</span></div>
     </div>
   );
 }
