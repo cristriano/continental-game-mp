@@ -39,7 +39,9 @@ export function CenterPiles({
 
   return (
     <div className="center-piles">
-      {hint && <div className="table-hint">{hint}</div>}
+      {/* Always rendered: an empty hint keeps its box (visibility:hidden) so
+          the piles never shift when a phase has no hint text. */}
+      <div className={hint ? "table-hint" : "table-hint hint-empty"}>{hint || "\u00A0"}</div>
       <div className="piles-row">
         <button
           type="button"

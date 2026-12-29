@@ -542,7 +542,7 @@ export default function App() {
   const contraIsDecider = inContraWindow && game.turn === viewerSeatId;
   const contraIsPending = inContraWindow && game?.contra?.pendingTurn === viewerSeatId;
   const contraInQueue = inContraWindow && (game?.contra?.queue || []).includes(viewerSeatId);
-  const contraNote = contraInQueue && contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy) ? "+ multa" : null;
+  const contraNote = contraIsDecider && contraInQueue && contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy) ? "+ multa" : null;
   const roomFull = (game?.players || []).filter(p => p.type !== "empty").length >= 4;
   const actionBlocked = pendingAction && game?.phase !== "lobby";
   const humanSeats = (game?.players || []).filter(p => p.type === "human");
@@ -1080,20 +1080,24 @@ export default function App() {
     );
   }
 
+  // Phase hints: «Descarte ou abre» and the contra «Toca na carta…» messages
+  // were removed at the user's request (the table is self-explanatory). The
+  // pill keeps its box (visibility:hidden when empty) so the piles never shift.
+  // «Pega numa carta» and «A aguardar …» are kept. Test hooks live on
+  // .game-root (data-phase / data-contra-decider / data-contra-role).
+  const waitHint = `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
   const hint = inContraWindow && contraTapMode
-    ? (contraIsDecider
-        ? (contraIsPending ? "Toca na carta ou no baralho" : "Toca na carta ou em Passo")
-        : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`)
+    ? (contraIsDecider ? "" : waitHint)
     : canContra
     ? "Decide se pegas na carta"
     : canDraw
       ? "Pega numa carta"
       : canDiscard
-        ? "Descarte ou abre"
-        : `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
+        ? ""
+        : waitHint;
 
   return (
-    <div className="game-root">
+    <div className="game-root" data-phase={game?.phase || ""} data-contra-decider={inContraWindow && contraIsDecider ? "true" : "false"} data-contra-role={inContraWindow && contraIsDecider ? (contraIsPending ? "pending" : "other") : ""}>
       <div className="top-bar">
         <span className="title">CONTINENTAL</span>
         <span className="round-info">{inLobby ? `Sala ${game.roomCode}` : `${round.label} · ${round.goalPT} · ${round.cards} cartas`}</span>

@@ -217,9 +217,6 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
      the center column fits seat + melds + piles + my strip + actions + hand */
   .center-piles { top: 104px; transform: translateX(-50%); gap: 6px; }
   .center-piles .card.size-md { width: 36px; height: 52px; }
-  /* landscape phones are height-tight: the «+ multa» note sits beside the
-     discard card instead of above it (no room for the enlarged gap) */
-  .contra-note { top: 50%; right: -12px; left: auto; transform: translateY(-50%); }
 
   /* the adjacent seat already shows the owner's name — the in-zone caption
      only added height (it pushed the top zone's groups onto the hint) */
@@ -259,9 +256,10 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 
 /* scoreboard table */
 .score-table-wrap { overflow-x: auto; }
-.score-table { width: 100%; border-collapse: collapse; font-size: var(--fs-label); }
+.score-table { width: 100%; border-collapse: collapse; font-size: var(--fs-label); table-layout: fixed; }
 .score-table th, .score-table td { padding: 5px 8px; text-align: center; border-bottom: 1px solid var(--metal-4); color: var(--text-1); }
-.score-table th { color: var(--text-2); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.score-table th { color: var(--text-2); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-table th:first-child, .score-table td:first-child { width: 48px; }
 .score-table tr.current td { background: rgba(127,212,216,.08); color: var(--text-0); font-weight: 900; }
 .score-table tr.total-row td { border-top: 2px solid var(--metal-frame); border-bottom: none; font-weight: 900; color: var(--text-gold); }
 
@@ -460,6 +458,10 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .top-bar .actions { gap: 4px; }
   .top-bar .actions .btn { padding-inline: 7px; }
   .hand-count-timer { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  /* Long names truncate earlier on phones so seat plates stay compact
+     next to the short bot plates («Cristiano oli…» instead of a stretched
+     full-name plate). */
+  .seat-name { max-width: 72px; }
   /* The selection badge stacks under the timer inside the wrapper, but it
      widens the column (42px -> ~87px) and would push Abrir to a second
      line again. Measured at 390px: line 1 has 374px available and needs
@@ -482,4 +484,14 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .contra-pass-btn {
   position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
   white-space: nowrap; z-index: 5;
+}
+
+/* Empty phase hint keeps its box without painting (no layout shift). */
+.table-hint.hint-empty { visibility: hidden; }
+
+/* Landscape phones are height-tight: the «+ multa» note sits beside the
+   discard card instead of above it. MUST stay after the base .contra-note
+   rule — same specificity, later rule wins the cascade. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .contra-note { top: 50%; left: calc(100% + 8px); right: auto; transform: translateY(-50%); }
 }
