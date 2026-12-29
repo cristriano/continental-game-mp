@@ -205,6 +205,35 @@ describe("gameEngine — setup and turn flow", () => {
     assert.throws(() => addHuman(game, "s5", "E"), /cheia/i);
   });
 
+  test("same name on a second device takes over the existing seat", () => {
+    const game = createEmptyGame("ABC12");
+    const first = addHuman(game, "socket-pc", "Cristiano");
+    const firstToken = first.seatToken;
+    // Second device joins with the same name — takes over the same seat
+    // instead of occupying a second one.
+    const second = addHuman(game, "socket-mobile", "Cristiano");
+    assert.equal(second.id, first.id);
+    assert.equal(second.socketId, "socket-mobile");
+    assert.notEqual(second.seatToken, firstToken);
+    // Only one human seat exists.
+    assert.equal(game.players.filter(p => p.type === "human").length, 1);
+    // The old device's socket no longer matches — its actions would fail.
+    assert.equal(game.players.find(p => p.socketId === "socket-pc"), undefined);
+  });
+
+  test("same name takeover works even when the room is full", () => {
+    const game = createEmptyGame("ABC12");
+    addHuman(game, "s1", "Alice");
+    addHuman(game, "s2", "Bob");
+    addBot(game);
+    addBot(game);
+    // Room is full, but "Alice" joining again takes over her own seat.
+    const seat = addHuman(game, "s1-new", "Alice");
+    assert.equal(seat.name, "Alice");
+    assert.equal(seat.socketId, "s1-new");
+    assert.equal(game.players.filter(p => p.type === "human").length, 2);
+  });
+
   test("start is rejected while seats are empty (deadlock prevention)", () => {
     const { game, a, b } = newGameWithTwoHumans();
     assert.throws(() => requestStartGame(game, a.id), /preenche os 4 lugares/i);

@@ -78,6 +78,24 @@ export function publicGameStateFor(game, socketId) {
 export function addHuman(game, socketId, name) {
   const existing = game.players.find(p => p.socketId === socketId);
   if (existing) { existing.connected = true; return existing; }
+
+  // Same player joining from a second device (e.g. PC + mobile) must not
+  // occupy two seats. Without this, leaving from one device freed only that
+  // device's seat while the other stayed occupied, and rejoining failed with
+  // "Sala cheia". Instead, a join with a name that matches an existing human
+  // takes over that seat: the new socket gets a fresh seatToken and the old
+  // device's actions stop matching (it can rejoin afterwards).
+  const normalizedName = (name || "").trim();
+  if (normalizedName) {
+    const sameName = game.players.find(p => p.type === "human" && p.name === normalizedName);
+    if (sameName) {
+      sameName.socketId = socketId;
+      sameName.seatToken = nanoid(18);
+      sameName.connected = true;
+      return sameName;
+    }
+  }
+
   const seat = game.players.find(p => p.type === "empty");
   if (!seat) throw new Error("Sala cheia");
   seat.type = "human"; seat.socketId = socketId; seat.seatToken = nanoid(18); seat.name = name || `Jogador ${seat.id.replace("seat", "")}`; seat.connected = true;

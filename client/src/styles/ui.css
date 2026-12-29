@@ -30,7 +30,7 @@
 }
 .card.face.red { color: var(--card-red); }
 .card .corner { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
-.card .corner.bottom { align-items: flex-end; transform: rotate(180deg); }
+.card .corner.bottom { align-items: flex-end; }
 .card .corner .v { font-size: .72em; }
 .card.size-md .corner .v, .card.size-lg .corner .v { font-size: 17px; }
 .card.size-sm .corner .v { font-size: 12px; }
