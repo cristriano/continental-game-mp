@@ -80,7 +80,7 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
   };
 }
 
-export function addHuman(game, socketId, name) {
+export function addHuman(game, socketId, name, preferSeatId = null) {
   const existing = game.players.find(p => p.socketId === socketId);
   if (existing) { existing.connected = true; return existing; }
 
@@ -105,8 +105,12 @@ export function addHuman(game, socketId, name) {
   // game. The human inherits the bot's cards, melds and hasDropped state —
   // only type/socketId/seatToken/name change. This lets rooms with fewer
   // than 4 real players accept reinforcements mid-game.
+  // preferSeatId lets a spectator choose WHICH bot seat to claim (e.g. by
+  // clicking on that bot's seat in the table). Falls back to the first bot.
   if (game.phase !== PHASE.LOBBY) {
-    const botSeat = game.players.find(p => p.type === "bot");
+    const botSeat = preferSeatId
+      ? game.players.find(p => p.id === preferSeatId && p.type === "bot")
+      : game.players.find(p => p.type === "bot");
     if (botSeat) {
       botSeat.type = "human";
       botSeat.socketId = socketId;
@@ -115,6 +119,7 @@ export function addHuman(game, socketId, name) {
       botSeat.connected = true;
       return botSeat;
     }
+    if (preferSeatId) throw new Error("Esse lugar não está disponível");
     throw new Error("Sala cheia");
   }
 

@@ -426,6 +426,21 @@ export default function App() {
     if (typeof window !== "undefined") window.history.replaceState({}, "", window.location.pathname);
   };
 
+  // Claim a bot seat while spectating. Emits join_room with preferSeatId —
+  // the server replaces that specific bot and cleans up spectator status.
+  const claimSeat = (seatId) => {
+    const roomCode = (game?.roomCode || code || "").toUpperCase();
+    if (!roomCode) return;
+    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
+    setPendingAction(true);
+    armPendingWatchdog();
+    socket.emit("join_room", {
+      code: roomCode,
+      name,
+      preferSeatId: seatId,
+    }, ackHandler);
+  };
+
   function leaveLocalRoom() {
     // Tell the server to drop this socket from the room (marks the seat
     // disconnected there) — without it the socket kept receiving the old
@@ -1095,7 +1110,9 @@ export default function App() {
         </div>
       );
     }
-    return (
+    // In spectate mode, bot seats are clickable to claim them.
+    const claimable = game?.spectator && player.type === "bot";
+    const seatEl = (
       <PlayerSeat
         player={player}
         orientation={orientation}
@@ -1103,6 +1120,17 @@ export default function App() {
         timerSeconds={game.turn === player.id && turnSeconds > 0 ? turnSeconds : null}
         timerTotal={Math.round(turnTotalMs / 1000)}
       />
+    );
+    if (!claimable) return seatEl;
+    return (
+      <div
+        className="seat-claimable"
+        onClick={() => claimSeat(player.id)}
+        title={`Ocupar lugar de ${player.name}`}
+      >
+        {seatEl}
+        <span className="seat-claim-badge">Jogar</span>
+      </div>
     );
   }
 
@@ -1175,7 +1203,7 @@ export default function App() {
           <button className="btn" onClick={copyInviteLink}>Link</button>
           {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Adicionar bot</button>}
           {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
-          <button className="btn ghost" onClick={game?.spectator ? unspectateRoom : leaveLocalRoom}>{game?.spectator ? "Sair do spectate" : "Sair"}</button>
+          <button className="btn ghost" onClick={game?.spectator ? unspectateRoom : leaveLocalRoom}>Sair</button>
         </div>
       </div>
 
@@ -1192,6 +1220,7 @@ export default function App() {
             {!inLobby && renderSeat(positions.top, "top")}
             {!inLobby && renderSeat(positions.left, "left")}
             {!inLobby && renderSeat(positions.right, "right")}
+            {!inLobby && game?.spectator && renderSeat(positions.bottom, "bottom")}
 
             {/* portrait (+desktop): all opponents' melds in one wrapped zone */}
             {/* Open melds: each player's cards in front of them. Zones are

@@ -51,7 +51,7 @@ export function createRoom(socketId, name, password = "") {
   return { code, game, seat, seatToken: seat.seatToken };
 }
 
-export function joinRoom(code, socketId, name, { password = "", inviteToken = "" } = {}) {
+export function joinRoom(code, socketId, name, { password = "", inviteToken = "", preferSeatId = null } = {}) {
   const game = rooms.get(code?.toUpperCase());
   if (!game) throw new Error("Sala não encontrada");
   // Password gate: a room with a password admits someone only with the correct
@@ -66,7 +66,7 @@ export function joinRoom(code, socketId, name, { password = "", inviteToken = ""
     }
   }
   touchRoom(game);
-  const seat = addHuman(game, socketId, name);
+  const seat = addHuman(game, socketId, name, preferSeatId);
   return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
 }
 

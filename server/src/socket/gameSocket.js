@@ -273,10 +273,10 @@ export function registerGameSocket(io) {
       }
     });
 
-    socket.on("join_room", ({ code, name, password, inviteToken } = {}, ack) => {
+    socket.on("join_room", ({ code, name, password, inviteToken, preferSeatId } = {}, ack) => {
       try {
         if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Demasiadas tentativas de entrada — abranda um pouco");
-        const { game, seat, seatToken } = joinRoom(code, socket.id, name, { password, inviteToken });
+        const { game, seat, seatToken } = joinRoom(code, socket.id, name, { password, inviteToken, preferSeatId });
         cancelBotTakeover(game.roomCode, seat.id);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
