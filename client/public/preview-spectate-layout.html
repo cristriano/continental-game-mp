@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectate — Propostas de Layout</title>
+<style>
+  :root {
+    --felt: #0a1a1c;
+    --felt-light: #12292c;
+    --text-1: #e8e8e0;
+    --text-2: #9a9a8e;
+    --text-gold: #d4b86a;
+    --metal-1: #9fd8dc;
+    --metal-2: #6fb8c0;
+    --metal-4: #3a4a4c;
+    --ok: #7ec87e;
+    --warn: #fca5a5;
+    --card-face-0: #eef0ea;
+    --card-face-1: #c8c8bc;
+    --card-ink: #15151a;
+    --card-red: #a01818;
+    --card-border: #888;
+    --r-card: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #061012;
+    color: var(--text-1);
+    padding: 20px;
+    min-height: 100vh;
+  }
+  h1 { font-size: 1.3rem; margin-bottom: 4px; color: var(--metal-1); }
+  .subtitle { color: var(--text-2); font-size: .85rem; margin-bottom: 20px; }
+
+  .proposal {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(159,216,220,.15);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .proposal h2 { font-size: 1rem; color: var(--metal-1); margin-bottom: 4px; }
+  .proposal .desc { color: var(--text-2); font-size: .8rem; margin-bottom: 12px; }
+
+  /* Mock table */
+  .mock-table {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    height: 380px;
+    margin: 0 auto;
+    background: var(--felt);
+    border: 3px solid #2a3a3c;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .mock-table::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(159,216,220,.1);
+    border-radius: 10px;
+    pointer-events: none;
+  }
+
+  /* Mock seat */
+  .mock-seat {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    z-index: 5;
+  }
+  .mock-seat .avatar {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: rgba(159,216,220,.08);
+    border: 1px solid var(--metal-4);
+    display: grid; place-items: center;
+    font-size: 18px;
+  }
+  .mock-seat .plate {
+    background: rgba(0,0,0,.5);
+    border: 1px solid var(--metal-4);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .mock-seat .count { color: var(--text-gold); font-size: 10px; }
+  .mock-seat.bot .avatar { opacity: .5; }
+  .mock-seat.bot .plate { opacity: .7; }
+
+  .seat-top { top: 8px; left: 50%; transform: translateX(-50%); }
+  .seat-left { left: 8px; top: 50%; transform: translateY(-50%); }
+  .seat-right { right: 8px; top: 50%; transform: translateY(-50%); }
+  .seat-bottom { bottom: 8px; left: 50%; transform: translateX(-50%); }
+
+  /* Card stacks next to seats */
+  .mock-stack {
+    display: flex;
+    gap: 1px;
+    margin-top: 2px;
+  }
+  .mock-stack .mini-card {
+    width: 14px; height: 20px;
+    background: linear-gradient(135deg, #0e1f3d, #16406e);
+    border: 1px solid #060f20;
+    border-radius: 2px;
+  }
+  .mock-stack.horizontal { flex-direction: row; }
+  .mock-stack.vertical { flex-direction: column; }
+
+  /* Center piles */
+  .mock-piles {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .mock-pile {
+    width: 36px; height: 52px;
+    border-radius: var(--r-card);
+    display: grid; place-items: center;
+    font-size: 20px;
+  }
+  .mock-pile.deck {
+    background: linear-gradient(135deg, #0e1f3d, #16406e);
+    border: 2px solid #060f20;
+  }
+  .mock-pile.discard {
+    background: linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+    border: 1px solid var(--card-border);
+    color: var(--card-red);
+    font-weight: 900;
+  }
+
+  /* Bottom bar (hand area) */
+  .mock-bottom-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(1,8,10,.92);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-top: 1px solid rgba(159,216,220,.1);
+  }
+  .mock-bottom-bar .label { font-size: 11px; color: var(--text-2); }
+  .mock-btn {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--metal-4);
+    background: rgba(159,216,220,.08);
+    color: var(--text-1);
+    cursor: pointer;
+  }
+  .mock-btn.accent {
+    background: var(--metal-2);
+    color: #02181a;
+    border-color: var(--metal-1);
+  }
+  .mock-btn.ghost { background: transparent; }
+
+  /* Spectator badge */
+  .mock-spectator-badge {
+    position: absolute;
+    top: 8px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(159,216,220,.12);
+    color: var(--metal-1);
+    border: 1px solid var(--metal-1);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    z-index: 10;
+  }
+
+  /* Empty bottom indicator */
+  .mock-empty-bottom {
+    position: absolute;
+    bottom: 50px; left: 50%;
+    transform: translateX(-50%);
+    color: var(--warn);
+    font-size: 11px;
+    text-align: center;
+    padding: 4px 12px;
+    border: 1px dashed var(--warn);
+    border-radius: 6px;
+    opacity: .7;
+  }
+
+  /* Claim seat button */
+  .mock-claim-bar {
+    position: absolute;
+    bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 10;
+  }
+
+  .comparison-note {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: rgba(159,216,220,.06);
+    border-radius: 6px;
+    font-size: .75rem;
+    color: var(--text-2);
+  }
+  .comparison-note strong { color: var(--metal-1); }
+
+  .behavior-list {
+    margin-top: 10px;
+    font-size: .78rem;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+  .behavior-list li { margin-left: 16px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>Spectate — Propostas de Layout</h1>
+<p class="subtitle">Continental · Como mostrar os 4 jogadores em modo espectador + ocupar lugar de bot</p>
+
+<!-- ATUAL -->
+<div class="proposal">
+  <h2>Atual (bug: só 3 jogadores visíveis)</h2>
+  <p class="desc">O jogador na posição "bottom" (seat1 por defeito para spectators) não é renderizado — essa zona é reservada para a mão, que está escondida.</p>
+  <div class="mock-table">
+    <div class="mock-spectator-badge">Modo espectador</div>
+    <div class="mock-seat seat-top">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 3<br><span class="count">7</span></div>
+      <div class="mock-stack horizontal"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-seat seat-left">
+      <div class="avatar">♟</div>
+      <div class="plate">Ana<br><span class="count">5</span></div>
+      <div class="mock-stack vertical"><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-seat seat-right">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 4<br><span class="count">9</span></div>
+      <div class="mock-stack vertical"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-piles">
+      <div class="mock-pile deck"></div>
+      <div class="mock-pile discard">7♥</div>
+    </div>
+    <div class="mock-empty-bottom">⬇ seat1 (Carlos) — NÃO VISÍVEL</div>
+    <div class="mock-bottom-bar">
+      <span class="label">Sem mão em modo espectador</span>
+      <button class="mock-btn ghost">Sair do spectate</button>
+    </div>
+  </div>
+  <div class="comparison-note"><strong>Problema:</strong> o 4.º jogador (na posição bottom) desaparece. Só vês 3 dos 4 jogadores.</div>
+</div>
+
+<!-- PROPOSTA A -->
+<div class="proposal">
+  <h2>Proposta A — Bottom como seat compacto na barra inferior</h2>
+  <p class="desc">O jogador da posição bottom aparece como um seat compacto na barra inferior (onde estaria a mão). Todos os 4 jogadores visíveis. Botão "Jogar" para ocupar lugar de bot.</p>
+  <div class="mock-table">
+    <div class="mock-spectator-badge">Modo espectador</div>
+    <div class="mock-seat seat-top">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 3<br><span class="count">7</span></div>
+      <div class="mock-stack horizontal"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-seat seat-left">
+      <div class="avatar">♟</div>
+      <div class="plate">Ana<br><span class="count">5</span></div>
+      <div class="mock-stack vertical"><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-seat seat-right">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 4<br><span class="count">9</span></div>
+      <div class="mock-stack vertical"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-piles">
+      <div class="mock-pile deck"></div>
+      <div class="mock-pile discard">7♥</div>
+    </div>
+    <div class="mock-bottom-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="avatar" style="width:28px;height:28px;border-radius:6px;background:rgba(159,216,220,.08);border:1px solid var(--metal-4);display:grid;place-items:center;font-size:14px;">♟</div>
+        <div>
+          <div style="font-size:11px;font-weight:700;">Carlos</div>
+          <div style="font-size:10px;color:var(--text-gold);">6 cartas</div>
+        </div>
+        <div class="mock-stack horizontal" style="margin-left:4px;"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="mock-btn accent">Jogar</button>
+        <button class="mock-btn ghost">Sair</button>
+      </div>
+    </div>
+  </div>
+  <div class="comparison-note"><strong>Vantagens:</strong> os 4 jogadores visíveis; o bottom fica na barra inferior (onde a mão apareceria); botão "Jogar" bem visível. <strong>Desvantagem:</strong> o seat bottom é mais pequeno que os outros.</div>
+  <ul class="behavior-list">
+    <li>Ordem igual para todos: spectator vê seat1 em baixo, seat4 à direita, seat3 em cima, seat2 à esquerda — exatamente como o jogador seat1 vê.</li>
+    <li>Ao carregar "Jogar": o lugar do bot é ocupado, o layout rota para a perspectiva do novo jogador, e a mão aparece.</li>
+    <li>Se não houver bots: botão "Jogar" escondido (sala com 4 humanos).</li>
+  </ul>
+</div>
+
+<!-- PROPOSTA B -->
+<div class="proposal">
+  <h2>Proposta B — Bottom como seat completo (igual aos outros)</h2>
+  <p class="desc">O jogador bottom aparece como um seat completo, com avatar e plate, posicionado no fundo do feltro (acima da barra). Todos os 4 seats com o mesmo tamanho.</p>
+  <div class="mock-table" style="height:420px;">
+    <div class="mock-spectator-badge">Modo espectador</div>
+    <div class="mock-seat seat-top">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 3<br><span class="count">7</span></div>
+      <div class="mock-stack horizontal"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-seat seat-left">
+      <div class="avatar">♟</div>
+      <div class="plate">Ana<br><span class="count">5</span></div>
+      <div class="mock-stack vertical"><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-seat seat-right">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 4<br><span class="count">9</span></div>
+      <div class="mock-stack vertical"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+    </div>
+    <div class="mock-seat" style="bottom:56px;left:50%;transform:translateX(-50%);">
+      <div class="mock-stack horizontal"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+      <div class="avatar">♟</div>
+      <div class="plate">Carlos<br><span class="count">6</span></div>
+    </div>
+    <div class="mock-piles">
+      <div class="mock-pile deck"></div>
+      <div class="mock-pile discard">7♥</div>
+    </div>
+    <div class="mock-bottom-bar">
+      <span class="label">A observar · 👁 1</span>
+      <div style="display:flex;gap:6px;">
+        <button class="mock-btn accent">Jogar</button>
+        <button class="mock-btn ghost">Sair</button>
+      </div>
+    </div>
+  </div>
+  <div class="comparison-note"><strong>Vantagens:</strong> todos os 4 seats com o mesmo tamanho e estilo; simétrico. <strong>Desvantagem:</strong> ocupa mais espaço vertical no feltro; em landscape pode ficar apertado.</div>
+  <ul class="behavior-list">
+    <li>Ordem igual para todos: mesma rotação que a Proposta A.</li>
+    <li>Ao carregar "Jogar": transição suave — o seat bottom torna-se "tu" e a mão aparece na barra.</li>
+  </ul>
+</div>
+
+<!-- PROPOSTA C -->
+<div class="proposal">
+  <h2>Proposta C — Vista bird's eye (4 seats simétricos)</h2>
+  <p class="desc">Todos os 4 jogadores como seats ao redor da mesa, sem conceito de "eu". Vista neutra e simétrica. Botão "Jogar" ফ্লutuante.</p>
+  <div class="mock-table" style="height:420px;">
+    <div class="mock-spectator-badge">Modo espectador</div>
+    <div class="mock-seat seat-top">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 3<br><span class="count">7</span></div>
+    </div>
+    <div class="mock-seat seat-left">
+      <div class="avatar">♟</div>
+      <div class="plate">Ana<br><span class="count">5</span></div>
+    </div>
+    <div class="mock-seat seat-right">
+      <div class="avatar">♟</div>
+      <div class="plate">Bot 4<br><span class="count">9</span></div>
+    </div>
+    <div class="mock-seat seat-bottom" style="bottom:56px;">
+      <div class="avatar">♟</div>
+      <div class="plate">Carlos<br><span class="count">6</span></div>
+    </div>
+    <div class="mock-piles">
+      <div class="mock-pile deck"></div>
+      <div class="mock-pile discard">7♥</div>
+    </div>
+    <div class="mock-claim-bar">
+      <button class="mock-btn accent">Ocupar lugar do Bot 4</button>
+      <button class="mock-btn ghost">Sair</button>
+    </div>
+  </div>
+  <div class="comparison-note"><strong>Vantagens:</strong> vista neutra, todos os seats iguais. <strong>Desvantagem:</strong> diferente da experiência de jogador (que tem "eu" em baixo); botão "Ocupar lugar do Bot 4" é específico demais — e se houver 2 bots?</div>
+  <ul class="behavior-list">
+    <li>Problema: qual bot ocupar se houver 2? Precisaria de seleção de lugar.</li>
+    <li>A ordem dos jogadores seria a mesma, mas a perspektiva é neutra (não de nenhum jogador).</li>
+  </ul>
+</div>
+
+<!-- COMPARAÇÃO -->
+<div class="proposal">
+  <h2>Comparação e recomendação</h2>
+  <table style="width:100%;font-size:.8rem;border-collapse:collapse;">
+    <tr style="border-bottom:1px solid var(--metal-4);">
+      <th style="text-align:left;padding:6px;"></th>
+      <th style="padding:6px;">A — Bottom compacto</th>
+      <th style="padding:6px;">B — Bottom completo</th>
+      <th style="padding:6px;">C — Bird's eye</th>
+    </tr>
+    <tr style="border-bottom:1px solid rgba(159,216,220,.1);">
+      <td style="padding:6px;">4 jogadores visíveis</td>
+      <td style="padding:6px;">Sim</td>
+      <td style="padding:6px;">Sim</td>
+      <td style="padding:6px;">Sim</td>
+    </tr>
+    <tr style="border-bottom:1px solid rgba(159,216,220,.1);">
+      <td style="padding:6px;">Ordem igual à do jogador</td>
+      <td style="padding:6px;">Sim (perspectiva seat1)</td>
+      <td style="padding:6px;">Sim (perspectiva seat1)</td>
+      <td style="padding:6px;">Neutra</td>
+    </tr>
+    <tr style="border-bottom:1px solid rgba(159,216,220,.1);">
+      <td style="padding:6px;">Espaço vertical</td>
+      <td style="padding:6px;">Poupa espaço</td>
+      <td style="padding:6px;">Mais espaço</td>
+      <td style="padding:6px;">Mais espaço</td>
+    </tr>
+    <tr style="border-bottom:1px solid rgba(159,216,220,.1);">
+      <td style="padding:6px;">Transição ao jogar</td>
+      <td style="padding:6px;">Suave (bottom → mão)</td>
+      <td style="padding:6px;">Suave (bottom → mão)</td>
+      <td style="padding:6px;">Brusca (rotação de perspectiva)</td>
+    </tr>
+    <tr>
+      <td style="padding:6px;">Landscape (pouco altura)</td>
+      <td style="padding:6px;">Melhor</td>
+      <td style="padding:6px;">Apertado</td>
+      <td style="padding:6px;">Apertado</td>
+    </tr>
+  </table>
+  <div class="comparison-note" style="margin-top:12px;">
+    <strong>Recomendação: Proposta A</strong> — poupa espaço vertical (crítico em landscape), mantém a ordem igual à dos jogadores, e a transição ao ocupar lugar é natural (o seat bottom torna-se a tua mão).
+  </div>
+</div>
+
+</body>
+</html>
