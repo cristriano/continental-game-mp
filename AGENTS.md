@@ -72,15 +72,14 @@ Scripts em `D:\Pessoal\tools\browser\` (~66 `.cjs`). Principais: `flows-test.cjs
 ## Âmbito das sessões
 
 - A **app web** (Windows + browser do telemóvel, incl. PWA instalável) é trabalhada na sessão principal — é o único alvo atual.
-- A app Android nativa (APK/Capacitor) foi removida por decisão do utilizador (dez/2026); como refazer está em `TODO.md` («Apps móveis»).
+- A app Android nativa (APK/Capacitor) foi removida por decisão do utilizador (dez/2026); detalhe no histórico git (commits `60d3a55`–`495ee20`).
 
-## App mobile — PWA (no ar) e nota sobre o APK removido
+## PWA (no ar)
 
 - **PWA** (parte da web app, no ar): `client/public/manifest.webmanifest`, `sw.js` (cache-first só em `/assets/`; nunca intercepta `/api/` nem `/socket.io/`), ícones em `client/public/icons/` (gerados por `/d/Pessoal/tools/make-icons.cjs`), meta iOS no `index.html`, registo do SW só em prod no `main.jsx`. É o que torna a web app instalável em Android/iOS ("Adicionar ao ecrã principal"). Teste: `node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]` (18 checks).
-- **App Android nativa (APK/Capacitor): REMOVIDA** por decisão do utilizador (dez/2026) — fica só a web app em todas as plataformas. A nota de como refazer o APK está em `TODO.md` («Apps móveis»); o código completo (Capacitor, botão back, fixes de reconexão mobile) fica no histórico git, commits `60d3a55` a `495ee20`.
 
 ## Ficheiros de referência
 
 - `DEPLOYMENT.md` — configuração Vercel/Render em detalhe.
 - `README.md` — como correr localmente.
-- `TODO.md` — ideias futuras, avaliações e decisões pendentes (idioma EN-US, apps móveis incl. nota de como refazer o APK).
+- `TODO.md` — ideias futuras, avaliações e decisões pendentes (idioma EN-US; apps móveis decididas).
