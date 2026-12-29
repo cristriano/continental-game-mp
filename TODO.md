@@ -79,6 +79,53 @@ dependências, riscos, referências de código e gates detalhados.
   autorizados (documentação + Fase 0), sem push; Fase 1 na próxima sessão, só com
   instrução explícita.
 
+### Fase 1 — execução real (2026-12-29; gate apresentado, commit/push pendente de autorização)
+
+- **E9 implementado:** constantes `PHASE` partilhadas usadas no servidor
+  (`gameSocket.js`, `roomManager.js`) e no cliente (`App.jsx`, `NewLobby.jsx`,
+  `GameModals.jsx`); zero literais de fase remanescentes; o hook E2E
+  `data-phase` mantém o valor cru.
+- **B1 implementado:** rate limiting por IP (primeira entrada de
+  `X-Forwarded-For`, fallback a `handshake.address`; assunção documentada de
+  que a Render sobrescreve o header). **B2 implementado:** limite de
+  reconnect por IP (10/min). Thresholds overrideáveis por env
+  (`RATE_LIMIT_*_PER_MIN`) para workflows E2E locais — defaults de produção
+  inalterados.
+- **B3 implementado:** passwords guardados apenas como scrypt `salt:hash`
+  (`server/src/security.js`, node:crypto); verificação em tempo constante.
+- **B4 implementado:** `seatToken` e `inviteToken` comparados com
+  `timingSafeEqual` (`safeEqual`).
+- **B5 implementado (servidor):** `rotateInviteToken` + evento socket
+  `rotate_invite` (só humanos sentados; token antigo morre imediatamente).
+  **Sem trigger na UI do cliente** — mudança visual exige preview e aprovação.
+- **B6 implementado:** `groupIndex` validado (inteiro >= 0 e < length) ANTES do
+  acesso à propriedade, rejeição uniforme "Grupo de destino inválido";
+  testes de caracterização da Fase 0 atualizados deliberadamente.
+- **B8 implementado:** geração de código de sala com verificação de colisão
+  (25 tentativas, erro claro; gerador injetável para testes).
+- **C1 implementado:** `server/src/payloads.js` — schemas de shape para ações
+  e eventos de sala (regras de jogo continuam no motor).
+- **C4 implementado:** bounds em `dealRound` (roundIndex inteiro 0–6; deck
+  suficiente), erro `INVALID_ROUND`.
+- **E2 implementado (dual-format):** motor emite eventos estruturados com
+  `seq` monotónico (`game.events`, cap 50) alongside do log PT intacto;
+  `publicGameStateFor` envia `events`; cliente anima por eventos com fallback
+  para o parsing legacy do log PT.
+- **E3 implementado (dual-format):** `server/src/errors.js` (`GameError` com
+  `code`); acks incluem `error` (PT, inalterado) + `code`; cliente usa o code
+  com fallback de string legada (reconnect e password).
+- **E8 implementado:** IIFE `initialRoomCode` (que escrevia storage em todo
+  render) substituída por initializer lazy só-leitura + effect de limpeza
+  declarado antes do effect do socket; leituras de storage no JSX
+  substituídas por estado (`savedRoomCode`, `seatId`); initializers lazy.
+- **Verificação:** suite **188/188** verde; build do cliente OK;
+  `flows-test.cjs` OK sem erros; `home-test.cjs` 11/11 (inclui link de
+  convite e prompt de password); PWA **18/18** contra preview local; smoke
+  visual 5 views + D12 OK. `room-list-test.cjs` tem 1 check **stale**
+  (espera que salas em jogo saiam da lista — contradiz a functionality
+  aprovada D12; lógica idêntica já em `aae3bcd`, ou seja, pré-existente).
+- Suite subiu de 168 para **188 testes** (20 novos na Fase 1).
+
 ### Restrições que não podem ser perdidas
 
 - **Chat G4:** adiado; não implementar. Preview visual apenas em

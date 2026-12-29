@@ -387,3 +387,123 @@ describe("F3 — gameSocket: reconnect, spectate, disconnect", () => {
     assert.ok(s.rooms.has(b.code));
   });
 });
+
+describe("Phase 1 — B1/B2/C1/E3/B5 (socket level)", () => {
+  test("B1: rate limit is per client IP, shared across sockets with the same IP", async () => {
+    const { io } = setup();
+    const a = makeFakeSocket(io, "ip-a", { ip: "203.0.113.7" });
+    const b = makeFakeSocket(io, "ip-b", { ip: "203.0.113.7" }); // same IP, new socket id
+    for (let i = 0; i < 5; i++) {
+      const res = await emitEvent(a, "create_room", { name: "A" });
+      assert.equal(res.ok, true, `create #${i + 1} from socket A should pass`);
+    }
+    // The 6th create comes from a DIFFERENT socket but the SAME IP: blocked.
+    const sixth = await emitEvent(b, "create_room", { name: "B" });
+    assert.equal(sixth.ok, false);
+    assert.equal(sixth.code, "RATE_LIMITED");
+    // A socket with a different IP is independent.
+    const c = makeFakeSocket(io, "ip-c", { ip: "198.51.100.9" });
+    const other = await emitEvent(c, "create_room", { name: "C" });
+    assert.equal(other.ok, true, "different IP has its own bucket");
+  });
+
+  test("B2: reconnect_room is rate limited per IP with code RATE_LIMITED", async () => {
+    const { io, newSocket } = setup();
+    const host = newSocket();
+    const created = await emitEvent(host, "create_room", { name: "A" });
+    const attacker = makeFakeSocket(io, "attacker", { ip: "192.0.2.55" });
+    for (let i = 0; i < 10; i++) {
+      const res = await emitEvent(attacker, "reconnect_room", { code: created.code, seatId: created.seatId, seatToken: "wrong" });
+      assert.equal(res.ok, false);
+      assert.equal(res.code, "RECONNECT_FAILED", `attempt #${i + 1} reaches the token check`);
+    }
+    const eleventh = await emitEvent(attacker, "reconnect_room", { code: created.code, seatId: created.seatId, seatToken: "wrong" });
+    assert.equal(eleventh.ok, false);
+    assert.equal(eleventh.code, "RATE_LIMITED", "11th attempt is blocked by the reconnect rate limit");
+  });
+
+  test("C1: malformed action payloads are rejected with INVALID_PAYLOAD before the engine", async () => {
+    const { newSocket } = setup();
+    const { host, code, seatId } = await startedRoom(newSocket);
+    const game = getRoom(code);
+    game.initialDiscardOfferPending = false;
+    game.turn = seatId;
+    game.phase = PHASE.DISCARD;
+
+    const badCardId = await emitEvent(host, "action", { code, type: "discard", payload: { cardId: 123 } });
+    assert.equal(badCardId.ok, false);
+    assert.equal(badCardId.code, "INVALID_PAYLOAD");
+
+    const badMeld = await emitEvent(host, "action", { code, type: "meld", payload: { cardIds: "not-an-array" } });
+    assert.equal(badMeld.ok, false);
+    assert.equal(badMeld.code, "INVALID_PAYLOAD");
+
+    const badSide = await emitEvent(host, "action", { code, type: "addToMeld", payload: { cardId: "x", targetPlayerId: "seat2", groupIndex: 0, side: "middle" } });
+    assert.equal(badSide.ok, false);
+    assert.equal(badSide.code, "INVALID_PAYLOAD");
+
+    const unknown = await emitEvent(host, "action", { code, type: "teleport", payload: {} });
+    assert.equal(unknown.ok, false);
+    assert.equal(unknown.code, "UNKNOWN_ACTION");
+
+    // State untouched by the rejected payloads.
+    assert.equal(game.phase, PHASE.DISCARD);
+    assert.equal(game.turn, seatId);
+  });
+
+  test("C1: room-event payloads are shape-checked (name/password/code)", async () => {
+    const { newSocket } = setup();
+    const s = newSocket();
+    const longName = await emitEvent(s, "create_room", { name: "x".repeat(25) });
+    assert.equal(longName.ok, false);
+    assert.equal(longName.code, "INVALID_PAYLOAD");
+    const badPassword = await emitEvent(s, "create_room", { name: "A", password: 42 });
+    assert.equal(badPassword.ok, false);
+    assert.equal(badPassword.code, "INVALID_PAYLOAD");
+    const badCode = await emitEvent(s, "join_room", { code: 123, name: "A" });
+    assert.equal(badCode.ok, false);
+    assert.equal(badCode.code, "INVALID_PAYLOAD");
+  });
+
+  test("E3: error acks carry both the PT message and a stable code", async () => {
+    const { newSocket } = setup();
+    const host = newSocket();
+    const created = await emitEvent(host, "create_room", { name: "Host", password: "pw" });
+    const joiner = newSocket();
+    const wrongPw = await emitEvent(joiner, "join_room", { code: created.code, name: "A", password: "nope" });
+    assert.equal(wrongPw.ok, false);
+    assert.equal(wrongPw.code, "WRONG_PASSWORD");
+    assert.equal(wrongPw.error, "Password errada");
+
+    const noPw = await emitEvent(newSocket(), "join_room", { code: created.code, name: "B" });
+    assert.equal(noPw.code, "PASSWORD_REQUIRED");
+    assert.equal(noPw.error, "Sala protegida por password");
+
+    const noRoom = await emitEvent(newSocket(), "join_room", { code: "WWWWWW", name: "C" });
+    assert.equal(noRoom.code, "ROOM_NOT_FOUND");
+  });
+
+  test("B5: rotate_invite socket event — seated human rotates, old token dies, stranger blocked", async () => {
+    const { newSocket } = setup();
+    const host = newSocket();
+    const created = await emitEvent(host, "create_room", { name: "Host", password: "pw" });
+    const game = getRoom(created.code);
+    const oldToken = game.inviteToken;
+
+    const stranger = await emitEvent(newSocket(), "rotate_invite", { code: created.code });
+    assert.equal(stranger.ok, false);
+    assert.equal(stranger.code, "NOT_IN_ROOM");
+
+    const rotated = await emitEvent(host, "rotate_invite", { code: created.code });
+    assert.equal(rotated.ok, true);
+    assert.ok(rotated.inviteToken);
+    assert.notEqual(rotated.inviteToken, oldToken);
+
+    // Old token no longer bypasses the password; new token does.
+    const oldJoin = await emitEvent(newSocket(), "join_room", { code: created.code, name: "A", inviteToken: oldToken });
+    assert.equal(oldJoin.ok, false);
+    assert.equal(oldJoin.code, "PASSWORD_REQUIRED");
+    const newJoin = await emitEvent(newSocket(), "join_room", { code: created.code, name: "B", inviteToken: rotated.inviteToken });
+    assert.equal(newJoin.ok, true);
+  });
+});

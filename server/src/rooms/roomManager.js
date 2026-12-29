@@ -1,13 +1,33 @@
 import { customAlphabet } from "nanoid";
 import { createEmptyGame, addHuman, addBot, removePlayer, reconnectHuman } from "../engine/gameEngine.js";
 import { registerCleanupTask } from "../cleanup.js";
-import { ROUNDS } from "../../../shared/constants.js";
+import { GameError, ERR } from "../errors.js";
+import { hashPassword, verifyPassword, safeEqual } from "../security.js";
+import { ROUNDS, PHASE } from "../../../shared/constants.js";
 
 const rooms = new Map();
 
 // Room codes: 6 chars from an unambiguous alphabet (no O/0, I/1) — easy to
 // dictate over the phone, ~1 billion combinations, backed by rate limiting.
 const makeRoomCode = customAlphabet("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 6);
+
+// B8: code generation must verify collisions — rooms.set(code, game) used to
+// overwrite an existing room silently. The generator is injectable so tests
+// can force collisions deterministically.
+let codeGenerator = makeRoomCode;
+const MAX_CODE_ATTEMPTS = 25;
+
+export function __setRoomCodeGeneratorForTests(gen) {
+  codeGenerator = typeof gen === "function" ? gen : makeRoomCode;
+}
+
+function generateUniqueRoomCode() {
+  for (let i = 0; i < MAX_CODE_ATTEMPTS; i++) {
+    const code = codeGenerator();
+    if (!rooms.has(code)) return code;
+  }
+  throw new Error("Não foi possível gerar um código de sala livre — tenta novamente");
+}
 
 // Invite tokens: secret, generated per room at creation. The invite link
 // carries code + token; joining with a valid token bypasses the room
@@ -46,9 +66,10 @@ export function sweepInactiveRooms() {
 registerCleanupTask("room-sweep", sweepInactiveRooms, CLEANUP_INTERVAL_MS);
 
 export function createRoom(socketId, name, password = "") {
-  const code = makeRoomCode();
+  const code = generateUniqueRoomCode();
   const game = createEmptyGame(code);
-  game.password = String(password || "");
+  // B3: passwords are stored only as a scrypt salt:hash — never plaintext.
+  game.passwordHash = password ? hashPassword(String(password)) : "";
   game.inviteToken = makeInviteToken();
   touchRoom(game);
   rooms.set(code, game);
@@ -58,16 +79,17 @@ export function createRoom(socketId, name, password = "") {
 
 export function joinRoom(code, socketId, name, { password = "", inviteToken = "", preferSeatId = null } = {}) {
   const game = rooms.get(code?.toUpperCase());
-  if (!game) throw new Error("Sala não encontrada");
+  if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
   // Password gate: a room with a password admits someone only with the correct
   // password or a valid invite token (the invite link). The room code alone
   // never suffices — codes are public in the room list, so a code-only bypass
-  // would make the password meaningless.
-  if (game.password) {
-    const tokenOk = !!inviteToken && inviteToken === game.inviteToken;
-    const passwordOk = !!password && password === game.password;
+  // would make the password meaningless. B3: verify against the stored
+  // salt:hash in constant time; B4: invite token compared in constant time.
+  if (game.passwordHash) {
+    const tokenOk = !!inviteToken && safeEqual(inviteToken, game.inviteToken);
+    const passwordOk = !!password && verifyPassword(password, game.passwordHash);
     if (!tokenOk && !passwordOk) {
-      throw new Error(password ? "Password errada" : "Sala protegida por password");
+      throw new GameError(password ? ERR.WRONG_PASSWORD : ERR.PASSWORD_REQUIRED, password ? "Password errada" : "Sala protegida por password");
     }
   }
   touchRoom(game);
@@ -77,7 +99,7 @@ export function joinRoom(code, socketId, name, { password = "", inviteToken = ""
 
 export function reconnectRoom(code, seatId, seatToken, socketId) {
   const game = rooms.get(code?.toUpperCase());
-  if (!game) throw new Error("Sala não encontrada");
+  if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
   touchRoom(game);
   const seat = reconnectHuman(game, seatId, seatToken, socketId);
   return { code: game.roomCode, game, seat, seatToken: seat.seatToken };
@@ -103,13 +125,13 @@ export function touchRoomByCode(code) {
 
 export function spectateRoom(code, socketId, { password = "" } = {}) {
   const game = rooms.get(code?.toUpperCase());
-  if (!game) throw new Error("Sala não encontrada");
-  if (game.password && password !== game.password) {
-    throw new Error(password ? "Password errada" : "Sala protegida por password");
+  if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
+  if (game.passwordHash && !(password && verifyPassword(password, game.passwordHash))) {
+    throw new GameError(password ? ERR.WRONG_PASSWORD : ERR.PASSWORD_REQUIRED, password ? "Password errada" : "Sala protegida por password");
   }
   // A socket that already has a seat cannot spectate the same room.
   const hasSeat = game.players.some(p => p.socketId === socketId);
-  if (hasSeat) throw new Error("Já estás a jogar nesta sala");
+  if (hasSeat) throw new GameError(ERR.ALREADY_IN_ROOM, "Já estás a jogar nesta sala");
   touchRoom(game);
   if (!game.spectators) game.spectators = new Set();
   game.spectators.add(socketId);
@@ -127,8 +149,19 @@ export function unspectateRoom(code, socketId) {
 
 export function addBotToRoom(code) {
   const game = getRoom(code);
-  if (!game) throw new Error("Sala não encontrada");
+  if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
   return addBot(game);
+}
+
+// B5: invite token rotation. The old token stops working immediately and the
+// new one is returned to the caller. The socket layer restricts this to seated
+// humans of the room; tests cover new-token acceptance and old-token rejection.
+export function rotateInviteToken(code) {
+  const game = rooms.get(code?.toUpperCase());
+  if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
+  game.inviteToken = makeInviteToken();
+  touchRoom(game);
+  return game.inviteToken;
 }
 
 export function handleDisconnect(socketId) {
@@ -157,7 +190,7 @@ export function listRooms() {
     .filter(g => {
       const hasHuman = g.players.some(p => p.type === "human");
       if (!hasHuman) return false;
-      if (g.phase === "lobby") return hasConnectedHumans(g);
+      if (g.phase === PHASE.LOBBY) return hasConnectedHumans(g);
       return true;
     })
     .map(g => ({
@@ -165,11 +198,11 @@ export function listRooms() {
       host: (g.players.find(p => p.type === "human") || {}).name || "",
       players: g.players.filter(p => p.type !== "empty").length,
       maxPlayers: g.players.length,
-      hasPassword: !!g.password,
+      hasPassword: !!g.passwordHash,
       phase: g.phase,
       botCount: g.players.filter(p => p.type === "bot").length,
       humanCount: g.players.filter(p => p.type === "human").length,
-      roundLabel: g.phase !== "lobby" ? (ROUNDS[g.roundIndex]?.shortPT || null) : null,
+      roundLabel: g.phase !== PHASE.LOBBY ? (ROUNDS[g.roundIndex]?.shortPT || null) : null,
       spectatorCount: g.spectators?.size || 0,
     }));
 }

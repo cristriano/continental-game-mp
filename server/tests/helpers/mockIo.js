@@ -18,10 +18,20 @@ export function makeFakeIo() {
   return io;
 }
 
-export function makeFakeSocket(io, id) {
+let ipCounter = 0;
+
+export function makeFakeSocket(io, id, { ip } = {}) {
   const handlers = new Map();
+  // B1/B2: rate limits are keyed by client IP. Each fake socket gets a unique
+  // IP by default (so tests stay isolated); pass { ip } to share a bucket
+  // deliberately (e.g. to test per-IP rate limiting across sockets).
+  const socketIp = ip || `10.77.0.${++ipCounter}`;
   const socket = {
     id,
+    handshake: {
+      address: socketIp,
+      headers: { "x-forwarded-for": socketIp },
+    },
     rooms: new Set([id]),
     on(event, fn) { handlers.set(event, fn); },
     join(code) {

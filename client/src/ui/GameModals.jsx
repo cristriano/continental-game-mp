@@ -1,4 +1,4 @@
-import { ROUNDS, CONTRA_MODE } from "../../../shared/constants.js";
+import { ROUNDS, CONTRA_MODE, PHASE } from "../../../shared/constants.js";
 import { displayName, totalsByPlayer, rankingForGame } from "../cardUtils.js";
 import { PlayingCard } from "./PlayingCard.jsx";
 
@@ -101,11 +101,11 @@ export function RulesModal({ onClose }) {
 }
 
 export function RoundEndModalNew({ game, meId, onNextRound }) {
-  if (!game || !["round_end", "game_end"].includes(game.phase)) return null;
+  if (!game || ![PHASE.ROUND_END, PHASE.GAME_END].includes(game.phase)) return null;
   const roundScores = game.scores?.[game.roundIndex] || [];
   const totals = totalsByPlayer(game);
   const ranking = rankingForGame(game);
-  const isGameEnd = game.phase === "game_end" || game.roundIndex >= ROUNDS.length - 1;
+  const isGameEnd = game.phase === PHASE.GAME_END || game.roundIndex >= ROUNDS.length - 1;
   const winnerMsg = game.log?.[0] || "Mão encerrada.";
   const humanSeats = (game.players || []).filter((p) => p.type === "human");
   const newGameReady = game.ready?.newGame || {};

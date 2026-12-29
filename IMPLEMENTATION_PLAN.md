@@ -113,6 +113,29 @@ Executada nesta sessão, **sem commit e sem deploy** (tudo por commitar, sujeito
 
 **Revisão independente do gate (2026-12-29):** agente read-only `explore` reviu o gate por leitura integral — veredito "aprovado com reservas", sem bloqueadores. Reservas (execução de testes/build e git) fechadas pela execução do próprio agente principal: 168/168 em 3 execuções consecutivas, build OK, `git log` sem commits novos, `server/src/engine/`, previews e `client/src/socket.js` intocados. 5 findings menores corrigidos na sequência: parágrafo obsoleto no README, mensagens de limiares em `botAI.test.js`, asserções frágeis de substring ("pw") em `spectator.test.js`/`roomManager.test.js`, sleeps sensíveis a timing em `cleanup.test.js` e timeout de ack em `tests/helpers/mockIo.js`. Nota informational do revisor (pré-existente, para Fase 1/9): `publicGameStateFor` envia `inviteToken` a qualquer chamada não-spectator mesmo sem lugar — na prática só sockets na sala recebem state.
 
+### 2.7 Execução da Fase 1 (2026-12-29) — estado real
+
+Executada na mesma sessão após aprovação do gate da Fase 0 e push autorizado dos commits da Fase 0 (`aae3bcd..5b8d1b4`; Vercel verificado por hash de asset, Render `/health` OK). **Commit/push da Fase 1 pendente de autorização do utilizador.**
+
+**Implementado:**
+- **E9:** `PHASE` partilhada no servidor (`gameSocket.js`, `roomManager.js`) e no cliente (`App.jsx`, `NewLobby.jsx`, `GameModals.jsx`); zero literais remanescentes; hook E2E `data-phase` mantém o valor cru.
+- **B1/B2:** rate limiting por IP (primeira entrada de `X-Forwarded-For`, fallback `handshake.address`; assunção documentada sobre a Render) e limite de reconnect; thresholds overrideáveis por env `RATE_LIMIT_*_PER_MIN` (defaults de produção inalterados) para workflows E2E locais que partilham 127.0.0.1.
+- **B3:** passwords apenas como scrypt `salt:hash` (`server/src/security.js`); **B4:** `safeEqual` (timingSafeEqual) para `seatToken` e `inviteToken`; **B5:** `rotateInviteToken` + evento `rotate_invite` (só humanos sentados) — **sem trigger na UI** (mudança visual exige preview/aprovação).
+- **B6:** `groupIndex` validado antes do acesso à propriedade (inteiro >= 0 e < length; rejeição uniforme); caracterizações da Fase 0 atualizadas deliberadamente. **B8:** colisão de códigos de sala com retry (25 tentativas) e gerador injetável para testes.
+- **C1:** `server/src/payloads.js` (schemas de shape; regras de jogo no motor). **C4:** bounds em `dealRound` (`INVALID_ROUND`).
+- **E2 (dual-format):** eventos estruturados com `seq` monotónico no motor (`game.events`, cap 50) + `publicGameStateFor.events`; log PT intacto; cliente anima por eventos com fallback legacy de parsing do log.
+- **E3 (dual-format):** `server/src/errors.js` (`GameError` + `ERR`); throws do motor e do roomManager convertidos (mensagens PT inalteradas); acks com `error` + `code`; cliente usa o code com fallback de string legada (reconnect, password).
+- **E8:** IIFE `initialRoomCode` (escritas de storage em todo render) → initializer lazy só-leitura + effect de limpeza declarado antes do effect do socket; leituras de storage no JSX → estado (`savedRoomCode`, `seatId`); initializers lazy.
+
+**Verificação (executada):** suite **188/188** verde (20 testes novos); build do cliente OK; `flows-test.cjs` OK sem erros; `home-test.cjs` 11/11 (link de convite, prompt de password, reconnect); PWA **18/18** contra preview local; smoke visual 5 views + regressão D12 OK; processos parados no fim.
+
+**Achados registados:**
+1. `room-list-test.cjs` tem 1 check **stale** ("sala em jogo sai da lista") que contradiz a functionality aprovada de salas em jogo visíveis (D12); a lógica de listagem é idêntica já em `aae3bcd` — pré-existente, não é regressão da Fase 1. Atualizar o script requer decisão do utilizador (ficheiro fora do repo).
+2. B5 sem trigger na UI do cliente (pendente de preview/aprovação).
+3. Assunção B1 documentada: Render sobrescreve `X-Forwarded-For`; reavaliar se o serviço for algum dia exposto sem proxy.
+
+**Gate da Fase 1 (apresentado, aguarda aprovação):** testes de payload/reconnect/password verdes (cobertos por C1/B2/B3 + suite); animações e E2E em dual-format sem regressões (flows-test + home-test + smoke); identidade por tab preservada (E8 mantém sessionStorage por tab; home-test cobre refresh/reconnect). B7/B9 permanecem para a Fase 9. F6-L1 permanece registado para as Fases 2/5 conforme decisão do utilizador.
+
 ## 3. Instruções de trabalho obrigatórias
 
 1. Comunicar em PT-PT, de forma concisa e sem emojis.

@@ -8,6 +8,7 @@ import {
   spectateRoom,
   unspectateRoom,
   touchRoomByCode,
+  rotateInviteToken,
 } from "../rooms/roomManager.js";
 
 import {
@@ -33,6 +34,14 @@ import {
 
 import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS } from "../../../shared/constants.js";
 import { registerCleanupTask } from "../cleanup.js";
+import { GameError, ERR, ackError } from "../errors.js";
+import {
+  validateActionPayload,
+  validateName,
+  validateRoomCode,
+  validatePassword,
+  validateToken,
+} from "../payloads.js";
 
 // Turn timer. Each decision window (draw, discard, and each contra decision)
 // gets up to TURN_TIMEOUT ms and is broadcast as turnEndsAt so every client
@@ -170,8 +179,31 @@ function scheduleBotTakeover(io, roomCode, game, seatId) {
   roomTimers.set(seatId, timer);
 }
 
+// B1: client IP for rate limiting. The old key was socket.id, which is
+// contornável by simply reconnecting (new socket id, same abuser). Behind the
+// Render proxy the original client IP arrives in X-Forwarded-For; we take the
+// FIRST entry (as set by the proxy) and fall back to the socket address.
+// Documented assumption: Render overwrites X-Forwarded-For with the real
+// client IP. If the service is ever exposed without the proxy, clients could
+// spoof the header — re-evaluate the trust model before that happens.
+function clientIp(socket) {
+  const fwd = socket.handshake?.headers?.["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.trim()) return fwd.split(",")[0].trim();
+  return socket.handshake?.address || socket.id;
+}
+
 // Simple in-memory rate limiter for abusable operations (room creation,
-// joining, bot adding). Game actions are intentionally not limited here.
+// joining, bot adding, reconnects, invite rotation). Game actions are
+// intentionally not limited here. B1/B2: buckets are keyed by client IP.
+// Thresholds are env-overridable so local E2E workflows (where every script
+// shares 127.0.0.1) can raise them without code changes; production defaults
+// are unchanged.
+const RL_CREATE = Number(process.env.RATE_LIMIT_CREATE_PER_MIN) || 5;
+const RL_JOIN = Number(process.env.RATE_LIMIT_JOIN_PER_MIN) || 15;
+const RL_RECONNECT = Number(process.env.RATE_LIMIT_RECONNECT_PER_MIN) || 10;
+const RL_BOT = Number(process.env.RATE_LIMIT_BOT_PER_MIN) || 10;
+const RL_SPECTATE = Number(process.env.RATE_LIMIT_SPECTATE_PER_MIN) || 15;
+const RL_INVITE = Number(process.env.RATE_LIMIT_INVITE_PER_MIN) || 10;
 const rateBuckets = new Map();
 function rateLimit(key, max, windowMs) {
   const now = Date.now();
@@ -253,10 +285,10 @@ async function runBotsIfNeeded(io, roomCode) {
     while (safety++ < 30) {
       const current = game.players.find(p => p.id === game.turn);
       if (!current || current.type !== "bot") break;
-      if (!["bot","draw","discard","contra"].includes(game.phase)) break;
+      if (![PHASE.BOT, PHASE.DRAW, PHASE.DISCARD, PHASE.CONTRA].includes(game.phase)) break;
       // BOT_DELAY_MS lets tests speed bots up; production keeps the 650ms default.
       await new Promise(resolve => setTimeout(resolve, Number(process.env.BOT_DELAY_MS) || 650));
-      if (game.phase === "contra") playBotContraDecision(game, current.id);
+      if (game.phase === PHASE.CONTRA) playBotContraDecision(game, current.id);
       else playBotTurn(game, current.id);
       syncTurnTimer(io, roomCode, game);
       emitRoom(io, roomCode, game);
@@ -274,9 +306,13 @@ async function runBotsIfNeeded(io, roomCode) {
 
 export function registerGameSocket(io) {
   io.on("connection", socket => {
+    const ip = () => clientIp(socket);
+
     socket.on("create_room", ({ name, password } = {}, ack) => {
       try {
-        if (!rateLimit(`create:${socket.id}`, 5, 60_000)) throw new Error("Demasiadas salas criadas — abranda um pouco");
+        if (!rateLimit(`create:${ip()}`, 5, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas salas criadas — abranda um pouco");
+        validateName(name);
+        validatePassword(password);
         const { code, game, seat, seatToken } = createRoom(socket.id, name, password);
         const departed = leaveOtherRooms(socket, code);
         socket.join(code);
@@ -284,13 +320,17 @@ export function registerGameSocket(io) {
         emitRoomSynced(io, code, game);
         emitDepartedRooms(io, departed);
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
       }
     });
 
     socket.on("join_room", ({ code, name, password, inviteToken, preferSeatId } = {}, ack) => {
       try {
-        if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Demasiadas tentativas de entrada — abranda um pouco");
+        if (!rateLimit(`join:${ip()}`, 15, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas de entrada — abranda um pouco");
+        validateRoomCode(code);
+        validateName(name);
+        validatePassword(password);
+        validateToken(inviteToken, "Token de convite");
         const { game, seat, seatToken } = joinRoom(code, socket.id, name, { password, inviteToken, preferSeatId });
         // Critical: leaveOtherRooms skips the target room (exceptCode), so a
         // spectator claiming a seat in the SAME room they are spectating would
@@ -305,12 +345,17 @@ export function registerGameSocket(io) {
         emitRoomSynced(io, game.roomCode, game);
         emitDepartedRooms(io, departed);
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
       }
     });
 
     socket.on("reconnect_room", ({ code, seatId, seatToken } = {}, ack) => {
       try {
+        // B2: reconnect had no rate limit equivalent to join — brute-forcing
+        // seatTokens was unthrottled. Now limited per client IP.
+        if (!rateLimit(`reconnect:${ip()}`, 10, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas de reconexão — abranda um pouco");
+        validateRoomCode(code);
+        validateToken(seatToken, "Token de lugar");
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
         if (game.spectators?.has(socket.id)) game.spectators.delete(socket.id);
         cancelBotTakeover(game.roomCode, seat.id);
@@ -321,7 +366,7 @@ export function registerGameSocket(io) {
         emitDepartedRooms(io, departed);
         runBotsIfNeeded(io, game.roomCode).catch(() => {});
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
       }
     });
 
@@ -343,13 +388,15 @@ export function registerGameSocket(io) {
         }
         ack?.({ ok: true });
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
       }
     });
 
     socket.on("spectate_room", ({ code, password } = {}, ack) => {
       try {
-        if (!rateLimit(`spectate:${socket.id}`, 15, 60_000)) throw new Error("Demasiadas tentativas — abranda um pouco");
+        if (!rateLimit(`spectate:${ip()}`, 15, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas — abranda um pouco");
+        validateRoomCode(code);
+        validatePassword(password);
         const { game } = spectateRoom(code, socket.id, { password });
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
@@ -357,7 +404,7 @@ export function registerGameSocket(io) {
         emitRoomSynced(io, game.roomCode, game);
         emitDepartedRooms(io, departed);
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
       }
     });
 
@@ -370,38 +417,60 @@ export function registerGameSocket(io) {
         }
         ack?.({ ok: true });
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
       }
     });
 
     socket.on("add_bot", ({ code } = {}, ack) => {
       try {
-        if (!rateLimit(`bot:${socket.id}`, 10, 60_000)) throw new Error("Demasiados bots adicionados — abranda um pouco");
+        if (!rateLimit(`bot:${ip()}`, 10, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiados bots adicionados — abranda um pouco");
+        validateRoomCode(code);
         const game = getRoom(code);
-        if (!game) throw new Error("Sala não encontrada");
+        if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
-        if (!player) throw new Error("Jogador não está na sala");
-        if (game.phase !== "lobby") throw new Error("Só podes adicionar bots antes de o jogo começar");
+        if (!player) throw new GameError(ERR.NOT_IN_ROOM, "Jogador não está na sala");
+        if (game.phase !== PHASE.LOBBY) throw new GameError(ERR.INVALID_PHASE, "Só podes adicionar bots antes de o jogo começar");
         addBotToRoom(code);
         ack?.({ ok:true });
         emitRoomSynced(io, game.roomCode, game);
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
+      }
+    });
+
+    // B5: invite token rotation. Seated humans only; the old token stops
+    // working immediately and the new one is returned in the ack (and pushed
+    // to seated players via the state emit). No client UI yet — a visual
+    // trigger requires a preview and explicit approval.
+    socket.on("rotate_invite", ({ code } = {}, ack) => {
+      try {
+        if (!rateLimit(`invite:${ip()}`, 10, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas rotações de convite — abranda um pouco");
+        validateRoomCode(code);
+        const game = getRoom(code, { touch: false });
+        if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
+        const player = game.players.find(p => p.socketId === socket.id && p.type === "human");
+        if (!player) throw new GameError(ERR.NOT_IN_ROOM, "Jogador não está na sala");
+        const inviteToken = rotateInviteToken(game.roomCode);
+        ack?.({ ok:true, code: game.roomCode, inviteToken });
+        emitRoomSynced(io, game.roomCode, game);
+      } catch (e) {
+        ack?.(ackError(e));
       }
     });
 
     socket.on("start_game", async ({ code } = {}, ack) => {
       try {
+        validateRoomCode(code);
         const game = getRoom(code);
-        if (!game) throw new Error("Sala não encontrada");
+        if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
-        if (!player) throw new Error("Jogador não está na sala");
+        if (!player) throw new GameError(ERR.NOT_IN_ROOM, "Jogador não está na sala");
         requestStartGame(game, player.id);
         ack?.({ ok:true });
         emitRoomSynced(io, code, game);
         await runBotsIfNeeded(io, code);
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
       }
     });
 
@@ -411,13 +480,17 @@ export function registerGameSocket(io) {
         // PERFORMANCE/SECURITY: don't touch on read — touch only after the
         // player is validated. Prevents keep-alive abuse via invalid actions.
         game = getRoom(code, { touch: false });
-        if (!game) throw new Error("Sala não encontrada");
+        if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
         const player = game.players.find(p => p.socketId === socket.id);
         if (!player) {
-          if (game.spectators?.has(socket.id)) throw new Error("Spectadores não podem jogar");
-          throw new Error("Jogador não está na sala");
+          if (game.spectators?.has(socket.id)) throw new GameError(ERR.SPECTATOR_BLOCKED, "Spectadores não podem jogar");
+          throw new GameError(ERR.NOT_IN_ROOM, "Jogador não está na sala");
         }
         touchRoomByCode(code);
+
+        // C1: validate the payload shape BEFORE the engine touches state, so
+        // malformed payloads fail with a structured INVALID_PAYLOAD error.
+        validateActionPayload(type, payload || {});
 
         // State mutations below are synchronous, so handlers never interleave
         // mid-mutation on Node's event loop. Turn/phase validation in the engine
@@ -435,12 +508,12 @@ export function registerGameSocket(io) {
         else if (type === "passContra") passContra(game, player.id);
         else if (type === "reorderHand") reorderHand(game, player.id, payload.cardIds);
         else if (type === "nextRound") nextRound(game, player.id);
-        else throw new Error("Ação desconhecida");
+        else throw new GameError(ERR.UNKNOWN_ACTION, "Ação desconhecida");
 
         ack?.({ ok:true });
         emitRoomSynced(io, code, game);
       } catch (e) {
-        ack?.({ ok:false, error:e.message });
+        ack?.(ackError(e));
         return;
       }
       // Bot turns run only after the human action fully completed, and never

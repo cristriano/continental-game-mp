@@ -73,16 +73,16 @@ cd server && npm install && npm run dev
 # Terminal 2 — frontend (Vite, usually :5173)
 cd client && npm install && npm run dev
 
-# Engine tests (168 tests at the last verified baseline, 2026-12-29; node:test)
+# Engine tests (188 tests at the last verified baseline, 2026-12-29; node:test)
 cd server && npm test
 
 # Client production build
 cd client && npm run build
 ```
 
-The count was 168 passed / 0 failed at the last verification (2026-12-29, after
-the Phase 0 suites F1–F6, characterization and E10 tests were added; the pre-handoff
-baseline was 56). Update this count as test suites are added.
+The count was 188 passed / 0 failed at the last verification (2026-12-29, after
+the Phase 1 suites B1–B6/B8, C1/C4, E2/E3 were added; the Phase 0 baseline was
+168, the pre-handoff baseline was 56). Update this count as test suites are added.
 
 The Vite dev server allows imports from `../shared` via `client/vite.config.js`
 (`server.fs.allow`). A game requires all 4 seats filled — add bots for empty seats.

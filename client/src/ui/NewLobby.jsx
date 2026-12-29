@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PHASE } from "../../../shared/constants.js";
 
 /**
  * NewLobby — entry screen, layout D (approved): compact action rows on top
@@ -20,7 +21,7 @@ export function NewLobby({
   const [codePw, setCodePw] = useState("");
 
   const isFull = (r) => r.players >= r.maxPlayers;
-  const isInGame = (r) => r.phase && r.phase !== "lobby";
+  const isInGame = (r) => r.phase && r.phase !== PHASE.LOBBY;
   const isMyRoom = (r) => hasSavedSeat && myRoomCode && r.code === myRoomCode;
   const canReplaceBot = (r) => isInGame(r) && r.botCount > 0 && !isMyRoom(r);
   const canJoin = (r) => {

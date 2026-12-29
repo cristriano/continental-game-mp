@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket, SOCKET_URL } from "./socket";
-import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE } from "../../shared/constants.js";
+import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE, PHASE } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
 import { PlayingCard } from "./ui/PlayingCard.jsx";
@@ -42,26 +42,20 @@ const seatStore = getSeatStorage();
 const globalStore = getGlobalStorage();
 
 export default function App() {
-  const [name, setName] = useState(globalStore.getItem("continental_name") || "");
-  const initialRoomCode = (() => {
+  // E8: storage reads happen in lazy initializers (once on mount), never in
+  // the render body. The invite-link mismatch cleanup (storage WRITES) lives
+  // in a mount effect declared below, before the socket effect.
+  const [name, setName] = useState(() => globalStore.getItem("continental_name") || "");
+  const [code, setCode] = useState(() => {
     if (typeof window === "undefined") return globalStore.getItem("continental_roomCode") || "";
     const params = new URLSearchParams(window.location.search);
     const fromQuery = (params.get("room") || params.get("code") || "").toUpperCase();
     const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
-
-    // Invite links are allowed to point to a different room than the last
-    // saved session on this device. In that case we must NOT try to reconnect
-    // with the old seat token, otherwise the server correctly returns
-    // "Reconnect failed" before the user can join the invited room.
-    if (fromQuery && savedCode && fromQuery !== savedCode) {
-      seatStore.removeItem("continental_seatId");
-      seatStore.removeItem("continental_seatToken");
-      globalStore.setItem("continental_roomCode", fromQuery);
-    }
-
     return (fromQuery || savedCode || "").toUpperCase();
-  })();
-  const [code, setCode] = useState(initialRoomCode);
+  });
+  // Mirror of the saved room code for the lobby "Voltar a entrar" affordance:
+  // unlike `code`, it survives leaving a room (storage kept the old value).
+  const [savedRoomCode, setSavedRoomCode] = useState(() => (globalStore.getItem("continental_roomCode") || "").toUpperCase());
   // Invite token from the URL (?convite=...): joining with it bypasses the
   // room password. Cleared after a successful join.
   const [inviteToken, setInviteToken] = useState(() => {
@@ -78,16 +72,37 @@ export default function App() {
   // accepted (the server also enforces one room per socket, but a stale
   // broadcast must never repaint this client with another room's game — that
   // caused "Invalid phase"/"Invalid card order" action rejections).
-  const activeRoomRef = useRef((initialRoomCode || "").toUpperCase());
+  const activeRoomRef = useRef((code || "").toUpperCase());
   useEffect(() => { activeRoomRef.current = (code || "").toUpperCase(); }, [code]);
-  const [seatId, setSeatId] = useState(seatStore.getItem("continental_seatId") || null);
-  const [seatToken, setSeatToken] = useState(seatStore.getItem("continental_seatToken") || null);
+  const [seatId, setSeatId] = useState(() => seatStore.getItem("continental_seatId") || null);
+  const [seatToken, setSeatToken] = useState(() => seatStore.getItem("continental_seatToken") || null);
+  // E8: invite-link mismatch cleanup (storage writes) moved out of the render
+  // body into this mount effect, declared BEFORE the socket effect below so
+  // tryReconnect (which reads storage) still sees the cleaned state in the
+  // same commit. Invite links may point to a different room than the last
+  // saved session on this device; in that case we must NOT try to reconnect
+  // with the old seat token, otherwise the server correctly returns
+  // "Reconnect failed" before the user can join the invited room.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = (params.get("room") || params.get("code") || "").toUpperCase();
+    const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
+    if (fromQuery && savedCode && fromQuery !== savedCode) {
+      seatStore.removeItem("continental_seatId");
+      seatStore.removeItem("continental_seatToken");
+      globalStore.setItem("continental_roomCode", fromQuery);
+      setSeatId(null);
+      setSeatToken(null);
+      setSavedRoomCode(fromQuery);
+    }
+  }, []);
   const [game, setGame] = useState(null);
   const [showBoard, setShowBoard] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [error, setError] = useState("");
-  const [connected, setConnected] = useState(socket.connected);
+  const [connected, setConnected] = useState(() => socket.connected);
   const [selected, setSelected] = useState(new Set());
   const [peekedCardId, setPeekedCardId] = useState(null);
   const dragRef = useRef({ ids: [], source: null });
@@ -170,7 +185,12 @@ export default function App() {
   // hook, used only by Timer consumers (PlayerSeat, hand timer).
 
   useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
-  useEffect(() => { if (code) globalStore.setItem("continental_roomCode", code); }, [code]);
+  useEffect(() => {
+    if (code) {
+      globalStore.setItem("continental_roomCode", code);
+      setSavedRoomCode(String(code).toUpperCase());
+    }
+  }, [code]);
   useEffect(() => { if (seatId) seatStore.setItem("continental_seatId", seatId); }, [seatId]);
   useEffect(() => { if (seatToken) seatStore.setItem("continental_seatToken", seatToken); }, [seatToken]);
   useEffect(() => {
@@ -266,14 +286,17 @@ export default function App() {
   useEffect(() => {
     setSelected(new Set());
     setPeekedCardId(null);
-  }, [game?.roundIndex, game?.phase === "round_end", game?.phase === "game_end"]);
+  }, [game?.roundIndex, game?.phase === PHASE.ROUND_END, game?.phase === PHASE.GAME_END]);
 
   // PERFORMANCE: 1s interval removed — countdown ticks are local to each
   // Timer consumer via useCountdown hook. The App root no longer re-renders
   // every second.
 
   function saveSession(nextCode, nextSeatId, nextSeatToken) {
-    if (nextCode) globalStore.setItem("continental_roomCode", String(nextCode).toUpperCase());
+    if (nextCode) {
+      globalStore.setItem("continental_roomCode", String(nextCode).toUpperCase());
+      setSavedRoomCode(String(nextCode).toUpperCase());
+    }
     if (nextSeatId) seatStore.setItem("continental_seatId", String(nextSeatId));
     if (nextSeatToken) seatStore.setItem("continental_seatToken", String(nextSeatToken));
   }
@@ -285,10 +308,14 @@ export default function App() {
       const msg = res?.error || "Unknown error";
       setError(msg);
       const lowerMsg = String(msg).toLowerCase();
-      // Match both EN and PT wording: frontend and backend deploy independently,
-      // so either language can arrive during the transition.
-      if (lowerMsg.includes("reconnect") || lowerMsg.includes("reconex") ||
-          lowerMsg.includes("seat already") || lowerMsg.includes("já ligado")) {
+      // E3 dual-format: prefer the structured error code; keep the legacy
+      // EN+PT string match as fallback while frontend and backend deploy
+      // independently (either wording can arrive during the transition).
+      const errCode = res?.code || "";
+      const isReconnectFailure = errCode === "RECONNECT_FAILED" || errCode === "SEAT_CONNECTED_ELSEWHERE" ||
+        (!errCode && (lowerMsg.includes("reconnect") || lowerMsg.includes("reconex") ||
+          lowerMsg.includes("seat already") || lowerMsg.includes("já ligado")));
+      if (isReconnectFailure) {
         seatStore.removeItem("continental_seatId");
         seatStore.removeItem("continental_seatToken");
         setSeatId(null);
@@ -331,7 +358,9 @@ export default function App() {
     armPendingWatchdog();
     socket.emit("join_room", payload, (res) => {
       ackHandler(res);
-      if (!res?.ok && /password/i.test(res?.error || "")) setJoinPwFor(attemptedCode);
+      // E3 dual-format: structured code first, legacy string match as fallback.
+      const pwCode = res?.code === "WRONG_PASSWORD" || res?.code === "PASSWORD_REQUIRED";
+      if (!res?.ok && (pwCode || (!res?.code && /password/i.test(res?.error || "")))) setJoinPwFor(attemptedCode);
       if (res?.ok) {
         setJoinPwFor("");
         setInviteToken("");
@@ -428,6 +457,7 @@ export default function App() {
     globalStore.removeItem("continental_roomCode");
     setSeatId(null);
     setSeatToken(null);
+    setSavedRoomCode("");
     spectatePasswordRef.current = password;
     setPendingAction(true);
     armPendingWatchdog();
@@ -636,31 +666,31 @@ export default function App() {
       return next.size === prev.size ? prev : next;
     });
   }, [game]);
-  const canDraw = isMyTurn && game?.phase === "draw";
-  const canDiscard = isMyTurn && game?.phase === "discard";
-  const canContra = isMyTurn && game?.phase === "contra" && game?.contra?.cardId;
+  const canDraw = isMyTurn && game?.phase === PHASE.DRAW;
+  const canDiscard = isMyTurn && game?.phase === PHASE.DISCARD;
+  const canContra = isMyTurn && game?.phase === PHASE.CONTRA && game?.contra?.cardId;
   const contraCard = game?.contra?.card;
   // Tap-mode contra (CONTRA_MODE "tap"): no modal — the decider taps the pile
   // card to buy or the deck / «Passo» button to pass. The «+ multa» note shows
   // only for queued viewers who would pay a penalty (never for the pending
   // player, whose pickup is free).
   const contraTapMode = CONTRA_MODE === "tap";
-  const inContraWindow = !!game?.contra?.cardId && game?.phase === "contra";
+  const inContraWindow = !!game?.contra?.cardId && game?.phase === PHASE.CONTRA;
   const contraIsDecider = inContraWindow && game.turn === viewerSeatId;
   const contraIsPending = inContraWindow && game?.contra?.pendingTurn === viewerSeatId;
   const contraInQueue = inContraWindow && (game?.contra?.queue || []).includes(viewerSeatId);
   const contraNote = contraIsDecider && contraInQueue && contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy) ? "+ multa" : null;
   const roomFull = (game?.players || []).filter(p => p.type !== "empty").length >= 4;
-  const actionBlocked = pendingAction && game?.phase !== "lobby";
+  const actionBlocked = pendingAction && game?.phase !== PHASE.LOBBY;
   const humanSeats = (game?.players || []).filter(p => p.type === "human");
   const startReady = game?.ready?.start || {};
   const startReadyCount = humanSeats.filter(p => startReady[p.id]).length;
   const startReadyNeeded = Math.max(1, humanSeats.length);
   const meStartReady = !!startReady[viewerSeatId];
-  const startButtonLabel = game?.phase === "lobby"
+  const startButtonLabel = game?.phase === PHASE.LOBBY
     ? (meStartReady ? `Pronto (${startReadyCount}/${startReadyNeeded})` : `Começar jogo (${startReadyCount}/${startReadyNeeded})`)
     : "Começar jogo";
-  const inLobby = game?.phase === "lobby";
+  const inLobby = game?.phase === PHASE.LOBBY;
   const neededCards = round ? round.trios * 3 + round.seqs * 4 : 0;
 
   const positions = useMemo(() => {
@@ -738,7 +768,7 @@ export default function App() {
       .find(p => entry.startsWith(p.name || p.id));
   }
 
-  function animateBotLogEntries(current, previous) {
+  function animateBotLogEntriesLegacy(current, previous) {
     const previousFirst = previous.log?.[0];
     const newEntries = [];
     for (const entry of current.log || []) {
@@ -764,6 +794,36 @@ export default function App() {
     return queued;
   }
 
+  // E2 dual-format: prefer structured events (monotonic seq + stable type)
+  // when the server sends them; fall back to parsing the PT log lines during
+  // the migration window (legacy servers or states without events).
+  function animateBotEventEntries(current, previous) {
+    const previousMaxSeq = previous.events?.[0]?.seq || 0;
+    const newEvents = (current.events || []).filter(e => (e.seq || 0) > previousMaxSeq);
+    if (!newEvents.length) return false;
+
+    let queued = false;
+    [...newEvents].reverse().forEach((event, index) => {
+      const player = current.players[event.playerId];
+      if (!player || player.type !== "bot") return;
+      const delay = index * 540;
+      if (event.type === "draw") {
+        const fromEl = event.source === "discard" ? pileCardEl(discardPileRef) : pileCardEl(deckPileRef);
+        queueCardFlight({ back:true, fromEl, toEl:getPlayerTargetEl(player.id), direction:"draw" }, delay);
+        queued = true;
+      } else if (event.type === "discard") {
+        queueCardFlight({ card: current.discardTop, back:false, fromEl:getPlayerTargetEl(player.id), toEl:pileCardEl(discardPileRef), direction:"discard" }, delay);
+        queued = true;
+      }
+    });
+    return queued;
+  }
+
+  function animateBotLogEntries(current, previous) {
+    if (current.events && current.events.length) return animateBotEventEntries(current, previous);
+    return animateBotLogEntriesLegacy(current, previous);
+  }
+
   useEffect(() => {
     if (!game?.players?.length) return;
     const current = {
@@ -777,10 +837,11 @@ export default function App() {
         cards: p.cards || [],
       }])),
       log: game.log || [],
+      events: game.events || [], // E2 dual-format
     };
     const previous = previousGameRef.current;
     previousGameRef.current = current;
-    if (!previous || game.phase === "lobby") return;
+    if (!previous || game.phase === PHASE.LOBBY) return;
     const botLogAnimated = animateBotLogEntries(current, previous);
 
     for (const player of game.players || []) {
@@ -1183,7 +1244,7 @@ export default function App() {
         <p className={connected ? "lobby-status ok" : "lobby-status bad"}>{connected ? "● online" : "● offline"}</p>
         <div className="lobby-panel">
           <div className="modal-title">A reconectar...</div>
-          <p className="lobby-hint">A tentar voltar à sala {code || globalStore.getItem("continental_roomCode") || ""}.</p>
+          <p className="lobby-hint">A tentar voltar à sala {code || savedRoomCode || ""}.</p>
           <button className="btn full" onClick={leaveLocalRoom}>Cancelar / sair da sala</button>
         </div>
       </div>
@@ -1206,8 +1267,8 @@ export default function App() {
         createRoom={createRoomWithPassword}
         joinRoom={joinOrReconnect}
         joinRoomFromList={joinRoomFromList}
-        myRoomCode={(globalStore.getItem("continental_roomCode") || "").toUpperCase()}
-        hasSavedSeat={!!seatStore.getItem("continental_seatId")}
+        myRoomCode={savedRoomCode}
+        hasSavedSeat={!!seatId}
         onReconnect={reconnectToRoom}
         onSpectate={spectateRoom}
       />

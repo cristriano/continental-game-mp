@@ -58,11 +58,13 @@ cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd test
 cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run build
 ```
 
-Baseline mais recente (2026-12-29, executada na Fase 0): **168 testes do servidor
-passaram (168/168)** e o build do cliente foi concluído; **18/18 checks PWA**
-contra `vite preview` local, sem deploy. Antes do handoff a baseline era de 56
-testes. Scripts E2E e Puppeteer estão em `D:\Pessoal\tools\browser`; correr em
-foreground com timeout.
+Baseline mais recente (2026-12-29): **188 testes do servidor passaram
+(188/188)** — 168 após a Fase 0, 188 após a Fase 1 (B1–B6/B8, C1/C4, E2/E3/E8/E9)
+— e o build do cliente foi concluído; **18/18 checks PWA** contra
+`vite preview` local, sem deploy. Scripts E2E e Puppeteer estão em
+`D:\Pessoal\tools\browser`; correr em foreground com timeout. Nota: os rate
+limits por IP (B1/B2) partilham o bucket 127.0.0.1 em workflows E2E locais —
+usar as envs `RATE_LIMIT_*_PER_MIN` para os aumentar localmente.
 
 ## Controlos atuais
 

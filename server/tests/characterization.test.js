@@ -274,10 +274,11 @@ describe("characterization — addToMeldMany", () => {
   });
 });
 
-describe("characterization — groupIndex baseline for B6 (Phase 1 will validate type/range/keys)", () => {
-  // Probed current behavior (Phase 0). B6 must turn these into uniform
-  // rejections BEFORE property access; these assertions record today's
-  // behavior so the change is deliberate and measured.
+describe("B6 — groupIndex validation (implemented in Phase 1; replaces the Phase 0 baseline)", () => {
+  // Phase 0 recorded the OLD behavior (string "0" accepted; inherited keys
+  // failed with the card error). B6 now validates type/range/keys BEFORE
+  // property access, with a uniform "Grupo de destino inválido" rejection.
+  // This block is the deliberate update of that characterization baseline.
   function ready() {
     const { game, a, b } = craftedGame();
     const me = game.players.find(p => p.id === a.id);
@@ -289,31 +290,27 @@ describe("characterization — groupIndex baseline for B6 (Phase 1 will validate
     return { game, a, b, me, target };
   }
 
-  test("addToMeld: numeric 0 works; string '0' is currently ACCEPTED (B6 baseline)", () => {
+  test("addToMeld: valid integer index works", () => {
     const { game, a, b, target } = ready();
     addToMeld(game, a.id, "x1", b.id, 0);
     assert.equal(target.meldedGroups[0].cards.length, 4);
-
-    const r2 = ready();
-    addToMeld(r2.game, r2.a.id, "x1", r2.b.id, "0"); // string index
-    assert.equal(r2.target.meldedGroups[0].cards.length, 4, "string '0' currently works");
   });
 
-  test("addToMeld: -1, floats, out-of-range, null/undefined and '00' are rejected as invalid group", () => {
-    for (const gi of [-1, 1.5, 99, null, undefined, "00"]) {
+  test("addToMeld: strings, floats, negatives, out-of-range, null/undefined and inherited keys are ALL rejected uniformly", () => {
+    for (const gi of ["0", "00", "__proto__", "constructor", "toString", -1, 1.5, 99, NaN, null, undefined, true, {}]) {
       const { game, a, b } = ready();
       assert.throws(() => addToMeld(game, a.id, "x1", b.id, gi), /Grupo de destino inválido/, `groupIndex=${JSON.stringify(gi)}`);
     }
   });
 
-  test("addToMeld: inherited keys (__proto__, constructor, toString) currently fail with the CARD error, not the group error", () => {
-    for (const gi of ["__proto__", "constructor", "toString"]) {
-      const { game, a, b } = ready();
-      assert.throws(() => addToMeld(game, a.id, "x1", b.id, gi), /Essa carta não encaixa nesse grupo/, `groupIndex=${gi}`);
-    }
+  test("addToMeld: rejected groupIndex leaves hand and melds untouched", () => {
+    const { game, a, b, me, target } = ready();
+    assert.throws(() => addToMeld(game, a.id, "x1", b.id, "__proto__"), /Grupo de destino inválido/);
+    assert.equal(me.cards.length, 2);
+    assert.equal(target.meldedGroups[0].cards.length, 3);
   });
 
-  test("addToMeld: no prototype pollution occurs with inherited keys", () => {
+  test("addToMeld: no prototype pollution with inherited keys", () => {
     const { game, a, b, target } = ready();
     try { addToMeld(game, a.id, "x1", b.id, "__proto__"); } catch { /* expected */ }
     assert.equal({}.polluted, undefined);
@@ -321,25 +318,27 @@ describe("characterization — groupIndex baseline for B6 (Phase 1 will validate
     assert.equal(Object.getPrototypeOf(target.meldedGroups), Array.prototype);
   });
 
-  test("addToMeldMany: string '0' is currently ACCEPTED; -1/float/null rejected as invalid group", () => {
+  test("addToMeldMany: valid integer index works", () => {
     const ok = ready();
-    addToMeldMany(ok.game, ok.a.id, ["x1"], ok.b.id, "0");
-    assert.equal(ok.target.meldedGroups[0].cards.length, 4, "string '0' currently works");
+    addToMeldMany(ok.game, ok.a.id, ["x1"], ok.b.id, 0);
+    assert.equal(ok.target.meldedGroups[0].cards.length, 4);
+  });
 
-    for (const gi of [-1, 1.5, null]) {
+  test("addToMeldMany: strings, floats, negatives, out-of-range, null and inherited keys are ALL rejected uniformly", () => {
+    for (const gi of ["0", "__proto__", "constructor", -1, 1.5, 99, NaN, null, undefined]) {
       const { game, a, b } = ready();
       assert.throws(() => addToMeldMany(game, a.id, ["x1"], b.id, gi), /Grupo de destino inválido/, `groupIndex=${JSON.stringify(gi)}`);
     }
   });
 
-  test("addToMeldMany: inherited keys currently fail with the per-card error message", () => {
-    for (const gi of ["__proto__", "constructor"]) {
-      const { game, a, b } = ready();
-      assert.throws(() => addToMeldMany(game, a.id, ["x1"], b.id, gi), /não encaixa nesse grupo/, `groupIndex=${gi}`);
-    }
+  test("addToMeldMany: rejected groupIndex is atomic (nothing changes)", () => {
+    const { game, a, b, me, target } = ready();
+    assert.throws(() => addToMeldMany(game, a.id, ["x1"], b.id, "constructor"), /Grupo de destino inválido/);
+    assert.equal(me.cards.length, 2);
+    assert.equal(target.meldedGroups[0].cards.length, 3);
   });
 
-  test("addToMeldMany: no prototype pollution occurs with inherited keys", () => {
+  test("addToMeldMany: no prototype pollution with inherited keys", () => {
     const { game, a, b, target } = ready();
     try { addToMeldMany(game, a.id, ["x1"], b.id, "__proto__"); } catch { /* expected */ }
     assert.equal({}.polluted, undefined);
