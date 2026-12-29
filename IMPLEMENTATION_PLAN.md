@@ -1,0 +1,497 @@
+# Plano de implementação aprovado — Continental Multiplayer
+
+## 1. Estado deste documento
+
+- O utilizador aprovou o plano de 10 fases apresentado nesta sessão de planeamento.
+- Este documento é a referência principal para o backlog aprovado, ordem de implementação, dependências, gates e riscos.
+- **Neste handoff foi apenas produzida documentação. Nenhuma fase de implementação foi iniciada e nenhum código do jogo foi alterado.**
+- **Fase 0 executada em 2026-12-29** (sessão de implementação seguinte): resultados reais na secção 2.6. Nada foi commitado nem teve deploy; as fases 1–9 aguardam o gate da Fase 0 e instrução explícita do utilizador.
+- A nova sessão deve começar **apenas pela Fase 0**. As fases seguintes só avançam quando o respetivo gate estiver cumprido e as decisões externas necessárias tiverem sido tomadas.
+- As instruções duradouras continuam em `AGENTS.md`. Este plano não substitui essas instruções nem decisões mais recentes do utilizador.
+- O prompt autónomo para a nova sessão está em `NEXT_SESSION_PROMPT.md`.
+
+Estimativa total do plano: **35–58 dias de esforço**, excluindo esperas por aprovações externas. A Fase 4 inclui 3–5 dias de spike mais 3–5 dias condicionais de implementação. Reestimar depois da Fase 0.
+
+**Reestimativa após a Fase 0 (2026-12-29):** a Fase 0 foi concluída numa única sessão (abaixo da estimativa de 3–5 dias) porque a baseline estava limpa à escala por omissão. As estimativas das fases 1–9 mantêm-se, com risco adicional agora confirmado nas Fases 2 e 5 pelo achado F6-L1 (livelocks determinísticos em ~0,7% das rondas no soak alargado) — ver secção 2.6. **Decisão do utilizador (2026-12-29):** F6-L1 fica registado e será tratado nas fases planeadas (A3 na Fase 2; A11/A14 na Fase 5), sem antecipação de guarda anti-progresso.
+
+## 2. Estado real do projeto no handoff
+
+### 2.1 Identificação
+
+| Item | Valor |
+|---|---|
+| Projeto | `D:\Pessoal\projects\continental-game-mp` |
+| Git Bash | `/d/Pessoal/projects/continental-game-mp` |
+| Repositório | `cristriano/continental-game-mp` |
+| Branch | `main` |
+| Frontend | React 19 + Vite; produção em `https://continental-game-mp.vercel.app` |
+| Backend | Node + Express 5 + Socket.IO 4; produção em `https://continental-game-mp.onrender.com` |
+| Código partilhado | `shared/`, importado pelo cliente e pelo servidor |
+| Deploy | `git push origin main`; Vercel e Render fazem deploy automático |
+
+A Render free tier dorme por inatividade. O primeiro pedido pode demorar 30–60 segundos e as salas em memória perdem-se quando a instância dorme.
+
+### 2.2 Últimos commits registados
+
+| Commit | Estado |
+|---|---|
+| `aae3bcd` | Preview temporária D1 de visibilidade dos naipes |
+| `41655c9` | Preview temporária de três propostas visuais de chat |
+| `57ee92c` | Fase 2 anterior: seis correções de performance |
+| `547903a` | Fase 1 anterior: oito correções críticas de segurança/integridade |
+| `168bd33` | Remoção do símbolo da seta e correção do timer em mobile landscape |
+
+Trabalho anterior já concluído e que **não deve ser refeito**: botão Passo em landscape, redesigns de cartas, takeover multi-dispositivo, visibilidade de salas em jogo na lista, takeover de bot após dois minutos, substituição de bot a meio do jogo, modo espectador e layout de spectate, claim-bot-seat, tier de iPad/tablet e correções de seta/timer.
+
+### 2.3 Última verificação registada antes do handoff
+
+- `cd server && npm.cmd test`: **56 testes, 56 passed, 0 failed**.
+- `cd client && npm.cmd run build`: build concluído com sucesso.
+- Preview D1: **249/249 checks**, 60 combinações; página e asset em produção com HTTP 200; smoke test com mãos e cartas renderizadas.
+- Preview de chat: **26/26 checks**, build do cliente e HTTP 200.
+- Inventário independente mais recente: **72 scripts E2E**, dos quais **12** referenciam `window.__socket`. Confirmar novamente na Fase 0, porque este inventário está fora do repositório.
+- PWA: suite anterior de 18 checks; voltar a correr na Fase 0 contra `vite preview` local depois do build, porque E12 toca em `main.jsx` e no registo do service worker, e novamente no gate final/depois de alterações de PWA.
+
+**Verificação executada na Fase 0 (2026-12-29), antes e depois das alterações:**
+
+- Baseline antes de editar: **56/56 testes** do servidor, build do cliente OK.
+- Suite final após F1–F6 + caracterização + E10: **168 testes, 168 passed, 0 failed**.
+- Build do cliente após E12: concluído (68 módulos).
+- PWA: **18/18 checks** contra `vite preview` local (`127.0.0.1:4173`) após o build E12, sem deploy.
+- Inventário E2E reconfirmado por `grep`: **72 scripts `.cjs`, 12 com `window.__socket`**.
+- Soak alargado de simulações (`F6_SOAK_GAMES=100`): 95 jogos limpos (665 rondas, 97 948 passos, 0 stalls inesperados) + 5 seeds com livelock conhecido (achado F6-L1, secção 2.6).
+
+Estes valores são a baseline registada, não uma alegação de que os testes foram novamente executados durante a produção deste handoff.
+
+### 2.4 Estado git e ficheiros a preservar
+
+Neste handoff, as alterações de documentação foram deixadas localmente, sem commit nem deploy. Se ainda estiverem por commitar na nova sessão, preservá-las e revê-las, mas não as misturar com commits da Fase 0. Antes do primeiro commit, perguntar ao utilizador se quer um commit de documentação separado ou se as deixa por commitar; sem autorização, apresentar o diff e não commitar. Não fazer `git reset`, `git checkout --` ou limpeza de ficheiros não rastreados.
+
+Os seguintes PDFs estavam untracked e não devem ser adicionados acidentalmente:
+
+- `Auditoria-Continental-MP.pdf`
+- `Avaliacao-Pendente-Completa.pdf`
+- `Plano-Acao-Pendente.pdf`
+
+### 2.5 Previews temporárias existentes
+
+| Preview | Ficheiros | URL | Estado |
+|---|---|---|---|
+| Chat | `client/public/preview-chat.html`; commit `41655c9` | https://continental-game-mp.vercel.app/preview-chat.html | Apenas visual. O utilizador disse **Não faças já o chat**. Não implementar chat. Manter a preview enquanto o chat estiver adiado, salvo decisão de limpeza. |
+| D1 | `client/preview-d1.html`, `client/src/preview-d1.jsx`, `client/src/styles/preview-d1.css`, input `previewD1` em `client/vite.config.js`; commit `aae3bcd` | https://continental-game-mp.vercel.app/preview-d1.html | Referência apenas. A proposta mobile B atual foi rejeitada por sobreposição de naipes. Não implementar esta versão mobile. |
+
+A preview D1 usa o `Hand` e `PlayingCard` reais e cobre quatro casos reais: 13 cartas iniciais, 14 depois de Pares/Trios, 14 depois de Sequência e 16 depois de contras/compras. Cobre 360, 390, 740 landscape, 1180 iPad e 1280+ desktop.
+
+Os ficheiros originais `client/preview.html` e `client/src/preview.jsx` foram restaurados. Na baseline do planeamento, `App.jsx`, `PlayingCard.jsx` e `Hand.jsx` não tinham diff das previews.
+
+### 2.6 Execução da Fase 0 (2026-12-29) — estado real
+
+Executada nesta sessão, **sem commit e sem deploy** (tudo por commitar, sujeito a autorização do utilizador). Documentação do handoff preservada e atualizada.
+
+**Implementado:**
+- **F1–F6 + caracterização:** 112 testes novos em `server/tests/` (`botAI.test.js`, `roundScoring.test.js`, `gameSocket.test.js`, `gameSocketTimers.test.js`, `roomManager.test.js`, `spectator.test.js`, `simulation.test.js`, `characterization.test.js`, `cleanup.test.js`) + helper `tests/helpers/mockIo.js`. Suite total: **168/168 verdes**.
+- **E10:** `server/src/cleanup.js` — registo centralizado de tarefas de cleanup com `startCleanup()` idempotente (sem timers duplicados), `stopCleanup()` e `cleanupStatus()` para testes. Os intervalos module-level de `roomManager` (room-sweep, 15 min) e `gameSocket` (rate-bucket-cleanup, 60 s) foram centralizados; `server.js` chama `startCleanup()`. Os mapas `turnTimers`/`disconnectTimers` por sala **não** foram tocados (achado separado não aprovado). 7 testes novos; smoke do servidor OK.
+- **E12:** `client/src/ErrorBoundary.jsx` partilhado (fallback de produção em PT com ação Recarregar; stack só em DEV; estilos inline para sobreviver a falha de CSS), integrado em `client/src/main.jsx`. Build verde. Previews D1/chat intactas.
+
+**Verificado:**
+- Baseline pré-alterações: 56/56 testes, build OK. Suite final: 168/168. Build pós-E12: OK.
+- **PWA 18/18** contra `vite preview` local após o build E12, sem deploy; processos parados no fim.
+- **Baseline visual** em 5 views (360, 390, 740 landscape, 1180, 1280) em `D:\Pessoal\tools\browser\shots\fase0-baseline\` (script `fase0-baseline-shots.cjs`, resultado ALL OK).
+- **D12 regressão E2E:** botão `Ver jogo` na sala em jogo, entrada em modo espetador com badge "Modo espectador" e 0 cartas na mão. Não reimplementado.
+- **Inventário E2E:** 72 scripts `.cjs`, 12 com `window.__socket` (confirmado por grep).
+- **Simulações:** 12 jogos por omissão sem deadlocks; conservação de 158 cartas e ausência de jogadas ilegais verificadas a cada passo; reprodutibilidade por seed verificada.
+- **Medições:** CSS (game.css 33 292 B/593 linhas; asset 30,82 kB), `sw.js` (1 270 B, cache fixa `continental-static-v1`, cache-first só `/assets/`), mapas de timers (async_hooks: 10 salas → 10 turn timers armados; +10 takeover timers após disconnect; persistem após reap até disparar; auto-limpeza após disparar; entradas de janelas de bot com `timer=null` persistem indefinidamente — achado estático).
+
+**Achados fora de scope registados para decisão (não corrigidos):**
+1. **F6-L1 — livelocks determinísticos:** soak alargado de 100 jogos detetou 5 paragens sem progresso (~0,7% das rondas). 4 ocorrem com baralho **não vazio** (ciclos de decisão dos bots — ex. o jogador seguinte compra o descarte grátis e descarta a mesma carta, em ping-pong infinito, traçado num ciclo de 8 estados); 1 ocorre com baralho **esgotado** (mãos inflacionadas até 43 cartas; `buyContra` omite a multa silenciosamente quando `drawPile` está vazio). Registados como caracterização em `simulation.test.js` (`KNOWN_LIVELOCK_SEEDS`). Em produção, `runBotsIfNeeded` para aos 30 passos e a sala fica presa até ser reaped. **Decisão do utilizador (2026-12-29):** registar e tratar nas fases planeadas — A3 (Fase 2) e A11/A14 (Fase 5) passam a ter F6-L1 como evidência e critério de aceite explícito; sem guarda anti-progresso antecipada.
+2. **Baseline B6 (`groupIndex`):** string `"0"` é aceite em `addToMeld`/`addToMeldMany`; chaves herdadas (`__proto__`, `constructor`, `toString`) falham com o erro de "carta não encaixa" em vez de "grupo inválido"; `-1`, floats, `null` e fora-de-gama são rejeitados como grupo inválido; **sem poluição de protótipo**. Fase 1 valida tipo/gama/chaves antes do acesso à propriedade.
+3. **`reorderHand` não tem `assertTurn`** (funciona fora de vez/fase) — caracterizado.
+4. **Password em plaintext** (baseline B3) — caracterizado em `roomManager.test.js`.
+5. Achados não aprovados mantidos separados: cleanup de mapas de timers, versionamento de cache do SW, privacidade da room list, performance CSS, zoom 200%, tipografia, `pendingAction` no lobby, CI.
+
+**Gate da Fase 0:** todos os critérios verificados por execução, **exceto** "simulações baseline sem deadlocks" à escala alargada — ver F6-L1 acima (à escala por omissão de 12 jogos não há deadlocks). **Gate APROVADO pelo utilizador em 2026-12-29**, com F6-L1 registado para as fases planeadas; commits separados autorizados (documentação + Fase 0), sem push; a Fase 1 fica para a próxima sessão, só com instrução explícita.
+
+**Revisão independente do gate (2026-12-29):** agente read-only `explore` reviu o gate por leitura integral — veredito "aprovado com reservas", sem bloqueadores. Reservas (execução de testes/build e git) fechadas pela execução do próprio agente principal: 168/168 em 3 execuções consecutivas, build OK, `git log` sem commits novos, `server/src/engine/`, previews e `client/src/socket.js` intocados. 5 findings menores corrigidos na sequência: parágrafo obsoleto no README, mensagens de limiares em `botAI.test.js`, asserções frágeis de substring ("pw") em `spectator.test.js`/`roomManager.test.js`, sleeps sensíveis a timing em `cleanup.test.js` e timeout de ack em `tests/helpers/mockIo.js`. Nota informational do revisor (pré-existente, para Fase 1/9): `publicGameStateFor` envia `inviteToken` a qualquer chamada não-spectator mesmo sem lugar — na prática só sockets na sala recebem state.
+
+## 3. Instruções de trabalho obrigatórias
+
+1. Comunicar em PT-PT, de forma concisa e sem emojis.
+2. Ler `AGENTS.md`, `IMPLEMENTATION_PLAN.md`, `TODO.md` e `NEXT_SESSION_PROMPT.md` no início. Executar `git status` e `git log --oneline -5`.
+3. Antes de trabalho multi-passo, criar um run `paseo-progress`, mantê-lo atualizado com tickets e ticker e fechá-lo no fim.
+4. Usar gen-ui para resumos de trabalho. Nos blocos `ui`: aspas duplas normais, nenhum backslash, nenhum emoji, nenhuma aspa simples dentro de strings e nenhum `+` no título de um `Card`. Evitar `Choice`, que já renderizou barras vazias. Manter cada spec abaixo do limite observado de 20 000 caracteres.
+5. Mudanças visuais que necessitem aprovação devem ser publicadas como preview temporária de produção com URL completo clicável. Commit final só depois de aprovação; remover a preview depois, quando apropriado.
+6. Ações destrutivas só com autorização explícita.
+7. Testes E2E em foreground e com timeout.
+8. Em cada comando Git Bash: `export PATH="$PATH:/c/Program Files/nodejs"`; usar `npm.cmd`.
+9. Ordem CSS em `App.jsx`: `theme.css`, `ui.css`, `table.css`, `game.css` por último. Novos tiers vão normalmente no fim de `game.css`.
+10. Drag usa pointer events unificados e `document.elementFromPoint`; não reintroduzir HTML5 drag/drop.
+11. O servidor é autoritativo. Preservar os hooks E2E: `data-phase`, `data-contra-decider`, `data-contra-role`, `data-card-id`, `data-meld-player-id`, `data-meld-group-index`, `data-table-drop`, `data-my-melds`, `data-player-seat`.
+12. Commits: `git add` com caminhos explícitos; verificar `git diff --cached --name-only | grep -i zone`; mensagem em heredoc terminando com:
+
+    ```text
+    Generated by Mistral Vibe.
+    Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
+    ```
+
+13. Não adicionar achado não aprovado ao plano silenciosamente. Trazer essas decisões separadamente ao utilizador.
+
+## 4. Backlog aprovado, com IDs
+
+### 4.1 Regras e bot AI — A1 a A15
+
+| ID | Decisão aprovada |
+|---|---|
+| A1 | Auto-play também abre melds válidos e encaixa cartas nos melds dos outros. Política partilhada definida no plano aprovado: abrir contrato válido, encaixar em melds públicos, sair se a mão ficar vazia e, caso contrário, descartar a carta de menor utilidade. |
+| A2 | Corrigir o opening discard: os bots não podem saltar a oferta inicial. |
+| A3 | Deck exhaustion por **reshuffle**: manter a carta de topo do descarte, baralhar o restante descarte para formar novo deck; se não houver cartas suficientes, terminar e pontuar a ronda. |
+| A4 | É permitido terminar a ronda sem descarte final quando as cartas restantes formam melds válidos. Exemplo: seis cartas em dois trios podem ser abertas e a ronda termina sem descarte. Vários caminhos do engine já o permitem; adicionar regressão em vez de reimplementar cegamente. |
+| A5 | Primeira ronda: virar cartas uma a uma, uma por jogador, até sair o **Rei de Copas**; quem o receber começa. Essas cartas voltam ao deck antes da distribuição. Nas rondas seguintes, o jogador inicial roda para a direita, sem inverter a direção de jogo. |
+| A6 | Next round exige voto unânime: todos devem carregar em avançar. Salas com bots precisam de cobertura de teste; se o tratamento do voto dos bots não for inequívoco, pedir esclarecimento antes de alterar o fluxo. |
+| A7 | Dois jokers. Verificação apenas: o deck atual já tem 158 cartas e dois jokers. |
+| A8 | Remover o cap de 18 cartas, mas somente depois do spike técnico e gate da Fase 4. Sem cap arbitrário novo e sem falsos negativos silenciosos. |
+| A9 | Bot deve abrir primeiro melds válidos de cartas altas para se livrar de pontos. |
+| A10 | Gastar jokers no contrato de abertura é permitido e desejado quando reduz pontos. |
+| A11 | Bot não deve abrir/jogar instantaneamente de forma previsível; timing mais inteligente. |
+| A12 | Bot deve ter modelagem de adversários. |
+| A13 | Comprar joker em contra é aceitável; o joker é a carta mais importante do jogo. |
+| A14 | Bot menos determinístico, com aleatoriedade controlável por seed nos testes. |
+| A15 | Teclado fora de âmbito. Interação apenas por toque e rato. |
+
+### 4.2 Segurança — B1 a B9
+
+| ID | Decisão aprovada | Fase |
+|---|---|---|
+| B1 | Rate limiting por IP; o limite atual por `socket.id` é contornável. Validar a obtenção do IP atrás do proxy da Render sem confiar cegamente em headers. | 1 |
+| B2 | Rate limiting de reconnect; `reconnect_room` atualmente não tem limite equivalente. | 1 |
+| B3 | Password hashing com salt e comparações em tempo constante; não guardar/comparar passwords em plaintext. | 1 |
+| B4 | Comparação de `seatToken` em tempo constante. | 1 |
+| B5 | Rotação de invite token, com testes de aceitação do token novo e rejeição do antigo. | 1 |
+| B6 | Validação de `groupIndex`: exigir inteiro >= 0 e dentro de `meldedGroups.length` antes de aceder à propriedade, mantendo a rejeição de grupo inexistente. A existência já é rejeitada em `addToMeld`/`addToMeldMany`; falta validar tipo/gama e cobrir strings, `-1`, floats e chaves como `__proto__`/`constructor` em testes. | 1 |
+| B7 | `window.__socket` apenas em development. Migrar primeiro os 12 scripts E2E que dependem dele em produção. | 9 |
+| B8 | Verificação de colisão ao gerar códigos de sala; atualmente `rooms.set(code, game)` não verifica colisão. | 1 |
+| B9 | CORS fail-closed. Confirmar `CLIENT_ORIGIN` na Render antes de ativar, no mesmo deploy. Health checks sem `Origin` continuam permitidos. | 9 |
+
+**B7 e B9 não são para ativar na Fase 1.** A sequência final está na Fase 9.
+
+### 4.3 Robustez — C1 a C8
+
+| ID | Decisão aprovada |
+|---|---|
+| C1 | Schemas de validation para payloads de ações. |
+| C2 | Desempate final modificado/aprovado: menos pontos na ronda 7; se persistir, quem saiu nessa ronda; se persistir, vitória partilhada. |
+| C3 | Rejeitado: manter `scores: Array(7)`. |
+| C4 | Bounds check em `dealRound`. |
+| C5 | Rejeitado: manter o reset do log a cada ronda. |
+| C6 | Filtrar erros de `drawDeckDirect`, incluindo `Monte vazio`, para o tratamento de fluxo adequado em vez de os deixar escapar como erros inesperados. |
+| C7 | Após a terceira falha consecutiva de timeout, escalar para conversão em bot em vez de rearmar o timer indefinidamente. |
+| C8 | Revalidar bots/estado depois de `awaits`, porque `runBotsIfNeeded` pode capturar estado antes da espera. |
+
+### 4.4 UX e acessibilidade — D1 a D18
+
+| ID | Decisão |
+|---|---|
+| D1 | Desktop/ecrãs grandes: proposta A, rank + naipe empilhados nos dois cantos, pip central inalterado. Mobile: direção B desejada, mas layout atual rejeitado; nova preview obrigatória com exatamente um indicador de naipe por faixa visível. Proposta C não selecionada. |
+| D2 | Correções de contraste WCAG AA. |
+| D3 | Alvos de toque de 44 px. |
+| D4 | Toast de sucesso + `aria-live`. |
+| D5 | Modais acessíveis. |
+| D6 | Reduced motion. |
+| D7 | `lang` e `color-scheme` em `client/index.html`. |
+| D8 | Offline fallback. Versionamento/update do service worker é um achado separado e só entra se for aprovado. |
+| D9 | Tier para tablet em portrait. |
+| D10 | Cap de largura em landscape. |
+| D11 | Claim apenas de lugares genuinamente vazios. Proteger lugares humanos ligados **ou desligados**; nunca permitir takeover indevido de um lugar humano. |
+| D12 | Verificação/regressão apenas: a entrada `Ver jogo` na lista do lobby para salas **em jogo**, incluindo password, já existe em `NewLobby.jsx` e `App.jsx`. Não reimplementar. Alargar spectate a salas ainda em fase de lobby não foi aprovado e exige decisão separada. |
+| D13 | Confirmação de saída. |
+| D14 | Indicador de disconnect. |
+| D15 | Consistência de badges. |
+| D16 | Rejeitado: som/vibração. |
+| D17 | Rejeitado: light theme. |
+| D18 | Rejeitado: tutorial interativo. |
+
+### 4.5 Refactoring e testes — E1 a E12 e F1 a F6
+
+| ID | Decisão aprovada |
+|---|---|
+| E1 | Extração de hooks do cliente, pela ordem: session, room list, spectate, flights, animations, selectors; drag por último. Um commit por extração. |
+| E2 | Eventos estruturados em dual-format durante a migração. O cliente atualmente interpreta logs PT para animações; não remover esse comportamento antes de migrar consumidores. |
+| E3 | Códigos de erro estruturados; o cliente atualmente compara strings de erro. Manter mensagens PT amigáveis. |
+| E4 | Deduplicação partilhada. |
+| E5 | Tokens e consolidação de tiers CSS. |
+| E6 | Remoção de código morto apenas com inventário seguro e âmbito aprovado. `ContraModal`/popup e `preview.jsx` exigem confirmação explícita de remoção. |
+| E7 | Modularização de `gameSocket`. |
+| E8 | Storage e outros side effects fora do render. |
+| E9 | Constantes `PHASE` partilhadas. |
+| E10 | `startCleanup` para cleanup/intervalos de startup. Não inclui cleanup dos mapas `turnTimers`/`disconnectTimers` por sala, que é um achado separado não aprovado. |
+| E11 | Memoização somente depois de props estáveis, com profiler antes/depois. |
+| E12 | ErrorBoundary partilhado; `client/src/main.jsx` não tem atualmente o ErrorBoundary de produção previsto. |
+| F1 | Testes de `botAI`, expandidos na Fase 5. |
+| F2 | Testes de round end/scoring/`GAME_END`. |
+| F3 | Testes de `gameSocket`. |
+| F4 | Testes de `roomManager`. |
+| F5 | Testes de visibilidade de spectator, incluindo ausência de fuga de cartas privadas. |
+| F6 | Simulação de jogo completo e soak tests sem deadlocks/moves ilegais. |
+
+Cobertura de caracterização adicional aprovada no plano: `meldCards`, `reorderHand`, `addToMeld` e `addToMeldMany`.
+
+### 4.6 Features — G1 a G8
+
+| ID | Decisão |
+|---|---|
+| G1 | Rejeitado: histórico de partidas. |
+| G2 | Rejeitado: replay. |
+| G3 | Aprovado: níveis de dificuldade de bot. Matriz do plano: Easy = moves legais aleatórios; Medium = heurística melhorada; Hard = modelagem de adversários e timing. |
+| G4 | Chat adiado por decisão expressa do utilizador. Existe apenas preview visual. **Não implementar chat nesta nova sessão.** |
+| G5 | Rejeitado: quick reactions. |
+| G6 | Rejeitado: perfis. |
+| G7 | Rejeitado: torneios. |
+| G8 | Rejeitado: chat de spectators. |
+
+## 5. Achados ainda não aprovados
+
+Estes itens não fazem parte do scope comprometido. Recomendações não são autorização:
+
+| Achado | Recomendação |
+|---|---|
+| Cleanup dos mapas de timers quando uma sala é removida pelo reap | Propor na Fase 2, mas só implementar com aprovação separada. |
+| Versionamento e update do cache do service worker | PWA hardening separado, ou inclusão com D8 apenas se aprovada. `CACHE` atual é fixo (`continental-static-v1`), com `skipWaiting()` e `clients.claim()`. |
+| Privacidade da room list | `listRooms()` expõe host e metadata; avaliar rate limiting e host opcional/removido. Requer decisão porque a visibilidade de salas em jogo foi pedida anteriormente. |
+| Performance CSS | Medir na Fase 0; agendar apenas com evidência. |
+| Zoom 200%, tipografia e `pendingAction` no lobby | Decidir scope antes de UX. |
+| CI | Opcional e por decidir. |
+| Contagem de testes em `DEPLOYMENT.md` | Atualizada em 2026-12-29 para 168 após as suites da Fase 0; manter atualizada no cleanup final. |
+
+## 6. Plano de fases aprovado
+
+### Fase 0 — Fundação de testes e medições
+
+**Esforço:** 3–5 dias.  
+**Scope da nova sessão:** executar apenas esta fase inicialmente.
+
+- Implementar F1–F6 e testes de caracterização de `meldCards`, `reorderHand`, `addToMeld` e `addToMeldMany`.
+- E10 `startCleanup`, sem cleanup dos mapas de timers por sala; E12 ErrorBoundary partilhado.
+- Depois do build, correr os 18 checks PWA contra `vite preview` local, porque E12 toca em `main.jsx`; parar o preview e não fazer deploy.
+- Baseline visual em 360, 390, 740 landscape, 1180 e 1280+.
+- Inventariar os 72 scripts E2E e confirmar os 12 que usam `window.__socket`.
+- Medir CSS, service worker e mapas de timers; triagem dos achados ainda não decididos.
+- Executar simulações baseline e procurar deadlocks.
+
+**Gate:** testes atuais e novos verdes; build do cliente verde; simulações baseline sem deadlock; baseline visual e inventário guardados; 18 checks PWA verdes contra `vite preview` local depois do build, sem deploy; lista separada de decisões por tomar; esforço das fases seguintes reestimado com evidência.
+
+### Fase 1 — Contratos e segurança de base
+
+**Esforço:** 5–8 dias.  
+**Dependência:** gate da Fase 0.
+
+- E2 eventos estruturados em dual-format; E3 códigos de erro; E9 constantes `PHASE`.
+- B1–B6 e B8.
+- C1 schemas de payload; C4 bounds; E8 storage fora do render.
+- Migrar consumidores de logs/erros sem quebrar animações ou mensagens PT.
+
+**Gate:** testes de payload/reconnect/password; animações e E2E em dual-format; identidade por tab preservada. B7/B9 permanecem para a Fase 9.
+
+### Fase 2 — Deck e fluxo de turno
+
+**Esforço:** 2–4 dias.  
+**Dependência:** Fase 1.
+
+- A3 através de um único `drawFromDeck` para humano, bot, contra, penalização, auto-play e oferta inicial.
+- Reshuffle mantém o topo do descarte; se não houver cartas suficientes, a ronda termina e é pontuada.
+- C6/C8 e C7 com escalação na terceira falha consecutiva.
+
+**Gate:** exhaustion forçado em todos os caminhos; nenhum loop infinito; simulation soak verde. Cleanup dos mapas de timers só se aprovado separadamente.
+
+### Fase 3 — Regras centrais
+
+**Esforço:** 4–6 dias.  
+**Dependência:** Fase 2.
+
+- A2 correção da oferta inicial.
+- A1 com a política partilhada aprovada.
+- A4 regressão em todos os caminhos sem descarte final.
+- A5 Rei de Copas e rotação do jogador inicial; derivar ordem de turno e penalização de contra do estado, não de `seat1` fixo.
+- A6 voto unânime; C2 desempate misto; A7 apenas verificação.
+
+**Gate:** um teste por regra; simulações completas; contra e reconnect cobertos. Esclarecer voto de bots se necessário antes de mudar o fluxo.
+
+### Fase 4 — Validação sem cap de 18
+
+**Esforço:** 3–5 dias de spike + 3–5 dias condicionais.  
+**Dependência:** Fase 3.
+
+- Avaliar exact-cover com memoization por representação da mão/jokers e validador partilhado humano/bot.
+- Avaliar worker thread para não bloquear o event loop.
+- Se for usada bitmask, suportar mais de 32 cartas, por exemplo com `BigInt`; não usar bitwise de 32 bits.
+- Benchmarks com 13/18/24/30 cartas e mãos adversariais de mesmo naipe/jokers.
+- Medir p95, memória e bloqueio do event loop.
+
+**Gate:** relatório técnico aprovado pelo utilizador **antes** de remover a rejeição dos 18. Sem cap arbitrário e sem falsos negativos silenciosos. Se o gate falhar, manter o cap e apresentar alternativas.
+
+### Fase 5 — Bot AI e dificuldade
+
+**Esforço:** 3–5 dias.  
+**Dependência:** Fase 4 ou decisão documentada se o spike alterar o plano.
+
+- F1 expandido; A9–A14; G3.
+- Aleatoriedade com seed para testes reprodutíveis.
+- Matriz Easy/Medium/Hard conforme secção 4.6.
+
+**Gate:** matriz de dificuldade aprovada; torneios F6; zero jogadas ilegais/deadlocks; performance aceitável.
+
+### Fase 6 — Refatoração estrutural e CSS
+
+**Esforço:** 4–6 dias.  
+**Dependência:** Fase 5.
+
+- E1 hooks na ordem definida; drag por último; um commit por extração.
+- E4 deduplicação partilhada; E7 módulos de `gameSocket`.
+- E5 tokens/tiers CSS; D9 portrait-tablet; D10 cap landscape.
+
+**Gate:** suite completa de drag; pixel diffs nas cinco views limitados às mudanças intencionais D9/D10; imports do servidor sem side effects.
+
+### Fase 7 — D1, UX e spectate
+
+**Esforço:** 4–7 dias + esperas de aprovação.  
+**Dependência:** Fase 6.
+
+Primeiro entregável: **nova preview mobile D1**, não código de produção:
+
+- V1: índice apenas no canto; esconder o pip.
+- V2: apenas rail; remover naipe do canto e usar rail de 14 px.
+- V3: índice bottom-left; remover naipe do canto superior e esconder pip.
+- Exatamente um indicador de naipe por faixa visível.
+- Testar rank 10, primeira/do meio/última carta, seleção, rotação, threshold e os quatro casos reais.
+- Preferir media queries com scope em vez do flag JS compact para evitar threshold flapping.
+- Implementar só depois de o utilizador escolher a variante. Desktop A mantém os dois naipes de canto e o pip central.
+
+Depois: implementar D2–D8, D11 e D13–D15. D9/D10 já foram tratados na Fase 6. D12 é apenas verificação/regressão da entrada `Ver jogo` já existente para salas em jogo; não alargar a salas em lobby sem nova decisão.
+
+**Gate:** aprovação explícita do D1; WCAG/axe; E2E de spectate, incluindo a entrada D12 existente; 18 checks PWA; suites de drag/contra verdes.
+
+### Fase 8 — Memoização e limpeza
+
+**Esforço:** 2–3 dias.  
+**Dependência:** Fase 7.
+
+- E11 apenas com props estáveis e profiler antes/depois.
+- E6 apenas inventário seguro.
+- `ContraModal`/popup e `preview.jsx` só com confirmação explícita de remoção.
+- Remover a entrada temporária D1 depois da implementação aprovada.
+- A preview de chat permanece enquanto o chat estiver adiado, salvo decisão diferente do utilizador.
+
+**Gate:** profiler e regressões verdes; scopes de remoção aprovados; documentação atualizada.
+
+### Fase 9 — Segurança final e release
+
+**Esforço:** 2–4 dias.  
+**Dependência:** Fase 8.
+
+1. Migrar os 12 scripts `window.__socket`.
+2. Ativar B7 development-only.
+3. Confirmar `CLIENT_ORIGIN` na Render.
+4. Ativar B9 fail-closed no mesmo deploy.
+5. Manter health checks sem `Origin` permitidos.
+6. Correr F6 completo, testes do servidor, build, E2E smoke, PWA, room-list/home, verificação de asset hash e plano de rollback.
+
+**Gate:** nenhum `window.__socket` em produção; origem errada rejeitada; suite completa verde.
+
+## 7. Notas técnicas e riscos que a implementação deve preservar
+
+As referências de linhas abaixo vêm da auditoria e podem mudar; confirmar com leitura e `grep` antes de editar.
+
+### 7.1 Validação e A8
+
+- `server/src/engine/validation.js`: rejeição de 18 cartas perto da linha 135; `NODE_BUDGET = 50000` perto da linha 143.
+- As combinações recursivas atuais podem explodir combinatorialmente.
+- `server/src/engine/botAI.js`: `findContractMelds` não tem um node budget equivalente.
+- Remover apenas o check de 18 sem substituir o algoritmo seria inseguro.
+
+### 7.2 Deck, turnos e scoring
+
+- `server/src/engine/gameEngine.js`: `dealRound` fixa `game.turn = "seat1"` perto da linha 315.
+- `drawDeckDirect` lança `"Monte vazio"` perto da linha 328.
+- Compra de contra faz push da carta e penalização perto das linhas 417–418.
+- `nextRound` não tem voto unânime exceto em `GAME_END`.
+- `buildFinalRanking` desempata atualmente por índice de seat.
+- `autoPlayTurn` não abre melds.
+- Verificar também assunções estáticas de ordem/penalização, incluindo uso de `FREE_DISCARD_FROM`, antes de implementar A5.
+
+### 7.3 Socket, salas e segurança
+
+- `server/src/socket/gameSocket.js`: `turnTimers` perto da linha 33; `disconnectTimers` perto da linha 123; rate limit atual por `socket.id`; `reconnect_room` sem limite equivalente; cleanup module-level por `setInterval` perto das linhas 167–173; `runBotsIfNeeded` captura `current` antes de await perto das linhas 254–255; falha de timeout pode rearmar perto das linhas 100–121.
+- `server/src/rooms/roomManager.js`: `createRoom` sem collision check perto da linha 60; password plaintext perto da linha 76; sweep interval module-level perto das linhas 33–44; `spectateRoom` aceita password mas não inviteToken; `listRooms()` expõe metadados públicos.
+- `server/src/engine/gameEngine.js`: `addToMeld` e `addToMeldMany` já rejeitam grupo inexistente perto das linhas 504–505 e 527–528. B6 deve validar tipo/gama antes de `target.meldedGroups?.[groupIndex]`, incluindo chaves herdadas como `__proto__`/`constructor`, e não duplicar a verificação de existência.
+- `server/src/server.js`: produção sem `CLIENT_ORIGIN` permite origens deliberadamente perto das linhas 30–37. Isto é o estado atual, não o estado final aprovado.
+- `client/src/socket.js`: `window.__socket` exposto incondicionalmente perto da linha 27. Estado atual, não o estado final aprovado.
+
+### 7.4 Cliente, CSS e D1
+
+- `client/src/ui/PlayingCard.jsx`: cantos renderizam atualmente apenas rank perto das linhas 48 e 50; naipe existe apenas no `.pip` central perto da linha 49.
+- `client/src/ui/Hand.jsx`: fórmula da strip perto das linhas 79–80: `Math.max(14, Math.min(38, (avail - cardW) / (count - 1)))`; cartas posteriores ganham com `zIndex: idx` perto da linha 158.
+- `client/src/App.jsx`: interpretação de logs PT para animações perto das linhas 755–756 e 762; comparação de strings de erro perto das linhas 287–290; imports CSS perto das linhas 14–17.
+- `client/src/ui/NewLobby.jsx`: `handleSpectateClick` perto das linhas 56–58 e botão `Ver jogo` perto das linhas 151–158 já implementam D12 para salas em jogo, com password em `pwMode="spectate"`; `App.jsx` liga `onSpectate={spectateRoom}`. Apenas regressão, não nova implementação.
+- `client/src/main.jsx`: falta ErrorBoundary de produção.
+- `client/index.html`: falta `lang` e `color-scheme`.
+- `client/public/sw.js`: cache fixo, `skipWaiting()`, `clients.claim()` e cache-first apenas para `/assets/`.
+
+**Mecanismo exato da duplicação na preview D1 mobile:** `preview-d1.css` adiciona o naipe n.º 1 através de `corner::after`; `mode-B.compact` também desloca `.pip` para a borda esquerda, adicionando o naipe n.º 2. As regiões pintadas sobrepõem-se abaixo do rank; a última carta descoberta pode mostrar três indicadores. Compact ativa quando a strip medida é `< 24px`; todos os casos phone360/390 testados ativaram-no. Não implementar B como está.
+
+### 7.5 Ordem de refactoring
+
+- Testes/baseline antes de regras.
+- Eventos estruturados/códigos de erro antes da extração de hooks.
+- CSS/tiers antes de UX/D1.
+- Extração do drag por último em E1.
+- Memoização depois de props estáveis.
+- CORS e `window.__socket` por último.
+- A8 precisa de spike; D1 mobile precisa de nova preview.
+
+## 8. Estratégia de verificação e release
+
+Comandos base em Git Bash:
+
+```bash
+export PATH="$PATH:/c/Program Files/nodejs"
+cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd test
+cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run build
+```
+
+Na Fase 0, depois do build, servir o cliente com `npm.cmd run preview -- --host 127.0.0.1` num background process e correr em foreground, com timeout:
+
+```bash
+export PATH="$PATH:/c/Program Files/nodejs"
+timeout 120 node /d/Pessoal/tools/browser/pwa-test.cjs http://127.0.0.1:4173/
+```
+
+Parar o preview no fim. Não é necessário nem autorizado fazer deploy só para este check.
+
+Cada fase deve:
+
+1. Ler os ficheiros afetados e testes antes de editar.
+2. Adicionar testes que reproduzam o comportamento aprovado.
+3. Executar testes do servidor e build do cliente.
+4. Executar os E2E afetados em foreground com timeout.
+5. Para mudanças visuais sujeitas a aprovação, publicar preview temporária e enviar URL completo.
+6. Só commitar depois do gate aplicável e com autorização explícita; usar paths explícitos no `git add` e verificar Zone.Identifier. Não misturar a documentação do handoff com commits da Fase 0; sem autorização, apresentar o diff e deixar tudo por commitar.
+7. Atualizar `TODO.md` e este plano com o estado real, sem marcar como feito o que não foi executado.
+8. No release final, verificar hashes de assets, CORS, ausência de `window.__socket`, PWA e rollback.
+
+## 9. Primeira sequência da nova sessão
+
+1. Ler este plano, `NEXT_SESSION_PROMPT.md`, `TODO.md` e `AGENTS.md`.
+2. Executar `git status` e `git log --oneline -5`; preservar documentação por commitar e previews.
+3. Antes do primeiro commit, perguntar se a documentação do handoff deve ter commit separado ou ficar por commitar; nunca a misturar com trabalho da Fase 0.
+4. Confirmar baseline com testes/build antes de alterações.
+5. Criar run `paseo-progress` específico da Fase 0.
+6. Implementar somente F1–F6, caracterização, E10/E12, inventários, medições e baselines da Fase 0, incluindo os 18 checks PWA locais.
+7. Apresentar o gate da Fase 0, decisões pendentes e reestimativa. Não avançar para a Fase 1 sem nova instrução do utilizador.
+8. Não implementar chat; não implementar D1 mobile antes de nova preview aprovada; não remover o cap A8 antes do gate; não ativar B7/B9 antes da Fase 9; não reimplementar D12.
+
+## 10. Validação deste handoff
+
+- Checks mecânicos executados na sessão de documentação: cobertura de todos os IDs A1–G8, fases 0–9, referências Markdown existentes, paths/comandos, caracteres inesperados, tokens de geração e `git diff --check`.
+- Três revisões independentes read-only foram concluídas: `handoff-code`, `handoff-prompt` e `handoff-final`. Uma revisão de planeamento inicial foi interrupta por demorar demasiado e substituída pela revisão final focada.
+- `handoff-code` confirmou estaticamente os commits, as previews, os 72 scripts E2E/12 com `window.__socket` e os principais achados de código. Detetou D12 já implementado e B6 parcialmente implementado; os documentos foram corrigidos.
+- `handoff-prompt` confirmou que o prompt é autónomo e limitado à Fase 0. As correções de disposição de commits, PWA local, exclusão de timer maps em E10 e PT-PT foram aplicadas.
+- `handoff-final` confirmou as sete correções, a cobertura A1–G8, as fases/esforços e a ausência de scope stale, terminando **sem bloqueadores**. Os três findings menores restantes — dois typos e a colisão dos IDs históricos de idioma — foram corrigidos; L1–L6 passaram a identificar apenas a secção de idioma.
+- Limitação explícita: os agentes não executaram testes, build ou E2E e tiveram shell negado pela policy. Esta validação foi documental e de código estático; não substitui a baseline de execução exigida na Fase 0. Durante este handoff não foi alterado código do jogo, não foi feito commit nem deploy.

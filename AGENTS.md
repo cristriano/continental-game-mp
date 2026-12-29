@@ -19,6 +19,19 @@ Produção:
 
 No início de cada sessão: `git log --oneline -5` e `git status` para ver o estado atual (último commit, ficheiros por commitar).
 
+## Plano aprovado e handoff
+
+- `IMPLEMENTATION_PLAN.md` é a referência do backlog aprovado A1–G8, das 10 fases, dependências, gates e riscos. `NEXT_SESSION_PROMPT.md` contém o prompt autónomo para a sessão de implementação. `TODO.md` é o índice operacional.
+- A nova sessão começa **apenas pela Fase 0** e apresenta o gate antes de avançar, incluindo 18 checks PWA contra `vite preview` local. Não refazer auditorias, agentes de planeamento ou previews D1/chat já concluídas.
+- No handoff, a documentação foi deixada localmente sem commit/deploy. Preservar alterações por commitar e os PDFs untracked; não os misturar com commits da Fase 0. Antes do primeiro commit, perguntar se a documentação deve ter commit separado; sem autorização, apresentar o diff e não fazer commit. Não fazer resets ou limpeza destrutiva.
+- **Chat G4 está adiado: não implementar.** A preview `41655c9` é apenas visual.
+- **D1 mobile precisa de nova preview V1/V2/V3 aprovada.** A proposta B em `aae3bcd` tem naipes sobrepostos e não deve ser implementada. Desktop usa a proposta A.
+- **A8 só remove o cap de 18 depois do spike/gate da Fase 4. B7/B9 só na Fase 9**, depois de migrar os 12 E2E com `window.__socket` e confirmar `CLIENT_ORIGIN`.
+- **D12 já está implementado** para salas em jogo (`Ver jogo` no lobby, incluindo password): apenas regressão; não alargar a salas em lobby sem decisão.
+- **B6 é parcial:** grupo inexistente já é rejeitado; falta validar inteiro/gama/chaves inválidas de `groupIndex` na Fase 1.
+- **E10 não inclui cleanup dos mapas `turnTimers`/`disconnectTimers` por sala**, que continua um achado separado.
+- Achados sem aprovação — timer-map cleanup, SW versioning, privacidade da room list, performance CSS, zoom/tipografia/`pendingAction` e CI — não entram no scope sem decisão explícita.
+
 A Render (free tier) dorme por inatividade: o 1.º pedido após dormir demora 30–60 s e as salas em memória perdem-se.
 
 ## Ambiente (PC Windows do utilizador)
@@ -59,19 +72,19 @@ cd server && npm.cmd test             # node:test, suite em server/tests/
 
 ## Notas técnicas críticas
 
-- **Centragem de `.btn` com position absolute**: usar a propriedade `translate: -50% 0`, NUNCA `transform: translateX(-50%)` — `.btn:active` (table.css) define `transform` com spécificité maior, anula a centragem e o botão salta lateralmente enquanto premido (bug do botão Passo, fix 9fd974b).
-- **Cascade CSS**: ordem de import em `App.jsx` = theme.css, ui.css, table.css, **game.css (último)**. Regras de igual spécificité em game.css ganham; novos tiers/media queries vão no FIM de `game.css`. Media queries não adicionam spécificité.
+- **Centragem de `.btn` com position absolute**: usar a propriedade `translate: -50% 0`, NUNCA `transform: translateX(-50%)` — `.btn:active` (table.css) define `transform` com especificidade maior, anula a centragem e o botão salta lateralmente enquanto premido (bug do botão Passo, fix 9fd974b).
+- **Cascade CSS**: ordem de import em `App.jsx` = theme.css, ui.css, table.css, **game.css (último)**. Regras de igual especificidade em game.css ganham; novos tiers/media queries vão no FIM de `game.css`. Media queries não adicionam especificidade.
 - **Drag unificado**: rato e toque usam o mesmo pipeline por pointer events (`startTouchCard` em `client/src/App.jsx`); o ghost tem `pointer-events:none`; o drop é decidido por `document.elementFromPoint` no `onPointerUp`. Zonas de drop: `.center-piles` (descarte — zona central alargada + anel de 12px via `::before`), melds (`data-meld-player-id`/`data-meld-group-index`), feltro (`data-table-drop`, abrir com 3+ cartas), mão (reordenar). Os handlers HTML5 `onDrop` nos montes são código legacy morto (não há `draggable`).
 - **Tamanhos de carta na mão**: base 52×76; portrait estreito/landscape curto 42×62; desktop (min-width:1000px e min-height:501px) 58×86; desktop-big 72×106 (tier no fim de game.css). O ghost espelha estes tamanhos + `scale(1.1)`.
 - **Servidor autoritativo**: todas as ações são validadas no servidor. Turn timer 90 s (`TURN_TIMEOUT_MS`); delay dos bots configurável (`BOT_DELAY_MS`, prod 650 ms, testes locais 100 ms). Salas em memória no processo; códigos de sala de 6 caracteres; tokens de convite de 12.
-- **Ligação do cliente** (`client/src/socket.js`): usa `import.meta.env.VITE_SERVER_URL` em build; senão deriva do hostname (`localhost` → `http://localhost:3001`; LAN → mesmo IP na porta 3001). `window.__socket` fica exposto para os testes E2E; `SOCKET_URL` é exportado para fetchs (ex.: `/api/rooms`).
-- **CORS no servidor** (`server/src/server.js`): allowlist por `CLIENT_ORIGIN` (variável de ambiente separada por vírgulas). Sem `CLIENT_ORIGIN` em prod, degrada para permitir todas as origens (decisão deliberada, incidente 12/2026). Fora de prod, origens localhost/LAN são permitidas por regex.
+- **Ligação do cliente** (`client/src/socket.js`): usa `import.meta.env.VITE_SERVER_URL` em build; senão deriva do hostname (`localhost` → `http://localhost:3001`; LAN → mesmo IP na porta 3001). Estado atual: `window.__socket` fica exposto para os testes E2E; `SOCKET_URL` é exportado para fetchs (ex.: `/api/rooms`). B7 só o limita a development na Fase 9, depois de migrar os 12 scripts dependentes.
+- **CORS no servidor** (`server/src/server.js`): allowlist por `CLIENT_ORIGIN` (variável de ambiente separada por vírgulas). Estado atual: sem `CLIENT_ORIGIN` em prod, degrada para permitir todas as origens (decisão deliberada, incidente 12/2026). Fora de prod, origens localhost/LAN são permitidas por regex. B9 só ativa fail-closed na Fase 9 depois de confirmar `CLIENT_ORIGIN`, no mesmo deploy; health checks sem `Origin` continuam permitidos.
 - **Hints de fase** (`.table-hint`): apenas "Pega numa carta" (draw) e "A aguardar …" (turnos dos outros). «Descarte ou abre» e «Toca na carta…» foram removidos a pedido do utilizador; a pill mantém a caixa (`.hint-empty` com visibility:hidden) para as pilhas não shifting. **Hooks de teste** em `.game-root`: `data-phase`, `data-contra-decider`, `data-contra-role` — os scripts E2E devem usar estes hooks em vez de texto de dica.
 - **Modo do contra** (`CONTRA_MODE` em `shared/constants.js`): `"tap"` (atual) = sem modal; quem decide toca na carta da pilha para a levar (com multa se aplicável — nota «+ multa» sobre a pilha) ou no baralho / botão «Passo» para passar; janela de 10s (`CONTRA_DECISION_MS`, timeout = auto-pass); ao resolver, o jogador seguinte recebe automaticamente uma carta do baralho. `"popup"` = o modal clássico «Queres a carta?» (código mantido, reativar = mudar a flag). O motor expõe `setContraMode()` para testes; E2E: `D:\Pessoal\tools\browser\contra-tap-test.cjs`. NOTA para scripts E2E: no modo tap a fase «Pega numa carta» pode nunca aparecer (auto-draw) — detetar fases pelos hooks `data-phase` / `data-contra-*` em `.game-root`, nunca por texto de dica (as dicas «Descarte ou abre» e «Toca na carta…» foram removidas a pedido do utilizador).
 
 ## Testes E2E
 
-Scripts em `D:\Pessoal\tools\browser\` (~66 `.cjs`). Principais: `contra-tap-test.cjs`, `passo-press-test.cjs`, `longnames-test.cjs`, `ux-fixes-test.cjs`, `pwa-test.cjs`, `flows-test.cjs`, `drag-unified-test.cjs [desktop|mobile|all]`, `drag-anim-test.cjs`, `ghost-test.cjs [baseUrl]`, `verify-portrait.cjs [baseUrl]`, `verify-selbadge.cjs [baseUrl]`, `verify-discard-zone.cjs [baseUrl] [mouse|touch] [largura] [altura]`, `room-list-test.cjs [serverUrl]`, `home-test.cjs [baseUrl]`. A maioria aceita a URL base como argumento para correr contra produção. Launch puppeteer: `executablePath` do Chrome acima, `headless: "new"`, args `["--no-sandbox","--disable-dev-shm-usage"]`; drags de toque com `page.touchscreen.touchStart/touchMove/touchEnd`.
+Scripts em `D:\Pessoal\tools\browser\` (72 `.cjs` no último inventário; 12 usam `window.__socket`; confirmar na Fase 0). Principais: `contra-tap-test.cjs`, `passo-press-test.cjs`, `longnames-test.cjs`, `ux-fixes-test.cjs`, `pwa-test.cjs`, `flows-test.cjs`, `drag-unified-test.cjs [desktop|mobile|all]`, `drag-anim-test.cjs`, `ghost-test.cjs [baseUrl]`, `verify-portrait.cjs [baseUrl]`, `verify-selbadge.cjs [baseUrl]`, `verify-discard-zone.cjs [baseUrl] [mouse|touch] [largura] [altura]`, `room-list-test.cjs [serverUrl]`, `home-test.cjs [baseUrl]`. A maioria aceita a URL base como argumento para correr contra produção. Launch puppeteer: `executablePath` do Chrome acima, `headless: "new"`, args `["--no-sandbox","--disable-dev-shm-usage"]`; drags de toque com `page.touchscreen.touchStart/touchMove/touchEnd`.
 
 ## Âmbito das sessões
 
@@ -80,10 +93,12 @@ Scripts em `D:\Pessoal\tools\browser\` (~66 `.cjs`). Principais: `contra-tap-tes
 
 ## PWA (no ar)
 
-- **PWA** (parte da web app, no ar): `client/public/manifest.webmanifest`, `sw.js` (cache-first só em `/assets/`; nunca intercepta `/api/` nem `/socket.io/`), ícones em `client/public/icons/` (gerados por `/d/Pessoal/tools/make-icons.cjs`), meta iOS no `index.html`, registo do SW só em prod no `main.jsx`. É o que torna a web app instalável em Android/iOS ("Adicionar ao ecrã principal"). Teste: `node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]` (18 checks).
+- **PWA** (parte da web app, no ar): `client/public/manifest.webmanifest`, `sw.js` (cache-first só em `/assets/`; nunca intercepta `/api/` nem `/socket.io/`), ícones em `client/public/icons/` (gerados por `/d/Pessoal/tools/make-icons.cjs`), meta iOS no `index.html`, registo do SW só em prod no `main.jsx`. É o que torna a web app instalável em Android/iOS ("Adicionar ao ecrã principal"). Teste: `node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]` (18 checks); predefinição `http://localhost:4173/`. Depois de `npm.cmd run build`, usar `npm.cmd run preview -- --host 127.0.0.1` em background e correr o teste em foreground com timeout; parar o preview no fim.
 
 ## Ficheiros de referência
 
+- `IMPLEMENTATION_PLAN.md` — plano aprovado, backlog A1–G8, fases, gates e riscos.
+- `NEXT_SESSION_PROMPT.md` — prompt autónomo para a sessão de implementação.
+- `TODO.md` — índice operacional do plano e histórico de decisões.
 - `DEPLOYMENT.md` — configuração Vercel/Render em detalhe.
-- `README.md` — como correr localmente.
-- `TODO.md` — ideias futuras, avaliações e decisões pendentes (idioma EN-US; apps móveis decididas).
+- `README.md` — como correr localmente e estado atual.
