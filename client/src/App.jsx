@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket, SOCKET_URL } from "./socket";
+import { addNativeBackListener, exitNativeApp } from "./nativeBack";
 import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
@@ -86,6 +87,7 @@ export default function App() {
   const [showBoard, setShowBoard] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(socket.connected);
   const [selected, setSelected] = useState(new Set());
@@ -1014,6 +1016,32 @@ export default function App() {
     };
   }, [me, canDiscard, selected, code, pendingAction]);
 
+  // ---------- Android hardware back (native app only) ----------
+  // Inside a room/game the back button asks for confirmation before exiting;
+  // outside, it keeps the default behavior (history back, else exit app).
+  const inRoomRef = useRef(false);
+  useEffect(() => {
+    inRoomRef.current = !!game;
+  }, [game]);
+  useEffect(() => {
+    let handle = null;
+    let removed = false;
+    addNativeBackListener({
+      isInRoom: () => inRoomRef.current,
+      onRequestExit: () => setShowExitConfirm(true),
+    }).then((h) => {
+      if (removed) {
+        if (h) h.remove();
+      } else {
+        handle = h;
+      }
+    });
+    return () => {
+      removed = true;
+      if (handle) handle.remove();
+    };
+  }, []);
+
   // ---------- presentation ----------
 
   function renderSeat(player, orientation) {
@@ -1259,6 +1287,18 @@ export default function App() {
       {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
       {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+      {showExitConfirm && (
+        <div className="modal-overlay" onClick={() => setShowExitConfirm(false)}>
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">Sair da app?</div>
+            <p className="lobby-hint" style={{ textAlign: "center" }}>
+              O teu lugar na sala fica guardado — ao voltares podes reconectar.
+            </p>
+            <button className="btn full" onClick={() => exitNativeApp()}>Sair da app</button>
+            <button className="btn ghost full" onClick={() => setShowExitConfirm(false)}>Continuar a jogar</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
