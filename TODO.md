@@ -13,7 +13,12 @@ dependências, riscos, referências de código e gates detalhados.
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
   respetivo gate; não avançar para a Fase 1 sem nova instrução explícita.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md`.
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 3 preparado**
+  (2026-12-29); a Fase 3 corre numa sessão nova.
+- **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
+  sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
+  prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
+  separado) em vez de implementar na mesma sessão.
 - **Plano detalhado:** `IMPLEMENTATION_PLAN.md`.
 - **Estimativa total:** 35–58 dias de esforço, excluindo aprovações externas;
   reestimar depois da Fase 0.
@@ -25,7 +30,7 @@ dependências, riscos, referências de código e gates detalhados.
 | 0 — Fundação | 3–5 dias | F1–F6, caracterização de meld/reorder/addToMeld, E10/E12, baselines e medições | Testes/build/simulações verdes; baseline visual; inventário E2E; 18 checks PWA locais; decisões separadas; reestimativa |
 | 1 — Contratos e segurança de base | 5–8 dias | E2/E3/E9, B1–B6/B8, C1/C4, E8 | Testes de payload/reconnect/password verdes; dual-format sem regressões |
 | 2 — Deck e turno | 2–4 dias | A3, C6–C8; drawFromDeck único | Exhaustion forçado em todos os caminhos; soak sem loops/deadlocks |
-| 3 — Regras centrais | 4–6 dias | A1/A2/A4/A5/A6, C2; A7 só verificação | Teste por regra; simulações, contra e reconnect verdes |
+| 3 — Regras centrais | 4–6 dias | A1/A2/A4/A5/A6, C2; A7 só verificação; deadlock phase=BOT no claim (decisão da Fase 2) | Teste por regra; simulações, contra e reconnect verdes |
 | 4 — Sem cap de 18 | 3–5 dias spike + 3–5 condicionais | A8, validador partilhado, benchmarks e worker thread | Relatório técnico aprovado antes de remover o cap |
 | 5 — Bot AI | 3–5 dias | A9–A14, G3, F1 expandido | Matriz Easy/Medium/Hard aprovada; zero jogadas ilegais |
 | 6 — Refactoring e CSS | 4–6 dias | E1/E4/E5/E7, D9/D10; drag por último | Drag e pixel diffs controlados; imports sem side effects |

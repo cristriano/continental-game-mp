@@ -6,9 +6,16 @@
 - Este documento é a referência principal para o backlog aprovado, ordem de implementação, dependências, gates e riscos.
 - **Neste handoff foi apenas produzida documentação. Nenhuma fase de implementação foi iniciada e nenhum código do jogo foi alterado.**
 - **Fase 0 executada em 2026-12-29** (sessão de implementação seguinte): resultados reais na secção 2.6. Nada foi commitado nem teve deploy; as fases 1–9 aguardam o gate da Fase 0 e instrução explícita do utilizador.
-- A nova sessão deve começar **apenas pela Fase 0**. As fases seguintes só avançam quando o respetivo gate estiver cumprido e as decisões externas necessárias tiverem sido tomadas.
+- A nova sessão começa **apenas pela fase do prompt atual** (`NEXT_SESSION_PROMPT.md`).
+  As fases seguintes só avançam quando o respetivo gate estiver cumprido, com
+  instrução explícita do utilizador e o prompt da fase seguinte preparado para
+  uma sessão nova (regra de transição acima).
 - As instruções duradouras continuam em `AGENTS.md`. Este plano não substitui essas instruções nem decisões mais recentes do utilizador.
-- O prompt autónomo para a nova sessão está em `NEXT_SESSION_PROMPT.md`.
+- O prompt autónomo para a nova sessão está em `NEXT_SESSION_PROMPT.md` — **prompt da Fase 3 preparado** (2026-12-29).
+- **Regra de transição de fases (decidida pelo utilizador em 2026-12-29):** cada
+  fase é executada numa sessão diferente; no fim de uma fase, quando o utilizador
+  manda avançar, prepara-se o prompt da fase seguinte em `NEXT_SESSION_PROMPT.md`
+  (commit de docs separado) em vez de implementar na mesma sessão.
 
 Estimativa total do plano: **35–58 dias de esforço**, excluindo esperas por aprovações externas. A Fase 4 inclui 3–5 dias de spike mais 3–5 dias condicionais de implementação. Reestimar depois da Fase 0.
 
@@ -378,6 +385,8 @@ Estes itens não fazem parte do scope comprometido. Recomendações não são au
 - A4 regressão em todos os caminhos sem descarte final.
 - A5 Rei de Copas e rotação do jogador inicial; derivar ordem de turno e penalização de contra do estado, não de `seat1` fixo.
 - A6 voto unânime; C2 desempate misto; A7 apenas verificação.
+- Deadlock `phase=BOT` com turno de humano no claim/reclaim do seat ativo
+  (decisão do utilizador registada na Fase 2, secção 2.9).
 
 **Gate:** um teste por regra; simulações completas; contra e reconnect cobertos. Esclarecer voto de bots se necessário antes de mudar o fluxo.
 

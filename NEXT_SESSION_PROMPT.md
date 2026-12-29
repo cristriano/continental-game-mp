@@ -1,11 +1,17 @@
 # Prompt autónomo para a nova sessão
 
-> **Estado (2026-12-29):** as Fases 0 e 1 estão implementadas, verificadas,
-> commitadas e com deploy (`5b8d1b4`, `b75ccbf`); o trigger B5 na UI (variante
-> V2) está em produção (`3be43b1`) e foi validado pelo utilizador. **Este
-> prompt é para a Fase 2.** Não voltar a executar as Fases 0/1 nem o trigger
-> B5; o estado real está em `IMPLEMENTATION_PLAN.md` secções 2.6–2.8 e em
-> `TODO.md`.
+> **Estado (2026-12-29):** as Fases 0, 1 e 2 estão implementadas, verificadas,
+> commitadas e com push (`5b8d1b4`, `b75ccbf`, `3be43b1`, `88d1a2e`, `5bd0360`);
+> o trigger B5 na UI (variante V2) está em produção e foi validado pelo
+> utilizador. **Este prompt é para a Fase 3.** Não voltar a executar as Fases
+> 0–2 nem o trigger B5; o estado real está em `IMPLEMENTATION_PLAN.md` secções
+> 2.6–2.9 e em `TODO.md`.
+>
+> **Regra de transição de fases (decidida pelo utilizador):** as fases são
+> SEMPRE executados em sessões diferentes. No fim desta sessão, quando o
+> utilizador disser para avançar para a Fase 4, **não a implementes aqui** —
+> prepara o prompt da Fase 4 (este ficheiro) para a sessão seguinte, com commit
+> de docs separado (padrão dos commits `ad448e3` e `5bd0360`).
 
 Copiar todo o conteúdo abaixo da linha `---` para a nova sessão.
 
@@ -18,20 +24,24 @@ Vais trabalhar no projeto **Continental Multiplayer**, em
 em Git Bash).
 
 O utilizador aprovou um plano de 10 fases (Fases 0–9). **Nesta sessão, executa
-apenas a Fase 2 — Deck e fluxo de turno (A3, C6, C7, C8).** No fim, apresenta o
-gate, os resultados, as decisões pendentes e uma reestimativa. Não avanças para
-a Fase 3 sem nova instrução explícita do utilizador.
+apenas a Fase 3 — Regras centrais (A1, A2, A4, A5, A6, C2; A7 só verificação)
+mais o deadlock `phase=BOT` no claim do seat ativo** (decisão do utilizador
+registada na Fase 2, secção 2.9 do plano). No fim, apresenta o gate, os
+resultados, as decisões pendentes e uma reestimativa. Não avanças para a Fase 4
+sem nova instrução explícita do utilizador — e, quando ele disser para avançar,
+prepara o prompt da Fase 4 em vez de a implementar (regra de transição).
 
-Esta é uma sessão de implementação da Fase 2, não outra auditoria do backlog.
+Esta é uma sessão de implementação da Fase 3, não outra auditoria do backlog.
 Não repitas as auditorias, os agentes de planeamento, as matrizes de previews nem
-as Fases 0/1, que já foram concluídas.
+as Fases 0–2, que já foram concluídas.
 
 ## Lê primeiro e preserva o estado
 
 1. Lê integralmente `AGENTS.md`, `IMPLEMENTATION_PLAN.md`, `TODO.md`,
    `NEXT_SESSION_PROMPT.md`, `README.md` e `DEPLOYMENT.md`. No plano, lê com
-   atenção as secções 2.6–2.8 (estado real das Fases 0/1 e do trigger B5), 4.1
-   (A3), 4.3 (C6–C8), 6 (Fase 2 e gate) e 7.2 (notas técnicas de deck/turnos).
+   atenção as secções 2.6–2.9 (estado real das Fases 0–2 e decisões do
+   utilizador), 4.1 (A1–A7), 4.3 (C2), 6 (Fase 3 e gate) e 7.2 (notas técnicas de
+   deck/turnos/scoring).
 2. Executa:
 
    ```bash
@@ -40,16 +50,15 @@ as Fases 0/1, que já foram concluídas.
    ```
 
 3. O repositório deve estar limpo exceto três PDFs untracked. Se encontrares
-   alterações por commitar (nomeadamente este `NEXT_SESSION_PROMPT.md`),
-   preserva-as e revê-as, mas não as mistures com commits da Fase 2. Antes do
-   primeiro commit, pergunta ao utilizador; sem autorização, apresenta o diff e
-   não faças commit. Não uses `git reset`, `git checkout --`, `git clean` ou
-   qualquer ação destrutiva.
+   alterações por commitar, preserva-as e revê-as, mas não as mistures com
+   commits da Fase 3. Antes do primeiro commit, pergunta ao utilizador; sem
+   autorização, apresenta o diff e não faças commit. Não uses `git reset`,
+   `git checkout --`, `git clean` ou qualquer ação destrutiva.
 4. Não adiciones acidentalmente estes PDFs:
    `Auditoria-Continental-MP.pdf`, `Avaliacao-Pendente-Completa.pdf` e
    `Plano-Acao-Pendente.pdf`.
-5. Não dependas de scratchpad de sessões anteriores. Toda a informação necessária
-   está nos ficheiros do repositório acima.
+5. Não dependas de scratchpad de sessões anteriores. Toda a informação
+   necessária está nos ficheiros do repositório acima.
 
 ## Contexto atual verificado
 
@@ -57,25 +66,32 @@ as Fases 0/1, que já foram concluídas.
   importado pelos dois lados. O servidor é autoritativo.
 - Produção: frontend https://continental-game-mp.vercel.app e backend
   https://continental-game-mp.onrender.com. Deploy automático por
-  `git push origin main`. **Não faças push/deploy nesta Fase 2 sem autorização
+  `git push origin main`. **Não faças push/deploy nesta Fase 3 sem autorização
   explícita.**
-- Últimos commits: `3be43b1` trigger B5 V2 na UI (validado em produção pelo
-  utilizador), `f7a5e6d` preview temporária B5 (removida em `3be43b1`),
-  `b75ccbf` Fase 1, `5b8d1b4` Fase 0, `51e7093` documentação.
-- Última baseline registada: **188 testes do servidor verdes**, build do cliente
-  OK, `flows-test.cjs` OK sem erros, `home-test.cjs` 11/11,
-  `b5-rotate-v2-test.cjs` 15/15, PWA 18/18 (Fase 0). **Confirma novamente antes
-  de editar; não assumas que este prompt executou testes.**
+- Últimos commits: `5bd0360` docs (registo do push da Fase 2), `88d1a2e` Fase 2
+  (A3/C6/C7/C8), `ad448e3` docs (prompt da Fase 2), `3be43b1` trigger B5 V2,
+  `b75ccbf` Fase 1, `5b8d1b4` Fase 0.
+- Última baseline registada: **209 testes do servidor verdes**, build do cliente
+  OK, `flows-test.cjs` OK sem erros, `home-test.cjs` 11/11, soak
+  `F6_SOAK_GAMES=100` sem stalls não registados (8 seeds conhecidas saltadas),
+  PWA 18/18 (corrido na Fase 1; o cliente não mudou desde então). **Confirma
+  novamente antes de editar; não assumas que este prompt executou testes.**
 - Inventário E2E: 72 scripts em `D:\Pessoal\tools\browser`, 12 com
   `window.__socket` (B7/B9 só na Fase 9).
 - A Render free tier dorme; o primeiro pedido pode demorar 30–60 s e as salas em
   memória perdem-se.
-- F6-L1 (decisão do utilizador já tomada): 5 livelocks determinísticos num soak
-  de 100 jogos, registados como caracterização em
-  `server/tests/simulation.test.js` (`KNOWN_LIVELOCK_SEEDS`). A parte de
-  **exaustão do baralho trata-se nesta Fase 2 (A3)**; a parte de
-  **determinismo/decisões dos bots fica para a Fase 5 (A11/A14)**. Não antecipes
-  guardas anti-progresso nem alteres este scope.
+- **F6-L1 (estado após a Fase 2):** a seed de exhaustão `126704` foi resolvida
+  pelo A3; **8 seeds de ciclos de decisão de bots** ficam registadas em
+  `server/tests/simulation.test.js` (`KNOWN_LIVELOCK_SEEDS`) e são scope da
+  Fase 5 (A11/A14). Na Fase 3 as regras vão mudar as trajectórias dos jogos:
+  re-corre o soak e **re-classifica deliberadamente** as seeds com os valores
+  reais observados, sem corrigir ciclos de bots.
+- **Decisões do utilizador registadas na Fase 2 (não reabrir sem nova
+  instrução):** exhaustão total do baralho → vence quem tem menos pontos na mão
+  (desempate pela ordem de turno); C7 → na 3.ª falha consecutiva de timeout o
+  lugar converte em bot **sem auto-play**; limbo do socket na conversão C7
+  aceite como está; strikes de timeout persistem entre rondas até o humano agir;
+  deadlock `phase=BOT` no claim do seat ativo → **tratar nesta Fase 3**.
 
 ## Instruções obrigatórias de trabalho
 
@@ -83,13 +99,13 @@ as Fases 0/1, que já foram concluídas.
 - Segue `AGENTS.md`, incluindo a hierarquia de instruções e a leitura dos
   ficheiros/testes antes de editar.
 - Antes de começares, cria um run `paseo-progress` chamado
-  `Fase 2 — Deck e fluxo de turno`, com tickets para baseline, A3, C6, C7, C8,
-  F6-L1/soak e gate final. Mantém tickets e ticker atualizados e fecha o run no
-  fim.
+  `Fase 3 — Regras centrais`, com tickets para baseline, A1, A2, A4, A5, A6,
+  C2, A7, deadlock phase=BOT, F6-L1/soak e gate final. Mantém tickets e ticker
+  atualizados e fecha o run no fim.
 - Usa gen-ui para resumos de trabalho. Nos blocos `ui`: aspas duplas normais,
-  zero backslashes, zero emojis, zero aspas simples dentro de strings e zero `+`
-  no título de um `Card`. Evita `Choice`; usa blocos pequenos, abaixo de 20 000
-  caracteres. Se um bloco falhar, envia texto simples e corrige o formato.
+  zero backslashes, zero emojis, zero aspas simples dentro de strings e zero
+  `+` no título de um `Card`. Evita `Choice`; usa blocos pequenos, abaixo de
+  20 000 caracteres. Se um bloco falhar, envia texto simples e corrige o formato.
 - Testes E2E em foreground com timeout. Servidores de longa duração só em
   background processes, lendo output e parando-os no fim.
 - Em cada comando Git Bash: `export PATH="$PATH:/c/Program Files/nodejs"` e usar
@@ -101,10 +117,11 @@ as Fases 0/1, que já foram concluídas.
 - Preserva os hooks E2E: `data-phase`, `data-contra-decider`, `data-contra-role`,
   `data-card-id`, `data-meld-player-id`, `data-meld-group-index`,
   `data-table-drop`, `data-my-melds`, `data-player-seat`.
-- A Fase 2 é essencialmente do lado do servidor. Se surgirem mudanças visuais
-  (por exemplo, aviso de conversão em bot), **pede autorização explícita antes**
-  e segue o processo de preview temporária em produção com URL completo clicável
-  e aprovação antes do commit final.
+- A Fase 3 é essencialmente do lado do servidor, **mas A5 (flip da primeira
+  ronda) e A6 (voto unânime) podem exigir mudanças-visíveis no cliente**. Se
+  surgirem, **pede autorização explícita antes** e segue o processo de preview
+  temporária em produção com URL completo clicável e aprovação antes do commit
+  final.
 
 ## Comandos base
 
@@ -122,94 +139,132 @@ cd /d/Pessoal/projects/continental-game-mp/server && F6_SOAK_GAMES=100 node --te
 
 Recipe E2E local: servidor com `BOT_DELAY_MS=100`, `TURN_TIMEOUT_MS` pequeno
 para testes de timeout e todos os `RATE_LIMIT_*_PER_MIN=200`; cliente com
-`npm.cmd run preview -- --host 127.0.0.1` (porta 4173); scripts em foreground
-com `timeout`; parar ambos no fim.
+`npm.cmd run preview -- --host 127.0.0.1 --port 5173` (**atenção:**
+`flows-test.cjs` tem `http://localhost:5173/` hardcoded — servir o preview na
+5173, não na 4173); scripts em foreground com `timeout`; parar ambos no fim.
 
 Chrome: `C:\Program Files\Google\Chrome\Application\chrome.exe`.
 Puppeteer: `D:\Pessoal\tools\browser\node_modules\puppeteer-core`.
 Screenshots: `D:\Pessoal\tools\browser\shots\`.
 
-## Trabalho exato da Fase 2
+## Trabalho exato da Fase 3
 
 ### 1. Baseline antes de alterações
 
-- Executa os testes do servidor (188) e o build do cliente e regista os
+- Executa os testes do servidor (209) e o build do cliente e regista os
   resultados reais.
 - Lê integralmente os módulos que vais tocar: `server/src/engine/gameEngine.js`
-  (`dealRound` ~linha 325, `drawDeckDirect` ~357, `drawDeck` ~368,
-  `drawDiscard` ~383, `buyContra` ~440, `autoPlayTurn` ~671),
-  `server/src/socket/gameSocket.js` (`syncTurnTimer`, `onTurnTimeout` ~109,
-  `runBotsIfNeeded` ~279, conversão de lugar por grace de reconnect) e
+  (`dealRound`, `playBotTurn`, `autoPlayTurn`, `nextRound`, `requestNewGame`,
+  `endRound`, `buildFinalRanking`, `startInitialDiscardOffers`,
+  `continueAfterContra`), `server/src/engine/botAI.js` (`tryAutoPlaceOnMelds`,
+  `findContractMelds`, `chooseBestDiscard`), `server/src/socket/gameSocket.js`
+  (`syncTurnTimer`, handlers `action`/`join_room`/`reconnect_room`,
+  `runBotsIfNeeded`), `shared/constants.js` (`TURN_ORDER`, `ROUNDS`),
+  `shared/rules.js` (`FREE_DISCARD_FROM`, `contraNeedsPenalty`) e
   `server/tests/simulation.test.js` (`KNOWN_LIVELOCK_SEEDS` e o soak).
-- Corre o soak baseline `F6_SOAK_GAMES=100` e regista quais as seeds que
-  estalam e porquê (exaustão vs. ciclo de decisão de bots).
-- Não corrijas bugs fora do scope da Fase 2; regista-os para decisão.
+- Corre o soak baseline `F6_SOAK_GAMES=100` e regista o resultado real.
+- Não corrijas bugs fora do scope da Fase 3; regista-os para decisão.
 
-### 2. A3 — reshuffle com `drawFromDeck` único
+### 2. A1 — auto-play com a política partilhada aprovada
 
-- Centraliza **todos** os caminhos de retirada de cartas num único
-  `drawFromDeck`: compra de humano, bots, compra de contra e penalização,
-  auto-play e oferta/distribuição inicial.
-- Reshuffle: mantém a carta de topo do descarte, baralha o restante descarte
-  para formar o novo deck.
-- Se não houver cartas suficientes (mesmo após reshuffle), a ronda **termina e é
-  pontuada** — nunca fique um caminho silencioso (hoje `buyContra` omite a
-  penalização com o baralho vazio).
-- Com A3, o erro `"Monte vazio"` de `drawDeckDirect` deixa de escapar como erro
-  inesperado (isso é o C6, abaixo).
+- `autoPlayTurn` (gameEngine.js) hoje só compra, descarta a carta de menor
+  utilidade e passa no contra. Política aprovada: **abrir contrato válido,
+  encaixar em melds públicos, sair se a mão ficar vazia e, caso contrário,
+  descartar a carta de menor utilidade**. Reutiliza `tryAutoPlaceOnMelds` e
+  `findContractMelds` de `botAI.js` em vez de duplicar lógica.
+- Mantém a semântica de timeout (uma ação automática por janela). Se a composição
+  da política por janela (draw/discard/contra) não for inequívoca, pergunta ao
+  utilizador antes de alterar o fluxo.
 
-### 3. C6 — erros de draw filtrados para o fluxo
+### 3. A2 — os bots não saltam a oferta inicial
 
-- Nenhum `"Monte vazio"` (ou equivalente) pode escapar como erro inesperado em
-  nenhum caminho: socket, bots, timers, auto-play. Transforma em resultado de
-  fluxo (reshuffle ou fim de ronda pontuada).
+- `playBotTurn` hoje faz `game.initialDiscardOfferPending = false` e salta a
+  oferta inicial. Aprovado: os bots **entram na fila de contra da carta inicial**
+  como os humanos (`startInitialDiscardOffers`). Atenta a `runBotsIfNeeded` e às
+  janelas de contra (tap mode usa `CONTRA_DECISION_MS`). Testes com bots na
+  oferta inicial.
 
-### 4. C7 — escalação na terceira falha consecutiva de timeout
+### 4. A4 — regressão sem descarte final (não reimplementar cegamente)
 
-- Hoje `onTurnTimeout` faz `autoPlayTurn` do humano e rearma o timer
-  indefinidamente. Passa a contar **falhas consecutivas do mesmo humano** (repõe
-  o contador quando o humano age) e, na **3.ª consecutiva**, converte o lugar em
-  bot em vez de rearmar.
-- Reutiliza o caminho de conversão já existente (o da grace de reconnect);
-  mantém a semântica de `seatToken`/reclaim consistente com essa conversão. Se
-  algum aspeto não for inequívoco, pergunta ao utilizador antes de alterar o
-  fluxo.
-- Testes com `TURN_TIMEOUT_MS` overrideável por env. **Não** faças cleanup dos
-  mapas `turnTimers`/`disconnectTimers` por sala — é um achado separado não
-  aprovado.
+- Vários caminhos do engine já permitem terminar a ronda sem descarte final
+  (`meldCards`, `addToMeld`, `addToMeldMany`, `discardCard` com `hasDropped` e
+  mão vazia → `endRound`). **Adiciona testes de regressão em todos os caminhos**;
+  só mexe no código se uma regressão revelar um caminho em falta.
 
-### 5. C8 — revalidar estado depois de `awaits`
+### 5. A5 — Rei de Copas e rotação do jogador inicial
 
-- `runBotsIfNeeded` captura o jogo antes do loop e faz `await` entre jogadas
-  (`BOT_DELAY_MS`). Depois de cada `await`, revalida: sala ainda existe, turno e
-  fase continuam a ser do bot corrente, e o jogador corrente continua a ser bot
-  — uma ação humana concurrente pode ter mudado o estado.
-- Testes com ação humana concurrente durante o delay do bot.
+- `dealRound` fixa `game.turn = "seat1"`. Regra aprovada: **primeira ronda** —
+  virar cartas uma a uma, uma por jogador, até sair o **Rei de Copas (K♥)**;
+  quem o receber começa; essas cartas **voltam ao deck antes da distribuição**.
+  **Rondas seguintes** — o jogador inicial **roda para a direita**, sem inverter
+  a direção de jogo. Derivar ordem de turno e penalização de contra **do estado**,
+  não de `seat1` fixo; verifica as assunções em `FREE_DISCARD_FROM`
+  (shared/rules.js) e `TURN_ORDER` (shared/constants.js, sentido anti-horário
+  seat1→seat4→seat3→seat2).
+- **Pergunta ao utilizador ANTES de implementar** se a correspondência
+  «roda para a direita» ↔ `TURN_ORDER` não for inequívoca para ti.
+- Se o flip da primeira ronda exigir mudanças visuais no cliente, pede
+  autorização explícita e segue o processo de preview temporária.
 
-### 6. F6-L1 e soak de regressão
+### 6. A6 — next round por voto unânime
 
-- As seeds de `KNOWN_LIVELOCK_SEEDS` são testes de regressão prontos. Depois de
-  A3, **atualiza deliberadamente** a caracterização: regista quais as seeds que
-  deixaram de estalar (exaustão resolvida) e quais permanecem.
-- Corre `F6_SOAK_GAMES=100`. Qualquer stall restante tem de ser classificado
-  (exaustão vs. ciclo de decisão de bots → A11/A14 na Fase 5) e apresentado no
-  gate. Não alarges o scope para o corrigir se for da parte dos bots.
+- `nextRound` hoje distribui a ronda seguinte imediatamente em `ROUND_END`; em
+  `GAME_END` usa `requestNewGame` (ready vote; bots são auto-ready). Aprovado:
+  **next round exige voto unânime de todos**. Salas com bots precisam de
+  cobertura de teste; **se o tratamento do voto dos bots não for inequívoco**
+  (hoje são auto-ready no voto de novo jogo), **pergunta ao utilizador antes de
+  alterar o fluxo**. Se o voto exigir UI nova no cliente (estado de voto por
+  jogador), aplica a regra das mudanças visuais (autorização + preview).
 
-## Gate final da Fase 2
+### 7. C2 — desempate final misto
+
+- `buildFinalRanking` desempata hoje por índice de seat. Regra aprovada: **menos
+  pontos na ronda 7; se persistir, quem saiu nessa ronda; se persistir, vitória
+  partilhada**. Vai ser preciso registar quem saiu na ronda 7 (o `winnerId` do
+  `endRound` dessa ronda). Testes para os três níveis de desempate.
+
+### 8. A7 — apenas verificação
+
+- `buildDeck` (deck.js) já tem 158 cartas e 2 jokers. **Apenas um teste de
+  verificação**; não alteres nada.
+
+### 9. Deadlock `phase=BOT` no claim do seat ativo (decisão do utilizador)
+
+- Se um humano claimed/reclaim o seat **cujo turno está em curso**
+  (`join_room` com `preferSeatId` a meio do jogo, ou `reconnect_room` durante a
+  janela do bot), o jogo pode ficar com `phase=BOT` e turno de humano:
+  `assertTurn` rejeita todas as ações e `syncTurnTimer` só arma auto-play em
+  DRAW/DISCARD/CONTRA — só sai por `leave_room`+grace ou reap da sala.
+- Correção candidata: **normalizar `phase` BOT→DRAW quando o seat corrente passa
+  a humano** (o humano recebe uma janela de compra fresca). Se algum aspeto do
+  fluxo não for inequívoco, **pergunta ao utilizador antes de alterar**.
+- Testes com ação humana concurrente durante `BOT_DELAY_MS` (segue o padrão de
+  `server/tests/gameSocketBots.test.js`).
+
+### 10. F6-L1 e soak de regressão
+
+- Depois das mudanças de regras, re-corre `F6_SOAK_GAMES=100` e **atualiza
+  deliberadamente** `KNOWN_LIVELOCK_SEEDS` com os valores reais observados (as
+  trajectórias mudam com A1/A2/A5/A6). Classifica qualquer stall restante
+  (exhaustão vs. ciclo de decisão de bots → Fase 5) e apresenta no gate. **Não
+  alarges o scope para corrigir ciclos de bots.**
+
+## Gate final da Fase 3
 
 Só considera a fase pronta quando:
 
-- Exaustão do baralho forçada em **todos** os caminhos (humano, bot, contra,
-  penalização, auto-play, distribuição), com reshuffle a preservar o topo do
-  descarte e fim de ronda pontuada quando não há cartas suficientes.
-- Nenhum loop infinito; soak `F6_SOAK_GAMES=100` sem stalls de exaustão; stalls
-  residuais classificados e registados (parte de bots → Fase 5).
-- Suite do servidor verde (188 + novos testes de A3/C6/C7/C8) e build do cliente
-  OK.
-- Regressões E2E verdes (`flows-test.cjs`, `home-test.cjs`; e
-  `b5-rotate-v2-test.cjs` se tocares em algo do fluxo de convite — não deves).
-- `TODO.md` e `IMPLEMENTATION_PLAN.md` refletem o estado real (nova secção 2.9);
-  nada é marcado como feito sem execução.
+- **Um teste por regra**: A1, A2, A4, A5, A6, C2, A7 (verificação) e deadlock
+  phase=BOT.
+- Suite do servidor verde (209 + novos testes) e build do cliente OK; **se
+  tocares no cliente, re-corre os 18 checks PWA** contra `vite preview` local.
+- Regressões E2E verdes: `flows-test.cjs`, `home-test.cjs` e **`contra-tap-test.cjs`**
+  (o contra muda com A2/A5); `b5-rotate-v2-test.cjs` só se tocares no fluxo de
+  convite — não deves.
+- Soak `F6_SOAK_GAMES=100` sem stalls de exhaustão; stalls residuais
+  classificados e registados (parte de bots → Fase 5).
+- `TODO.md` e `IMPLEMENTATION_PLAN.md` refletem o estado real (**nova secção
+  2.10**); contagens de testes em `README.md`/`DEPLOYMENT.md` atualizadas; nada
+  é marcado como feito sem execução.
 - Pede a um agente read-only independente para rever o gate antes de o
   apresentares como concluído. Corrige problemas reais; a revisão não substitui
   testes.
@@ -220,7 +275,6 @@ Só considera a fase pronta quando:
 
 | Fase | Scope |
 |---|---|
-| 3 | A1/A2/A4/A5/A6, C2; A7 só verificação |
 | 4 | A8; spike de validação sem cap de 18 (só após relatório técnico e gate) |
 | 5 | A9–A14, G3 e F1 expandido; bot AI/dificuldade (inclui a parte de bots do F6-L1) |
 | 6 | E1/E4/E5/E7, D9/D10; refactoring e CSS |
@@ -240,14 +294,15 @@ Restrições que deves preservar desde já:
 - **D11:** proteger lugares humanos ligados ou desligados; claim apenas de
   lugares genuinamente vazios.
 - **D12:** a entrada `Ver jogo` para salas em jogo já existe; apenas regressão.
-- **Fase 3 (A4/A5/A6/A7/C2):** não toques agora — nomeadamente `dealRound` fixar
-  `game.turn = "seat1"` é território do A5.
+- **Fase 4 (A8):** não toques agora.
 - **Fase 5 (A9–A14/G3):** não alteres a lógica de botAI para além do estritamente
-  necessário a C7/C8.
+  necessário ao scope desta fase (A1/A2); não corrijas os ciclos de bots do F6-L1.
 - **E6:** `ContraModal`/popup e `preview.jsx` só com confirmação explícita.
 - **A15:** teclado fora de scope; toque e rato apenas.
 - Cleanup dos mapas de timers por sala: achado separado, **não aprovado**.
-- Não implementes funcionalidades rejeitadas nem achados sem aprovação.
+- **Transição de fases:** no fim, quando o utilizador disser para avançar,
+  **prepara o prompt da Fase 4** (este ficheiro) com commit de docs separado —
+  não implementes a Fase 4 nesta sessão (regra registada em `AGENTS.md`).
 
 ## Previews temporárias a preservar
 
@@ -257,13 +312,12 @@ Restrições que deves preservar desde já:
 - Chat: https://continental-game-mp.vercel.app/preview-chat.html
   — `client/public/preview-chat.html`.
 
-Não apagues nem recries estas previews na Fase 2. A preview do trigger B5
-(`preview-rotate.html`) já foi removida após aprovação — não a recries.
+Não apagues nem recries estas previews na Fase 3.
 
 ## Commits — só depois do gate e com autorização explícita
 
 Não faças commit durante a execução se não tiveres autorização. Não mistures
-ficheiros de documentação de handoff com trabalho da Fase 2. Sem autorização,
+ficheiros de documentação de handoff com trabalho da Fase 3. Sem autorização,
 apresenta o diff e deixa tudo por commitar. Quando um commit for autorizado, usa
 `git add` com caminhos explícitos e verifica:
 
@@ -275,7 +329,7 @@ Formato obrigatório:
 
 ```bash
 git commit -m "$(cat <<'EOF'
-Fase 2: descrição concreta da mudança
+Fase 3: descrição concreta da mudança
 
 Generated by Mistral Vibe.
 Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
@@ -290,13 +344,17 @@ Não faças push/deploy sem autorização explícita. Não faças ações destru
 Apresenta em PT-PT:
 
 1. O que foi realmente executado e os comandos/resultados.
-2. Testes adicionados e cobertura de A3/C6/C7/C8.
+2. Testes adicionados e cobertura de A1/A2/A4/A5/A6/C2/A7/deadlock phase=BOT.
 3. Resultado do soak `F6_SOAK_GAMES=100` e a classificação das seeds F6-L1
-   (resolvidas nesta fase vs. remanescentes para a Fase 5).
+   (re-classificadas com valores reais após as mudanças de regras).
 4. Problemas encontrados fora de scope e decisões necessárias.
-5. Reestimativa e confirmação de que o gate da Fase 2 passou, ou bloqueios reais.
+5. Reestimativa e confirmação de que o gate da Fase 3 passou, ou bloqueios reais.
 6. Um pequeno resumo gen-ui válido.
 
-Declara explicitamente: não avançaste para a Fase 3, não implementaste chat, não
+E, **quando o utilizador disser para avançar para a Fase 4**: prepara o prompt
+da Fase 4 (este ficheiro) com commit de docs separado — **não implementes a
+Fase 4 nesta sessão**.
+
+Declara explicitamente: não avançaste para a Fase 4, não implementaste chat, não
 alteraste D1/A8/B7/B9, não reimplementaste D12, não fizeste cleanup dos mapas de
-timers e não fizeste deploy sem autorização.
+timers e não fizeste commit/push/deploy sem autorização.

@@ -22,7 +22,14 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
 ## Plano aprovado e handoff
 
 - `IMPLEMENTATION_PLAN.md` é a referência do backlog aprovado A1–G8, das 10 fases, dependências, gates e riscos. `NEXT_SESSION_PROMPT.md` contém o prompt autónomo para a sessão de implementação. `TODO.md` é o índice operacional.
-- A nova sessão começa **apenas pela Fase 0** e apresenta o gate antes de avançar, incluindo 18 checks PWA contra `vite preview` local. Não refazer auditorias, agentes de planeamento ou previews D1/chat já concluídas.
+- **Regra de transição de fases (decidida pelo utilizador em 2026-12-29):** as
+  fases são SEMPRE executadas em sessões diferentes. Quando uma fase termina e o
+  utilizador diz para avançar para a seguinte, a sessão atual **não implementa**
+  a fase seguinte: prepara o `NEXT_SESSION_PROMPT.md` da fase seguinte (prompt
+  autónomo para a sessão nova) com commit de docs separado (padrão dos commits
+  `ad448e3` e `5bd0360`). A implementação só começa na sessão seguinte, com esse
+  prompt. Estado atual: Fases 0–2 concluídas e pushed; o prompt da Fase 3 está
+  preparado em `NEXT_SESSION_PROMPT.md`.
 - No handoff, a documentação foi deixada localmente sem commit/deploy. Preservar alterações por commitar e os PDFs untracked; não os misturar com commits da Fase 0. Antes do primeiro commit, perguntar se a documentação deve ter commit separado; sem autorização, apresentar o diff e não fazer commit. Não fazer resets ou limpeza destrutiva.
 - **Chat G4 está adiado: não implementar.** A preview `41655c9` é apenas visual.
 - **D1 mobile precisa de nova preview V1/V2/V3 aprovada.** A proposta B em `aae3bcd` tem naipes sobrepostos e não deve ser implementada. Desktop usa a proposta A.
