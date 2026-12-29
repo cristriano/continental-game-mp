@@ -25,6 +25,7 @@ import {
   addToMeldMany,
   removePlayer,
   getContraMode,
+  convertHumanToBot,
 } from "../engine/gameEngine.js";
 
 import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS } from "../../../shared/constants.js";
@@ -112,6 +113,55 @@ async function onTurnTimeout(io, roomCode, expectedTurn) {
   await runBotsIfNeeded(io, roomCode);
 }
 
+// Reconnect grace period: when a human disconnects or leaves mid-game, their
+// seat is held for RECONNECT_GRACE_MS. If they don't return in time, the seat
+// is converted to a bot so the game can continue. The original player can
+// still reclaim the seat later via reconnectHuman (the seatToken is kept on
+// the bot-converted seat). RECONNECT_GRACE_MS env overrides for tests.
+const RECONNECT_GRACE_MS = Number(process.env.RECONNECT_GRACE_MS) || 2 * 60 * 1000;
+const disconnectTimers = new Map(); // roomCode -> Map(seatId -> timeout)
+
+function cancelBotTakeover(roomCode, seatId) {
+  const roomTimers = disconnectTimers.get(roomCode);
+  const timer = roomTimers?.get(seatId);
+  if (timer) {
+    clearTimeout(timer);
+    roomTimers.delete(seatId);
+    if (roomTimers.size === 0) disconnectTimers.delete(roomCode);
+  }
+}
+
+function scheduleBotTakeover(io, roomCode, game, seatId) {
+  // Only for in-game human seats. Lobby leaves free the seat immediately.
+  if (game.phase === PHASE.LOBBY) return;
+  const seat = game.players.find(p => p.id === seatId && p.type === "human");
+  if (!seat) return;
+
+  cancelBotTakeover(roomCode, seatId);
+  const timer = setTimeout(() => {
+    const roomTimers = disconnectTimers.get(roomCode);
+    if (roomTimers) {
+      roomTimers.delete(seatId);
+      if (roomTimers.size === 0) disconnectTimers.delete(roomCode);
+    }
+    const g = getRoom(roomCode);
+    if (!g || g.phase === PHASE.LOBBY || g.phase === PHASE.GAME_END) return;
+    const s = g.players.find(p => p.id === seatId);
+    // Only convert if still human and still disconnected.
+    if (!s || s.type !== "human" || s.connected) return;
+    if (convertHumanToBot(g, seatId)) {
+      syncTurnTimer(io, roomCode, g);
+      emitRoom(io, roomCode, g);
+      runBotsIfNeeded(io, roomCode).catch(() => {});
+    }
+  }, RECONNECT_GRACE_MS);
+  timer.unref?.();
+
+  let roomTimers = disconnectTimers.get(roomCode);
+  if (!roomTimers) { roomTimers = new Map(); disconnectTimers.set(roomCode, roomTimers); }
+  roomTimers.set(seatId, timer);
+}
+
 // Simple in-memory rate limiter for abusable operations (room creation,
 // joining, bot adding). Game actions are intentionally not limited here.
 const rateBuckets = new Map();
@@ -161,14 +211,20 @@ function leaveOtherRooms(socket, exceptCode) {
     if (room === socket.id || room === exceptCode) continue;
     socket.leave(room);
     const game = getRoom(room);
-    if (game && removePlayer(game, socket.id, { freeSeat: true })) changed.push(game);
+    if (game) {
+      const seat = game.players.find(p => p.socketId === socket.id && p.type === "human");
+      if (removePlayer(game, socket.id, { freeSeat: true })) {
+        changed.push({ game, seatId: seat?.id || null });
+      }
+    }
   }
   return changed;
 }
 
 function emitDepartedRooms(io, changed) {
-  for (const game of changed) {
+  for (const { game, seatId } of changed) {
     emitRoomSynced(io, game.roomCode, game);
+    if (seatId) scheduleBotTakeover(io, game.roomCode, game, seatId);
     runBotsIfNeeded(io, game.roomCode).catch(() => {});
   }
 }
@@ -215,6 +271,7 @@ export function registerGameSocket(io) {
       try {
         if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Demasiadas tentativas de entrada — abranda um pouco");
         const { game, seat, seatToken } = joinRoom(code, socket.id, name, { password, inviteToken });
+        cancelBotTakeover(game.roomCode, seat.id);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
@@ -228,6 +285,7 @@ export function registerGameSocket(io) {
     socket.on("reconnect_room", ({ code, seatId, seatToken } = {}, ack) => {
       try {
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
+        cancelBotTakeover(game.roomCode, seat.id);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });
@@ -243,10 +301,12 @@ export function registerGameSocket(io) {
       try {
         const game = getRoom(code);
         if (game) {
+          const seat = game.players.find(p => p.socketId === socket.id && p.type === "human");
           socket.leave(game.roomCode);
           if (removePlayer(game, socket.id, { freeSeat: true })) {
             ack?.({ ok: true });
             emitRoomSynced(io, game.roomCode, game);
+            if (seat) scheduleBotTakeover(io, game.roomCode, game, seat.id);
             runBotsIfNeeded(io, game.roomCode).catch(() => {});
             return;
           }
@@ -329,7 +389,10 @@ export function registerGameSocket(io) {
 
     socket.on("disconnect", () => {
       const changed = handleDisconnect(socket.id);
-      for (const game of changed) emitRoomSynced(io, game.roomCode, game);
+      for (const { game, seatId } of changed) {
+        emitRoomSynced(io, game.roomCode, game);
+        if (seatId) scheduleBotTakeover(io, game.roomCode, game, seatId);
+      }
     });
   });
 }

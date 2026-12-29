@@ -96,6 +96,23 @@ export function addHuman(game, socketId, name) {
     }
   }
 
+  // In-game join: a new real player can replace a bot seat and continue the
+  // game. The human inherits the bot's cards, melds and hasDropped state —
+  // only type/socketId/seatToken/name change. This lets rooms with fewer
+  // than 4 real players accept reinforcements mid-game.
+  if (game.phase !== PHASE.LOBBY) {
+    const botSeat = game.players.find(p => p.type === "bot");
+    if (botSeat) {
+      botSeat.type = "human";
+      botSeat.socketId = socketId;
+      botSeat.seatToken = nanoid(18);
+      if (normalizedName) botSeat.name = normalizedName;
+      botSeat.connected = true;
+      return botSeat;
+    }
+    throw new Error("Sala cheia");
+  }
+
   const seat = game.players.find(p => p.type === "empty");
   if (!seat) throw new Error("Sala cheia");
   seat.type = "human"; seat.socketId = socketId; seat.seatToken = nanoid(18); seat.name = name || `Jogador ${seat.id.replace("seat", "")}`; seat.connected = true;
@@ -125,7 +142,12 @@ export function removePlayer(game, socketId, { freeSeat = false } = {}) {
 }
 
 export function reconnectHuman(game, seatId, seatToken, socketId) {
-  const seat = game.players.find(p => p.id === seatId && p.type === "human");
+  // Find by seatId + seatToken. The seat may be a human (normal reconnect)
+  // or a bot that was converted from a disconnected human (bot takeover
+  // after the reconnect grace period). Bot-converted seats keep their
+  // original seatToken so the absent player can reclaim within or after
+  // the grace window.
+  const seat = game.players.find(p => p.id === seatId && (p.type === "human" || p.seatToken));
   if (seat && seatToken && seat.seatToken === seatToken) {
     // If the same saved seat token is opened in another tab/window while the
     // original seat is still connected, do NOT steal that seat. This was the
@@ -136,6 +158,8 @@ export function reconnectHuman(game, seatId, seatToken, socketId) {
     if (seat.connected && seat.socketId && seat.socketId !== socketId) {
       throw new Error("Lugar já ligado noutro separador");
     }
+    // Reclaiming a bot-converted seat: convert back to human.
+    if (seat.type === "bot") seat.type = "human";
     seat.socketId = socketId;
     seat.connected = true;
     return seat;
@@ -143,6 +167,22 @@ export function reconnectHuman(game, seatId, seatToken, socketId) {
 
   throw new Error("Falha na reconexão");
 }
+
+// Convert a disconnected human seat to a bot after the reconnect grace
+// period expires. The seat KEEPS its seatToken so the original player can
+// still reclaim it later via reconnectHuman (which converts bot->human).
+// Cards, melds and hasDropped are preserved — the bot continues exactly
+// where the human left off.
+export function convertHumanToBot(game, seatId) {
+  const seat = game.players.find(p => p.id === seatId && p.type === "human");
+  if (!seat) return false;
+  seat.type = "bot";
+  seat.socketId = null;
+  seat.connected = true; // bots are always "connected"
+  logEvent(game, `${seat.name} foi substituído por um bot (ausência prolongado).`);
+  return true;
+}
+
 function ensureReady(game) {
   if (!game.ready) game.ready = { start: {}, newGame: {} };
   if (!game.ready.start) game.ready.start = {};

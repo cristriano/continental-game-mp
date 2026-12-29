@@ -9,7 +9,7 @@ import { contraNeedsPenalty, FREE_DISCARD_FROM } from "../../shared/rules.js";
 import {
   createEmptyGame, addHuman, addBot, publicGameStateFor,
   requestStartGame, drawDeck, drawDiscard, discardCard, nextRound, reconnectHuman, passContra,
-  autoPlayTurn, buyContra, setContraMode,
+  autoPlayTurn, buyContra, setContraMode, convertHumanToBot,
 } from "../src/engine/gameEngine.js";
 
 const card = (value, suit, extra = {}) => ({ id: `${value}${suit}-${Math.random()}`, value, suit, isJoker: false, ...extra });
@@ -335,6 +335,65 @@ describe("gameEngine — reconnect security (P0 regression)", () => {
     // Even passing the victim's name must not work without the token.
     assert.throws(() => reconnectHuman(game, seat.id, null, "socket-evil"), /falha na reconexão/i);
     assert.throws(() => reconnectHuman(game, seat.id, "", "socket-evil"), /falha na reconexão/i);
+  });
+});
+
+describe("gameEngine — bot takeover and mid-game join", () => {
+  test("convertHumanToBot keeps seatToken for later reclaim", () => {
+    const game = createEmptyGame("ABC12");
+    const seat = addHuman(game, "socket-a", "Alice");
+    const token = seat.seatToken;
+    seat.connected = false;
+    // Simulate in-game phase
+    game.phase = PHASE.DRAW;
+    const ok = convertHumanToBot(game, seat.id);
+    assert.equal(ok, true);
+    const s = game.players.find(p => p.id === seat.id);
+    assert.equal(s.type, "bot");
+    assert.equal(s.seatToken, token); // kept for reclaim
+    assert.equal(s.socketId, null);
+    assert.equal(s.connected, true); // bots are always connected
+  });
+
+  test("reconnectHuman reclaims a bot-converted seat", () => {
+    const game = createEmptyGame("ABC12");
+    const seat = addHuman(game, "socket-a", "Alice");
+    const token = seat.seatToken;
+    seat.connected = false;
+    game.phase = PHASE.DRAW;
+    convertHumanToBot(game, seat.id);
+    // Original player returns and reclaims the seat from the bot.
+    const back = reconnectHuman(game, seat.id, token, "socket-new");
+    assert.equal(back.id, seat.id);
+    assert.equal(back.type, "human");
+    assert.equal(back.socketId, "socket-new");
+    assert.equal(back.connected, true);
+  });
+
+  test("addHuman replaces a bot seat when game is in progress", () => {
+    const game = createEmptyGame("ABC12");
+    addHuman(game, "socket-a", "Alice");
+    addBot(game);
+    addBot(game);
+    addBot(game);
+    game.phase = PHASE.DRAW; // game in progress
+    // New player joins — replaces the first bot seat.
+    const seat = addHuman(game, "socket-new", "Charlie");
+    assert.equal(seat.type, "human");
+    assert.equal(seat.name, "Charlie");
+    assert.equal(seat.socketId, "socket-new");
+    assert.equal(game.players.filter(p => p.type === "human").length, 2);
+    assert.equal(game.players.filter(p => p.type === "bot").length, 2);
+  });
+
+  test("addHuman throws Sala cheia in-game when no bots available", () => {
+    const game = createEmptyGame("ABC12");
+    addHuman(game, "s1", "A");
+    addHuman(game, "s2", "B");
+    addHuman(game, "s3", "C");
+    addHuman(game, "s4", "D");
+    game.phase = PHASE.DRAW;
+    assert.throws(() => addHuman(game, "s5", "E"), /cheia/i);
   });
 });
 

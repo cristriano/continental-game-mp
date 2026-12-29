@@ -92,27 +92,38 @@ export function addBotToRoom(code) {
 export function handleDisconnect(socketId) {
   const changed = [];
   for (const game of rooms.values()) {
+    const seat = game.players.find(p => p.socketId === socketId && p.type === "human");
     if (removePlayer(game, socketId)) {
       touchRoom(game);
-      changed.push(game);
+      changed.push({ game, seatId: seat?.id || null });
     }
   }
   return changed;
 }
 
 export function listRooms() {
-  // Public list for the homepage: lobby rooms with at least one CONNECTED
-  // human (a room whose everyone disconnected — e.g. a test client or a
-  // closed browser — is noise in the list; it stays in memory for reconnects
-  // and is reaped by the sweeper). Full rooms are included so the UI can show
-  // them as "cheia". Never exposes the password or the invite token.
+  // Public list for the homepage. Two kinds of rooms are listed:
+  // - Lobby rooms with at least one CONNECTED human (open for new joiners).
+  // - In-game rooms with at least one human seat (connected or disconnected)
+  //   so absent players can find their room to rejoin, and new players can
+  //   see rooms where a bot seat can be replaced. Rooms where every seat is
+  //   empty or bot-only are noise and stay hidden.
+  // Never exposes the password or the invite token.
   return [...rooms.values()]
-    .filter(g => g.phase === "lobby" && hasConnectedHumans(g))
+    .filter(g => {
+      const hasHuman = g.players.some(p => p.type === "human");
+      if (!hasHuman) return false;
+      if (g.phase === "lobby") return hasConnectedHumans(g);
+      return true;
+    })
     .map(g => ({
       code: g.roomCode,
       host: (g.players.find(p => p.type === "human") || {}).name || "",
       players: g.players.filter(p => p.type !== "empty").length,
       maxPlayers: g.players.length,
       hasPassword: !!g.password,
+      phase: g.phase,
+      botCount: g.players.filter(p => p.type === "bot").length,
+      humanCount: g.players.filter(p => p.type === "human").length,
     }));
 }

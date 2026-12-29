@@ -18,6 +18,25 @@ export function NewLobby({
   const [codePw, setCodePw] = useState("");
 
   const isFull = (r) => r.players >= r.maxPlayers;
+  const isInGame = (r) => r.phase && r.phase !== "lobby";
+  const canReplaceBot = (r) => isInGame(r) && r.botCount > 0;
+  const canJoin = (r) => isInGame(r) ? canReplaceBot(r) : !isFull(r);
+
+  const badgeFor = (r) => {
+    if (isInGame(r)) {
+      return canReplaceBot(r)
+        ? <span className="lobby-badge open">em jogo · {r.botCount} bot{r.botCount > 1 ? "s" : ""}</span>
+        : <span className="lobby-badge full">em jogo</span>;
+    }
+    if (isFull(r)) return <span className="lobby-badge full">cheia</span>;
+    if (r.hasPassword) return <span className="lobby-badge lock">password</span>;
+    return <span className="lobby-badge open">livre</span>;
+  };
+
+  const buttonLabel = (r) => {
+    if (isInGame(r)) return canReplaceBot(r) ? "Substituir bot" : "Em jogo";
+    return "Entrar";
+  };
 
   return (
     <div className="lobby-screen">
@@ -89,24 +108,21 @@ export function NewLobby({
               <div key={r.code} className="lobby-card">
                 <div className="lobby-card-top">
                   <span className="lobby-card-code">{r.code}</span>
-                  {isFull(r) ? (
-                    <span className="lobby-badge full">cheia</span>
-                  ) : r.hasPassword ? (
-                    <span className="lobby-badge lock">password</span>
-                  ) : (
-                    <span className="lobby-badge open">livre</span>
-                  )}
+                  {badgeFor(r)}
                 </div>
-                <div className="lobby-card-meta">{r.host || "—"} · {r.players}/{r.maxPlayers} jogadores</div>
+                <div className="lobby-card-meta">
+                  {r.host || "—"} · {r.players}/{r.maxPlayers} jogadores
+                  {isInGame(r) && r.humanCount !== undefined && ` · ${r.humanCount} humano${r.humanCount !== 1 ? "s" : ""}`}
+                </div>
                 <button
                   className="btn full"
-                  disabled={!connected || isFull(r)}
+                  disabled={!connected || !canJoin(r)}
                   onClick={() => {
                     if (r.hasPassword) { setPwRoom(r.code); setPwValue(""); }
                     else joinRoomFromList(r.code, "");
                   }}
                 >
-                  Entrar
+                  {buttonLabel(r)}
                 </button>
                 {pwRoom === r.code && (
                   <div className="lobby-pwprompt">
