@@ -79,7 +79,7 @@ dependências, riscos, referências de código e gates detalhados.
   autorizados (documentação + Fase 0), sem push; Fase 1 na próxima sessão, só com
   instrução explícita.
 
-### Fase 1 — execução real (2026-12-29; gate apresentado, commit/push pendente de autorização)
+### Fase 1 — execução real (2026-12-29; gate aprovado, commit `b75ccbf` pushed)
 
 - **E9 implementado:** constantes `PHASE` partilhadas usadas no servidor
   (`gameSocket.js`, `roomManager.js`) e no cliente (`App.jsx`, `NewLobby.jsx`,
@@ -123,10 +123,23 @@ dependências, riscos, referências de código e gates detalhados.
 - **Verificação:** suite **188/188** verde; build do cliente OK;
   `flows-test.cjs` OK sem erros; `home-test.cjs` 11/11 (inclui link de
   convite e prompt de password); PWA **18/18** contra preview local; smoke
-  visual 5 views + D12 OK. `room-list-test.cjs` tem 1 check **stale**
-  (espera que salas em jogo saiam da lista — contradiz a functionality
-  aprovada D12; lógica idêntica já em `aae3bcd`, ou seja, pré-existente).
+  visual 5 views + D12 OK. `room-list-test.cjs` tinha 1 check **stale**
+  (esperava que salas em jogo saíssem da lista — contradizia a funcionalidade
+  aprovada D12; lógica idêntica já em `aae3bcd`, ou seja, pré-existente);
+  **corrigido com autorização do utilizador** (ficheiro fora do repo).
 - Suite subiu de 168 para **188 testes** (20 novos na Fase 1).
+
+### Trigger B5 V2 — execução real (2026-12-29; commit `3be43b1` pushed, validado em produção)
+
+- Preview temporária com 3 variantes (commit `f7a5e6d`); utilizador aprovou a
+  **V2**: ação «Gerar novo link» dentro do toast «Link da sala copiado».
+- Cliente apenas: toast `.toast-link` próprio, ação só para humanos sentados,
+  `rotate_invite` com auto-cópia do link novo (token do ack); CSS no fim de
+  `game.css`; preview removida no mesmo commit.
+- **Verificação:** suite 188/188; build OK; E2E `b5-rotate-v2-test.cjs` 15/15
+  (token antigo rejeitado, token novo entra sem password); flows e home sem
+  regressões; deploy Vercel verificado (novo asset, preview 404).
+- Detalhe em `IMPLEMENTATION_PLAN.md` secção 2.8.
 
 ### Restrições que não podem ser perdidas
 
