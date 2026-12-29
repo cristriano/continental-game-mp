@@ -1,5 +1,6 @@
 import { customAlphabet } from "nanoid";
 import { createEmptyGame, addHuman, addBot, removePlayer, reconnectHuman } from "../engine/gameEngine.js";
+import { registerCleanupTask } from "../cleanup.js";
 import { ROUNDS } from "../../../shared/constants.js";
 
 const rooms = new Map();
@@ -27,8 +28,11 @@ function hasConnectedHumans(game) {
   return game.players.some(p => p.type === "human" && p.connected);
 }
 
-// Periodic sweep of stale rooms. unref() so it never keeps the process alive.
-setInterval(() => {
+// Periodic sweep of stale rooms. Registered with the centralized startup
+// cleanup registry (E10) instead of a module-level setInterval; server.js
+// calls startCleanup() once at startup. unref()'d by the registry so it never
+// keeps the process alive. Exported so tests can invoke the sweep directly.
+export function sweepInactiveRooms() {
   const now = Date.now();
   for (const [code, game] of rooms) {
     const idle = now - (game.lastActivity || 0);
@@ -38,7 +42,8 @@ setInterval(() => {
       console.log(`[rooms] reaped inactive room ${code} (idle ${Math.round(idle / 60000)}min, empty=${empty})`);
     }
   }
-}, CLEANUP_INTERVAL_MS).unref();
+}
+registerCleanupTask("room-sweep", sweepInactiveRooms, CLEANUP_INTERVAL_MS);
 
 export function createRoom(socketId, name, password = "") {
   const code = makeRoomCode();

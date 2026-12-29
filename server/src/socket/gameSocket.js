@@ -32,6 +32,7 @@ import {
 } from "../engine/gameEngine.js";
 
 import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS } from "../../../shared/constants.js";
+import { registerCleanupTask } from "../cleanup.js";
 
 // Turn timer. Each decision window (draw, discard, and each contra decision)
 // gets up to TURN_TIMEOUT ms and is broadcast as turnEndsAt so every client
@@ -182,13 +183,16 @@ function rateLimit(key, max, windowMs) {
   bucket.count++;
   return bucket.count <= max;
 }
-// Periodic cleanup so the map does not grow forever.
-setInterval(() => {
+// Periodic cleanup so the map does not grow forever. Registered with the
+// centralized startup cleanup registry (E10) instead of a module-level
+// setInterval; server.js calls startCleanup() once at startup.
+function cleanupRateBuckets() {
   const now = Date.now();
   for (const [key, bucket] of rateBuckets) {
     if (now - bucket.windowStart > 10 * 60 * 1000) rateBuckets.delete(key);
   }
-}, 60 * 1000).unref();
+}
+registerCleanupTask("rate-bucket-cleanup", cleanupRateBuckets, 60 * 1000);
 
 function emitRoom(io, roomCode, game) {
   const sockets = io.sockets.adapter.rooms.get(roomCode) || new Set();

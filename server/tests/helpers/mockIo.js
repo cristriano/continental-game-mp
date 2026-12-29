@@ -1,0 +1,87 @@
+// Minimal fake Socket.IO harness for testing gameSocket handlers without a
+// network. This is a helper module, not a test file (no tests inside).
+
+export function makeFakeIo() {
+  const rooms = new Map(); // roomCode -> Set(socketId)
+  const connectionHandlers = [];
+  const emitted = []; // { socketId, event, payload }
+  const io = {
+    sockets: { adapter: { rooms: { get: (code) => rooms.get(code) } } },
+    on(event, fn) { if (event === "connection") connectionHandlers.push(fn); },
+    to(socketId) {
+      return { emit: (event, payload) => emitted.push({ socketId, event, payload }) };
+    },
+    _rooms: rooms,
+    _emitted: emitted,
+    _connect(socket) { for (const fn of connectionHandlers) fn(socket); },
+  };
+  return io;
+}
+
+export function makeFakeSocket(io, id) {
+  const handlers = new Map();
+  const socket = {
+    id,
+    rooms: new Set([id]),
+    on(event, fn) { handlers.set(event, fn); },
+    join(code) {
+      socket.rooms.add(code);
+      let set = io._rooms.get(code);
+      if (!set) { set = new Set(); io._rooms.set(code, set); }
+      set.add(id);
+    },
+    leave(code) {
+      socket.rooms.delete(code);
+      const set = io._rooms.get(code);
+      if (set) set.delete(id);
+    },
+    _handlers: handlers,
+  };
+  io._connect(socket);
+  return socket;
+}
+
+// Invokes an ack-style socket event handler and resolves with the ack result.
+// Waits for the handler's returned promise too, so async handlers (action,
+// start_game) are fully done — including bot runs — when this resolves.
+export async function emitEvent(socket, event, payload = {}) {
+  const fn = socket._handlers.get(event);
+  if (!fn) throw new Error(`no handler registered for event ${event}`);
+  let ackResult;
+  let ackResolve;
+  const ackPromise = new Promise((r) => { ackResolve = r; });
+  // Guard against a handler that never acks: fail the test instead of hanging.
+  let timer;
+  const ackTimeout = new Promise((_, rej) => {
+    timer = setTimeout(() => rej(new Error(`ack timeout waiting for ${event}`)), 10000);
+    timer.unref?.();
+  });
+  const ret = fn(payload, (res) => { ackResult = res; ackResolve(res); });
+  try {
+    await Promise.all([Promise.resolve(ret).catch(() => {}), Promise.race([ackPromise, ackTimeout])]);
+  } finally {
+    clearTimeout(timer);
+  }
+  return ackResult;
+}
+
+// Fires a handler that takes no ack (e.g. disconnect) and awaits its promise.
+export async function fireEvent(socket, event, payload = {}) {
+  const fn = socket._handlers.get(event);
+  if (!fn) throw new Error(`no handler registered for event ${event}`);
+  await Promise.resolve(fn(payload)).catch(() => {});
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Polls until cond() is truthy or the timeout elapses. Returns the last value.
+export async function waitFor(cond, { timeoutMs = 3000, intervalMs = 15 } = {}) {
+  const start = Date.now();
+  let last;
+  while (Date.now() - start < timeoutMs) {
+    last = cond();
+    if (last) return last;
+    await sleep(intervalMs);
+  }
+  return last;
+}

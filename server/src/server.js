@@ -4,6 +4,7 @@ import cors from "cors";
 import { Server } from "socket.io";
 import { registerGameSocket } from "./socket/gameSocket.js";
 import { listRooms } from "./rooms/roomManager.js";
+import { startCleanup } from "./cleanup.js";
 
 const app = express();
 const configuredOrigins = process.env.CLIENT_ORIGIN
@@ -59,6 +60,11 @@ const io = new Server(server, {
 });
 
 registerGameSocket(io);
+
+// E10: start the centralized cleanup intervals (room sweep, rate-bucket
+// cleanup) exactly once. All modules have been imported by now, so every task
+// is registered; startCleanup is idempotent and never duplicates timers.
+startCleanup();
 
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, "0.0.0.0", () => {
