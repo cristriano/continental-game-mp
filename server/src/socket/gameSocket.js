@@ -277,6 +277,12 @@ export function registerGameSocket(io) {
       try {
         if (!rateLimit(`join:${socket.id}`, 15, 60_000)) throw new Error("Demasiadas tentativas de entrada — abranda um pouco");
         const { game, seat, seatToken } = joinRoom(code, socket.id, name, { password, inviteToken, preferSeatId });
+        // Critical: leaveOtherRooms skips the target room (exceptCode), so a
+        // spectator claiming a seat in the SAME room they are spectating would
+        // stay in game.spectators forever — the server kept sending spectator
+        // state and the client never transitioned to player mode. Remove the
+        // socket from spectators explicitly on any successful join.
+        if (game.spectators?.has(socket.id)) game.spectators.delete(socket.id);
         cancelBotTakeover(game.roomCode, seat.id);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
@@ -291,6 +297,7 @@ export function registerGameSocket(io) {
     socket.on("reconnect_room", ({ code, seatId, seatToken } = {}, ack) => {
       try {
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
+        if (game.spectators?.has(socket.id)) game.spectators.delete(socket.id);
         cancelBotTakeover(game.roomCode, seat.id);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);

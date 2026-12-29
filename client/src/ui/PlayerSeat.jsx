@@ -71,7 +71,6 @@ export function PlayerSeat({
       onClick={onClaim ? () => onClaim(player.id) : undefined}
       title={onClaim ? `Ocupar lugar de ${player.name}` : undefined}
     >
-      {onClaim && <span className="seat-claim-badge">Jogar</span>}
       <div className="seat-avatar-wrap">
         <div className="seat-avatar frame" aria-hidden="true">
           {isYou ? "★" : "♟"}
@@ -102,6 +101,7 @@ export function PlayerSeat({
         </div>
       )}
       {player.hasDropped && <span className="seat-drop">✓ abriu</span>}
+      {onClaim && <span className="seat-claim-badge">Jogar</span>}
     </div>
   );
 }
