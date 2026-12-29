@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { socket, SOCKET_URL } from "./socket";
 import { addNativeBackListener, exitNativeApp } from "./nativeBack";
 import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS } from "../../shared/constants.js";
@@ -27,9 +28,15 @@ function getSeatStorage() {
   // which made two browser windows reconnect as the same player and allowed
   // one click to satisfy readiness. sessionStorage survives refresh but is
   // isolated per tab, which is exactly what we need.
+  //
+  // Native app (Capacitor): the WebView has a single tab, so the per-tab
+  // concern does not apply — and sessionStorage is WIPED when Android kills
+  // the process (force-stop, swipe-away, low memory), which made auto-reconnect
+  // impossible on mobile. Use localStorage there so the seat token survives.
   if (typeof window === "undefined") {
     return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
   }
+  if (Capacitor.isNativePlatform()) return window.localStorage;
   return window.sessionStorage;
 }
 
@@ -164,7 +171,7 @@ export default function App() {
       reconnectAttemptedRef.current = true;
       setCode(savedCode);
       setPendingAction(true);
-      socket.emit("reconnect_room", { code: savedCode, seatId: savedSeatId, seatToken: savedToken, name: globalStore.getItem("continental_name") || name }, ackHandler);
+      socket.emit("reconnect_room", { code: savedCode, seatId: savedSeatId, seatToken: savedToken, name: globalStore.getItem("continental_name") || name, native: Capacitor.isNativePlatform() }, ackHandler);
     };
 
     const onConnect = () => {

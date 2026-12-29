@@ -218,8 +218,23 @@ export function registerGameSocket(io) {
       }
     });
 
-    socket.on("reconnect_room", ({ code, seatId, seatToken } = {}, ack) => {
+    socket.on("reconnect_room", ({ code, seatId, seatToken, native } = {}, ack) => {
       try {
+        // Native app (Capacitor): when Android kills the process the old socket
+        // dies without a clean close and the server only notices at ping timeout
+        // (up to ~45s on polling), so a fast relaunch would be rejected as
+        // "seat already connected in another tab". The native WebView has a
+        // single tab, so the multi-tab guard does not apply — allow the takeover
+        // by dropping the old socket first. Web clients never send `native`, so
+        // their behavior (including the multi-tab guard) is unchanged.
+        if (native) {
+          const game = getRoom(code);
+          const seat = game?.players.find(p => p.id === seatId && p.type === "human");
+          if (seat?.connected && seat.socketId && seat.socketId !== socket.id) {
+            io.sockets.sockets.get(seat.socketId)?.disconnect(true);
+            seat.connected = false;
+          }
+        }
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
