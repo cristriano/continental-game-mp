@@ -127,6 +127,11 @@
 .table-hint { font-size: 10px; color: var(--text-1); background: rgba(0,0,0,.55); border: 1px solid var(--metal-frame); border-radius: 8px; padding: 3px 12px; font-weight: 900; white-space: nowrap; }
 .piles-row { display: flex; align-items: center; gap: 14px; }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 0; }
+/* User report: the discard top card must stay fully legible even when the
+   pile is not actionable — the global `button:disabled { opacity: .4 }`
+   dimmed it until my turn. Clicks stay guarded by the disabled attribute;
+   only the opacity is restored (higher specificity than the reset). */
+.pile.discard-pile:disabled { opacity: 1; }
 .pile-card-wrap { position: relative; }
 .pile.clickable { cursor: pointer; }
 .pile.clickable .card { box-shadow: var(--shadow-card), var(--glow-metal); }

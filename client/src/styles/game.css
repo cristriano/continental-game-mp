@@ -181,7 +181,12 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .meld-label { font-size: 8px; font-weight: 900; letter-spacing: .08em; color: var(--text-2); text-transform: uppercase; }
 .meld-cards { display: flex; }
 .meld-cards .card { margin-left: -14px; }
-.meld-cards .card:first-child { margin-left: 0; }
+/* User report (mobile landscape): the landscape overrides
+   `.melds-zone-* .meld-cards .card { margin-left: -12px }` tie with this
+   rule's old specificity (0,3,0) and come later in the file, so the FIRST
+   card also got -12px and stuck out of the group box. Raised to (0,4,0) so
+   the first card always stays flush regardless of tier overrides. */
+.melds-zone .meld-cards .card:first-child { margin-left: 0; }
 
 .melds-zone { position: absolute; z-index: 4; display: flex; justify-content: center; pointer-events: none; }
 .melds-zone .melds { pointer-events: auto; }

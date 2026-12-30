@@ -152,6 +152,12 @@
        instead of dipping below the viewport */
     transform: translateX(var(--dx, 0px)) rotate(calc(var(--rot, 0deg) * 0.55)) translateY(calc(var(--lift, 0px) * -0.8));
   }
+  /* User report (mobile landscape): the rule above ties with
+     `.hand-card.selected`/`.hand-card.peeked` (0,2,0) and comes later in this
+     file, so it wiped the selection lift. These keep the landscape fan pose
+     and add the lift back (higher specificity, 0,3,0). */
+  .hand .hand-card.selected { transform: translateX(var(--dx, 0px)) rotate(calc(var(--rot, 0deg) * 0.55)) translateY(calc(var(--lift, 0px) * -0.8 - 8px)); }
+  .hand .hand-card.peeked { transform: translateX(var(--dx, 0px)) rotate(calc(var(--rot, 0deg) * 0.55)) translateY(calc(var(--lift, 0px) * -0.8 - 12px)); }
   .card.size-md { width: 42px; height: 62px; }
 
   /* timer moves to the top-left corner (the bottom is covered by the hand) */
