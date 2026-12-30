@@ -11,8 +11,10 @@ import {
   registerCleanupTask, startCleanup, stopCleanup, cleanupStatus,
 } from "../src/cleanup.js";
 import { createRoom, getRoom, sweepInactiveRooms } from "../src/rooms/roomManager.js";
-// Importing gameSocket registers its rate-bucket cleanup task.
-await import("../src/socket/gameSocket.js");
+// E7 (Fase 6, gate aprovado): imports sem side effects — o registo do cleanup
+// de rate-buckets faz-se agora por init explicita, nao no import do modulo.
+const { initGameSocketModules } = await import("../src/socket/gameSocket.js");
+initGameSocketModules();
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
