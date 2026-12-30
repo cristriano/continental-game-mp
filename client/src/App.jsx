@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket } from "./socket";
-import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE, PHASE, BOT_DIFFICULTY_DEFAULT } from "../../shared/constants.js";
+import { ROUNDS, TURN_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE, PHASE, BOT_DIFFICULTY_DEFAULT } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
 import { PlayingCard } from "./ui/PlayingCard.jsx";
@@ -20,6 +20,7 @@ import { useRoomList } from "./hooks/useRoomList.js";
 import { useSpectate } from "./hooks/useSpectate.js";
 import { useFlights } from "./hooks/useFlights.js";
 import { useAnimations } from "./hooks/useAnimations.js";
+import { useSelectors } from "./hooks/useSelectors.js";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -55,13 +56,6 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [linkToast, setLinkToast] = useState("");
-  const [selected, setSelected] = useState(new Set());
-  const [peekedCardId, setPeekedCardId] = useState(null);
-  // E1 extracao 3 (spectate): spectate/claim/seat-takeover em useSpectate.
-  const {
-    spectateRoom, unspectateRoom, claimSeat,
-    seatTakenOver, showSeatTakenOver, reclaimSeat, observeAsSpectator,
-  } = useSpectate({ session, game, setGame, setSelected });
   // E1 extracao 4 (flights): mecanica de voos de cartas em useFlights.
   // getMe/getViewerSeatId sao lazy (avaliados so em handlers/efeitos, depois
   // do render) porque me/viewerSeatId sao derivados mais abaixo.
@@ -72,6 +66,17 @@ export default function App() {
     startCardFlight, queueCardFlight, pileCardEl, getPlayerTargetEl, myMeldsEl,
     beginDiscardDrop, flyCardsToZone,
   } = flights;
+  // E1 extracao 6 (selectors): selecao de cartas, acoes de selecao e
+  // ordenacao da mao em hooks/useSelectors.js.
+  const {
+    selected, setSelected, peekedCardId, setPeekedCardId,
+    toggleCard, discardSelected, meldSelected, sortBySequence, sortByGroups, sendReorder,
+  } = useSelectors({ game, action, flights, getMe: () => me });
+  // E1 extracao 3 (spectate): spectate/claim/seat-takeover em useSpectate.
+  const {
+    spectateRoom, unspectateRoom, claimSeat,
+    seatTakenOver, showSeatTakenOver, reclaimSeat, observeAsSpectator,
+  } = useSpectate({ session, game, setGame, setSelected });
   const dragRef = useRef({ ids: [], source: null });
   const [dragOverIdx, setDragOverIdx] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
@@ -147,10 +152,7 @@ export default function App() {
 
   // E1 extracao 2 (room list): o polling de /api/rooms vive em useRoomList.
 
-  useEffect(() => {
-    setSelected(new Set());
-    setPeekedCardId(null);
-  }, [game?.roundIndex, game?.phase === PHASE.ROUND_END, game?.phase === PHASE.GAME_END]);
+  // E1 extracao 6 (selectors): o reset de selecao por ronda/fase vive em useSelectors.
 
   // PERFORMANCE: 1s interval removed — countdown ticks are local to each
   // Timer consumer via useCountdown hook. The App root no longer re-renders
@@ -226,9 +228,7 @@ export default function App() {
   }
 
 
-  function sendReorder(cards) {
-    action("reorderHand", { cardIds: cards.map(c => c.id) });
-  }
+  // E1 extracao 6 (selectors): sendReorder vive em hooks/useSelectors.js.
 
   // E1 extracao 4 (flights): beginDiscardDrop/myMeldsEl/flyCardsToZone vivem
   // agora em hooks/useFlights.js.
@@ -297,16 +297,8 @@ export default function App() {
   // PlayerSeat and HandTimer — no root-level tick state (performance fix).
   const turnTotalMs = game?.turnTimeoutMs || TURN_TIMEOUT_MS;
 
-  // Drop selections for cards that left the hand (discarded, opened, added
-  // to a meld) — a stale id otherwise keeps the badge and buttons confused.
-  useEffect(() => {
-    setSelected(prev => {
-      if (!prev.size) return prev;
-      const handIds = new Set((me?.cards || []).map(c => c.id));
-      const next = new Set([...prev].filter(id => handIds.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [game]);
+  // E1 extracao 6 (selectors): o efeito que limpa selecoes de cartas que
+  // sairam da mao vive em useSelectors.
   const canDraw = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.DRAW;
   const canDiscard = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.DISCARD;
   const canContra = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.CONTRA && game?.contra?.cardId;
@@ -357,69 +349,8 @@ export default function App() {
   // de estados vivem agora em hooks/useAnimations.js.
   useAnimations({ game, viewerSeatId, flights });
 
-  function toggleCard(id) {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        setPeekedCardId(null);
-      } else {
-        next.add(id);
-        setPeekedCardId(id);
-      }
-      return next;
-    });
-  }
-  function discardSelected() {
-    if (selected.size !== 1) return;
-    const [cardId] = [...selected];
-    setSelected(new Set());
-    setPeekedCardId(null);
-    // fly from the card's own slot, as if it had been dragged to the pile
-    beginDiscardDrop(cardId, document.querySelector(`[data-card-id="${cardId}"]`));
-  }
-  function meldSelected() {
-    if (selected.size < 3) return;
-    const cardIds = [...selected];
-    setSelected(new Set());
-    setPeekedCardId(null);
-    flyCardsToZone(cardIds, myMeldsEl());
-    action("meld", { cardIds });
-  }
-
-  function sortBySequence() {
-    if (!me?.cards?.length) return;
-    const sorted = [...me.cards].sort((a,b)=>{
-      if (a.isJoker && b.isJoker) return 0;
-      if (a.isJoker) return 1;
-      if (b.isJoker) return -1;
-      const suitDiff = (SUIT_ORDER[a.suit] ?? 9) - (SUIT_ORDER[b.suit] ?? 9);
-      if (suitDiff) return suitDiff;
-      return (VALUE_RANK[a.value] ?? 99) - (VALUE_RANK[b.value] ?? 99);
-    });
-    setSelected(new Set());
-    setPeekedCardId(null);
-    sendReorder(sorted);
-  }
-
-  function sortByGroups() {
-    if (!me?.cards?.length) return;
-    const counts = new Map();
-    for (const c of me.cards) if (!c.isJoker) counts.set(c.value, (counts.get(c.value) || 0) + 1);
-    const sorted = [...me.cards].sort((a,b)=>{
-      if (a.isJoker && b.isJoker) return 0;
-      if (a.isJoker) return 1;
-      if (b.isJoker) return -1;
-      const groupDiff = (counts.get(b.value) || 0) - (counts.get(a.value) || 0);
-      if (groupDiff) return groupDiff;
-      const rankDiff = (VALUE_RANK[a.value] ?? 99) - (VALUE_RANK[b.value] ?? 99);
-      if (rankDiff) return rankDiff;
-      return (SUIT_ORDER[a.suit] ?? 9) - (SUIT_ORDER[b.suit] ?? 9);
-    });
-    setSelected(new Set());
-    setPeekedCardId(null);
-    sendReorder(sorted);
-  }
+  // E1 extracao 6 (selectors): toggleCard/discardSelected/meldSelected/
+  // sortBySequence/sortByGroups vivem agora em hooks/useSelectors.js.
 
   function startTouchCard(e, card) {
     // ALL pointer types (touch, pen, mouse) use this same drag pipeline so
