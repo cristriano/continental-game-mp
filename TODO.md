@@ -8,9 +8,11 @@ dependências, riscos, referências de código e gates detalhados.
 
 - **Estado:** Fases 0, 1, 2 e 3 executadas, commitadas e pushed (Fase 3 =
   `e912bc5`, 2026-12-30; ver secções abaixo); trigger B5 V2 na UI em produção
-  (`3be43b1`). **Fase 4 por iniciar** — prompt preparado em
-  `NEXT_SESSION_PROMPT.md`; Fases 5–9 à espera de instrução explícita do
-  utilizador.
+  (`3be43b1`). **Fase 4 executado em 2026-12-30** (spike A8 + implementação
+  aprovada: motor partilhado sem cap de 18 com orçamento loud — ver secção
+  própria abaixo e `docs/Fase4-A8-relatorio.md`); **commits pendentes de
+  autorização separada, sem push/deploy**. Fases 5–9 à espera de instrução
+  explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
@@ -276,6 +278,17 @@ Detalhe completo em `IMPLEMENTATION_PLAN.md` secção 2.10. Resumo:
   com autorização; **preview v2 aprovada pelo utilizador**. **Commit final
   criado com autorização** (servidor + testes + docs + fix RL_* + remoção da
   página de preview); push final pendente de nova autorização.
+
+### Fase 4 — execução real (2026-12-30; spike + implementação aprovada e verificada, commits pendentes de autorização)
+
+Detalhe completo em `docs/Fase4-A8-relatorio.md` e `IMPLEMENTATION_PLAN.md` secção 2.11. Resumo:
+
+- **Decisões do utilizador (6, todas aprovadas):** relatório aprovado + implementação nesta sessão; orçamento loud wall-clock 50–100 ms + código de erro + telemetria; worker thread condicional; mudança de comportamento dos bots aceite como correção; relatório persistido em `docs/` com commit de docs separado; congelamento dos bots no scope do A8.
+- **Spike (medições reais, scripts fora do repo em `D:\Pessoal\tools\fase4-spike`):** falso negativo silencioso provado em produção com o cap ativo (partição válida 12+3+3 rejeitada pelo `NODE_BUDGET`); remover o cap isoladamente rejeitaria contratos válidos de 24/30 em silêncio; congelamento de 5,6–6,4 s no caminho dos bots (sem orçamento); falsos negativos próprios do bot (demos A/B). Protótipo exact-cover+memo+BigInt validado com cross 300/300; revisão independente read-only em 2 rondas com veredito final APROVADO.
+- **Implementação:** novo `server/src/engine/contractSearch.js` (modos exact/subset, BigInt, memo com cap 50 000, deadline wall-clock 100 ms com interrupção imediata e exhaustão LOUD — `ERR.CONTRACT_SEARCH_EXHAUSTED` + telemetria `contract_search_exhausted`); cap de 18 removido de `validation.js` e `gameEngine.js` (guarda do auto-play); `combinations`/`NODE_BUDGET` e as funções de candidatos do bot removidas; geração de candidatos do modo subset é lazy (corrige a explosão upfront em mãos inflacionadas same-suit).
+- **Verificação executada:** suite **259/259**; build do cliente OK; soak 100 jogos **0 stalls não registados**; E2E `flows-test.cjs` verde em 2 corridas; benchmarks pós-motor: pior p95 realista 37,4 ms (< 50 ms → worker NÃO implementada, condição não atingida), contratos >18 válidos em <1,4 ms p95, patológicas abortam loud a ~100 ms (antes 5,6–6,4 s).
+- **F6-L1 re-caracterizado pós-A8:** 3 seeds persistem com valores idênticos (134623, 174218, 475140), 6 deixar de estalar por trajetória (não correção), soak sem seeds novas — taxa 3/100; scope continua Fase 5 (A11/A14). `KNOWN_LIVELOCK_SEEDS` atualizado.
+- **Pendências:** commits (implementação + docs separado) à espera de autorização; sem push/deploy; Fase 5 só com instrução explícita (prompt a preparar na altura).
 
 ### Restrições que não podem ser perdidas
 
