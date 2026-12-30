@@ -48,7 +48,6 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
   const [active, setActive] = useState(false);
   const [flights, setFlights] = useState([]);
   const [landed, setLanded] = useState([]);
-  const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
   const [fading, setFading] = useState(false);
   const shownRef = useRef(null);
@@ -67,7 +66,6 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
     setActive(true);
     setFlights([]);
     setLanded([]);
-    setStep(0);
     setDone(false);
     setFading(false);
     stackRef.current = {};
@@ -110,7 +108,6 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
             const stack = Math.min(stackRef.current[entry.seatId] || 0, STACK_CAP);
             stackRef.current[entry.seatId] = (stackRef.current[entry.seatId] || 0) + 1;
             setLanded((l) => [...l, { key, card: entry.card, seatId: entry.seatId, stack, x: to.x, y: to.y }]);
-            setStep(i + 1);
             if (isKingOfHearts(entry.card)) setDone(true);
           }, FLIGHT_MS);
         }, LEAD_MS + i * STEP_MS);
@@ -135,7 +132,6 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
 
   if (!flip || !active) return null;
 
-  const total = (flip.cards || []).length;
   const starter = (game.players || []).find((p) => p.id === flip.starterSeatId);
 
   return (
@@ -147,7 +143,9 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
         <div className="flip-overlay-caption">
           {done
             ? `Rei de Copas — ${displayName(starter, meId)} começa a mão!`
-            : `Carta ${Math.min(step + 1, total)} de ${total} — a sair do baralho`}
+            // User decision "B" (decide upfront, don't show): no counter —
+            // «Carta X de N» leaked the total, i.e. when the King would come.
+            : "A sair do baralho, uma a uma, até ao Rei de Copas"}
         </div>
       </div>
 

@@ -79,9 +79,14 @@ describe("A5 flip gate — engine state", () => {
     assert.ok(g.openingFlip?.id, "flip sequence recorded");
     const pub = publicGameStateFor(g, "sock-h");
     assert.equal(pub.openingFlipPending, true, "pending is exposed in the public DTO");
+    // User decision "B": the opening discard is not published while the flip
+    // is pending — only after the King of Hearts decision.
+    assert.equal(pub.discardTop, null, "opening discard hidden while the flip is pending");
+    assert.equal(pub.discardCount, 1, "discard count stays public (no card identity leaked)");
     // Later rounds never pend.
     dealRound(g, 1);
     assert.equal(g.openingFlipPending, false);
+    assert.ok(publicGameStateFor(g, "sock-h").discardTop, "discard top published again once not pending");
     // Bot-only room (simulations): never pends.
     const b = createEmptyGame("FLIPBOT");
     addBot(b); addBot(b); addBot(b); addBot(b);

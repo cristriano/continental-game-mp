@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 
 import {
   createEmptyGame, addHuman, addBot, requestStartGame, publicGameStateFor,
+  clearOpeningFlipPending,
 } from "../src/engine/gameEngine.js";
 import { createRoom, spectateRoom, unspectateRoom, getRoom } from "../src/rooms/roomManager.js";
 import { PHASE } from "../../shared/constants.js";
@@ -25,6 +26,9 @@ function inProgressGame() {
   addBot(game); addBot(game);
   requestStartGame(game, a.id);
   requestStartGame(game, b.id);
+  // A5 flip gate: an "in progress" game is post-flip — clear the round-0
+  // pending state (in real games the gate clears before play starts).
+  clearOpeningFlipPending(game);
   game.inviteToken = "super-secret-token";
   game.password = "pw";
   // Give Bob an open meld so public meld visibility can be checked.

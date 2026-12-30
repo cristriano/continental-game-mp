@@ -112,7 +112,10 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     starterSeatId: game.starterSeatId ?? null, // A5
     openingFlip: game.openingFlip ?? null, // A5: public flip sequence for the client animation
     openingFlipPending: !!game.openingFlipPending, // A5 flip gate: true while the game waits for the flip animation to finish on clients
-    discardTop: game.discardPile[0] || null,
+    // A5 flip gate follow-up (user decision "B"): the opening discard is NOT
+    // published while the round-0 flip is pending — it is only revealed after
+    // the King of Hearts decision (the first broadcast once the gate clears).
+    discardTop: game.openingFlipPending ? null : (game.discardPile[0] || null),
     discardCount: game.discardPile.length,
     log: game.log.slice(0, LOG_PUBLIC_CAP),
     events: (game.events || []).slice(0, LOG_PUBLIC_CAP), // E2 dual-format
