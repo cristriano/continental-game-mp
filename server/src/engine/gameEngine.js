@@ -182,6 +182,12 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     contra: contraWithCard,
     initialDiscardOfferPending: game.initialDiscardOfferPending,
     finalRanking: game.finalRanking,
+    // E4 follow-up (Fase 6 gate, approved): publish wentOutByRound so the
+    // client fallback (shared/ranking.js cascade) can apply the full C2
+    // tie-break, including the "went out in the last round" level. Public
+    // information (who went out each round is already in the log); additive
+    // and backward-compatible (older clients ignore it).
+    wentOutByRound: game.wentOutByRound ?? null,
     ready: game.ready,
     turnEndsAt: game.turnEndsAt ?? null,
     turnTimeoutMs: game.turnTimeoutMs ?? null,
