@@ -12,7 +12,7 @@
   border: 1px solid var(--metal-frame); outline: none;
 }
 .input:focus { border-color: var(--metal-2); box-shadow: var(--glow-metal); }
-.input::placeholder { color: var(--text-3); }
+.input::placeholder { color: var(--text-2); } /* D2: --text-3 falhava AA (2.70:1) */
 
 .btn.full { width: 100%; }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
@@ -345,14 +345,14 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,.04);
   font-size: var(--fs-label); font-weight: 700; color: var(--text-1);
 }
-.lobby-seat.empty { color: var(--text-3); font-style: italic; }
+.lobby-seat.empty { color: var(--text-2); font-style: italic; } /* D2: --text-3 falhava AA */
 .lobby-seat .seat-state { color: var(--text-2); font-weight: 900; }
 .lobby-seat .seat-state.ready { color: var(--ok); }
 
 /* empty seat on the table */
 .seat.empty-seat .seat-avatar { border-style: dashed; color: var(--text-3); background: transparent; box-shadow: none; }
 .seat.empty-seat .seat-plate { border-style: dashed; background: transparent; box-shadow: none; }
-.seat.empty-seat .seat-name { color: var(--text-3); }
+.seat.empty-seat .seat-name { color: var(--text-2); } /* D2: --text-3 falhava AA (2.70:1) */
 
 /* Keep the actions row height stable across orientations too (see the
    min-height note above). These live here, after the base rule, because
@@ -748,3 +748,4 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   .card.size-md .pip { font-size: 16px; }
 }
+
