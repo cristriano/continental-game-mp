@@ -257,6 +257,8 @@ Bug reportado pelo utilizador (com screenshot): durante a animação do flip da 
 
 **Verificação executada:** suite **266/266** em 3 corridas (7 testes novos em `flipGate.test.js`); build OK; E2E dedicado `flip-gate-test.cjs` **ALL OK 2x com gate ativo** (bots parados, sem timer/contra, ação direta rejeitada `FLIP_PENDING`, gate abriu por **ack 1 ms após o overlay** — não pelo fallback); regressões com gate desativado: `flows-test.cjs` OK, `contra-tap-test.cjs` ALL OK 3x (1 flake inicial não reproduzido; caminho desativado inerte no código).
 
+**Follow-up (UI de turno durante o flip, pedido do utilizador com screenshot):** enquanto `openingFlipPending` é true no DTO, o cliente suprime TODO o UI de turno — hint vazio, sem lugar ativo destacado, `canDraw`/`canDiscard`/`canContra` falsos (pilhas não clicáveis); a supressão é scoped ao pending (após o flip a UI volta, verificado no E2E). Sincronização motor/gate: `setOpeningFlipGateEnabled` — com `FLIP_GATE_ENABLED=0` o `dealRound` não regista pending (o DTO não pode anunciar um pending que nada limpa); `setFlipGateForTests` sincroniza o motor. Verificação: suite 266/266, build OK, E2E estendido ALL OK com gate ativo (asserções novas de UI durante e após o flip); flake do `contra-tap` confirmado pré-existente por experiência controlada com stash (mesma assinatura no código commitado).
+
 ## 3. Instruções de trabalho obrigatórias
 
 1. Comunicar em PT-PT, de forma concisa e sem emojis.

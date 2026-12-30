@@ -277,6 +277,13 @@ export function clearOpeningFlipPending(game) {
   return game;
 }
 
+// A5 flip gate follow-up: the engine only RECORDS a pending flip when the
+// gate is enabled. The socket layer disables this when FLIP_GATE_ENABLED=0
+// (local E2E workflows) — otherwise the DTO would advertise a pending flip
+// that nothing ever clears and clients would suppress turn UI all round.
+let openingFlipGateEnabled = true;
+export function setOpeningFlipGateEnabled(enabled) { openingFlipGateEnabled = !!enabled; }
+
 // Phase 3 deadlock fix (user decision recorded in Phase 2): when a human
 // claims or reclaims the seat whose turn is in progress while phase=BOT (the
 // popup-mode bot window set by continueAfterContra), the game would deadlock —
@@ -455,7 +462,7 @@ export function dealRound(game, roundIndex) {
   // flip animation plays on the clients, the game must NOT progress (no bots,
   // no turn timers, no actions). The socket layer enforces the gate; the engine
   // only records the pending state. Bot-only rooms (simulations) never pend.
-  if (roundIndex === 0 && game.openingFlip && game.players.some(p => p.type === "human")) {
+  if (roundIndex === 0 && openingFlipGateEnabled && game.openingFlip && game.players.some(p => p.type === "human")) {
     game.openingFlipPending = true;
     game.flipAcks = {};
   }

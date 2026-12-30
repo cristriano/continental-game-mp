@@ -32,6 +32,7 @@ import {
   convertHumanToBot,
   normalizeActiveSeatPhase,
   clearOpeningFlipPending,
+  setOpeningFlipGateEnabled,
   logEvent,
 } from "../engine/gameEngine.js";
 
@@ -71,8 +72,14 @@ function clearTurnTimer(roomCode) {
 // FLIP_GATE_ENABLED=0 disables the gate (local E2E workflows); production
 // default is enabled. setFlipGateForTests scopes the flag per test process.
 const FLIP_GATE_ENABLED = process.env.FLIP_GATE_ENABLED !== "0";
+// Keep the engine in sync: with the gate disabled, dealRound must not record
+// a pending flip (nothing would clear it and clients would suppress turn UI).
+setOpeningFlipGateEnabled(FLIP_GATE_ENABLED);
 let flipGateForTests = true;
-export function setFlipGateForTests(enabled) { flipGateForTests = !!enabled; }
+export function setFlipGateForTests(enabled) {
+  flipGateForTests = !!enabled;
+  setOpeningFlipGateEnabled(FLIP_GATE_ENABLED && flipGateForTests);
+}
 const isFlipPending = (game) => FLIP_GATE_ENABLED && flipGateForTests && !!game.openingFlipPending;
 
 // Fallback timeout for the flip gate. The delay mirrors the client animation

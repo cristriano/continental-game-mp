@@ -679,6 +679,11 @@ export default function App() {
   const round = ROUNDS[game?.roundIndex || 0];
   const topDiscard = game?.discardTop;
   const isMyTurn = game?.turn === viewerSeatId;
+  // A5 flip gate (Phase 4 bug fix, follow-up): while the round-0 flip
+  // animation is pending, NO turn UI shows — the starter is not known yet
+  // and the server rejects every action (ERR.FLIP_PENDING). Hint, active-seat
+  // highlight and action enablement stay suppressed until the flip finishes.
+  const flipPending = !!game?.openingFlipPending;
   // Turn timer: countdown is computed locally by useCountdown hook inside
   // PlayerSeat and HandTimer — no root-level tick state (performance fix).
   const turnTotalMs = game?.turnTimeoutMs || TURN_TIMEOUT_MS;
@@ -693,9 +698,9 @@ export default function App() {
       return next.size === prev.size ? prev : next;
     });
   }, [game]);
-  const canDraw = isMyTurn && game?.phase === PHASE.DRAW;
-  const canDiscard = isMyTurn && game?.phase === PHASE.DISCARD;
-  const canContra = isMyTurn && game?.phase === PHASE.CONTRA && game?.contra?.cardId;
+  const canDraw = isMyTurn && !flipPending && game?.phase === PHASE.DRAW;
+  const canDiscard = isMyTurn && !flipPending && game?.phase === PHASE.DISCARD;
+  const canContra = isMyTurn && !flipPending && game?.phase === PHASE.CONTRA && game?.contra?.cardId;
   const contraCard = game?.contra?.card;
   // Tap-mode contra (CONTRA_MODE "tap"): no modal — the decider taps the pile
   // card to buy or the deck / «Passo» button to pass. The «+ multa» note shows
@@ -1255,7 +1260,7 @@ export default function App() {
       <PlayerSeat
         player={player}
         orientation={orientation}
-        active={game.turn === player.id}
+        active={!flipPending && game.turn === player.id}
         turnEndsAt={game.turnEndsAt}
         turnTimeoutMs={turnTotalMs}
         clockOffsetRef={clockOffsetRef}
@@ -1307,8 +1312,12 @@ export default function App() {
   // pill keeps its box (visibility:hidden when empty) so the piles never shift.
   // «Pega numa carta» and «A aguardar …» are kept. Test hooks live on
   // .game-root (data-phase / data-contra-decider / data-contra-role).
+  // During the round-0 flip (flipPending) the hint is empty: no turn UI
+  // before the starter is known (user-requested follow-up to the A5 gate).
   const waitHint = `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
-  const hint = inContraWindow && contraTapMode
+  const hint = flipPending
+    ? ""
+    : inContraWindow && contraTapMode
     ? (contraIsDecider ? "" : waitHint)
     : canContra
     ? "Decide se pegas na carta"
