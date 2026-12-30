@@ -27,6 +27,25 @@ body { overflow: auto !important; background: #010809; }
 .d1-isolated { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 8px 0 4px; }
 .d1-isolated figure { margin: 0; text-align: center; }
 .d1-isolated figcaption { margin-top: 6px; color: #5a8a90; font-size: 11px; }
+/* Cartas isoladas À MESMA ESCALA das cartas da mão, por tier (a face
+   completa deve representar a carta real do leque; ao tamanho base
+   size-md de 46x68 o naipe do canto colidia com o pip central). */
+.d1-isolated .card.size-md { width: 52px; height: 76px; }
+@media (orientation: portrait) and (max-width: 380px) {
+  .d1-isolated .card.size-md { width: 42px; height: 62px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .d1-isolated .card.size-md { width: 42px; height: 62px; }
+}
+@media (orientation: portrait) and (min-width: 601px) and (max-width: 999px) {
+  .d1-isolated .card.size-md { width: 58px; height: 86px; }
+}
+@media (min-width: 1000px) and (max-width: 1399px) and (min-height: 501px) {
+  .d1-isolated .card.size-md { width: 58px; height: 86px; }
+}
+@media (min-width: 1400px) and (min-height: 501px) {
+  .d1-isolated .card.size-md { width: 72px; height: 106px; }
+}
 .d1-footer { margin-top: 16px; color: #5a8a90; font-size: 11px; text-align: center; }
 .d1-error { padding: 20px; color: #f87171; background: #1a0a0a; white-space: pre-wrap; }
 .d1-force { display: flex; align-items: center; gap: 8px; max-width: 760px; margin: 10px auto 0; color: #b8d4d8; font-size: 13px; line-height: 1.4; cursor: pointer; }
