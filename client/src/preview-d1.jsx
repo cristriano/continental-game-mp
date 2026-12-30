@@ -70,8 +70,8 @@ const MODES = {
   },
   V1: {
     label: "V1",
-    title: "V1 — índice no canto superior",
-    description: "No telemóvel: rank + naipe empilhados no canto superior esquerdo, pip central escondido e canto inferior só com o rank. A faixa visível de cada carta do leque mostra exatamente um indicador de naipe.",
+    title: "V1 — índice no canto superior (com pip central mantido)",
+    description: "No telemóvel: rank + naipe empilhados no canto superior esquerdo, canto inferior só com o rank e pip central MANTIDO, como no desktop big. No leque o pip fica coberto pelas cartas seguintes — exatamente um indicador de naipe por faixa visível.",
   },
   V2: {
     label: "V2",

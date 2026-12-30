@@ -56,15 +56,16 @@ body { overflow: auto !important; background: #010809; }
    Exatamente UM indicador de naipe por faixa visível do leque.
    Blocos no fim do ficheiro para ganharem os empates de cascade. */
 
-/* V1 — índice (rank + naipe) só no canto SUPERIOR; pip escondido;
-   canto inferior fica só com o rank. */
+/* V1 — índice (rank + naipe) só no canto SUPERIOR; canto inferior fica só
+   com o rank; pip central MANTIDO (escolha do utilizador: como no desktop
+   big). Tamanho do naipe do canto inalterado (12/11 px — aprovado no
+   telemóvel). No leque o pip fica coberto pelas cartas seguintes — um
+   indicador de naipe por faixa visível mantém-se. */
 @media (orientation: portrait) and (max-width: 480px) {
-  .d1-preview.mode-V1 .card.face .pip { display: none; }
   .d1-preview.mode-V1 .card.face .corner.bottom::after { content: none; }
   .d1-preview.mode-V1 .card.face .corner.top::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 12px; line-height: 1; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .d1-preview.mode-V1 .card.face .pip { display: none; }
   .d1-preview.mode-V1 .card.face .corner.bottom::after { content: none; }
   .d1-preview.mode-V1 .card.face .corner.top::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 11px; line-height: 1; }
 }
@@ -136,7 +137,6 @@ body { overflow: auto !important; background: #010809; }
    dispositivos fora dos tiers de telemóvel (onde os modos V1/V2/V3
    cairiam todos na proposta A e ficariam iguais). Não existe na produção:
    lá as variantes ativam-se apenas pelas media queries acima. */
-.d1-preview.force-mobile.mode-V1 .card.face .pip { display: none; }
 .d1-preview.force-mobile.mode-V1 .card.face .corner.bottom::after { content: none; }
 .d1-preview.force-mobile.mode-V1 .card.face .corner.top::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 12px; line-height: 1; }
 
