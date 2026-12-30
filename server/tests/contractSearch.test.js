@@ -6,7 +6,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
-import { solveContract, setContractSearchDeadlineForTests, getContractSearchDeadlineMs } from "../src/engine/contractSearch.js";
+import { solveContract, setContractSearchDeadlineForTests, getContractSearchDeadlineMs, setContractSearchWorkBudgetForTests, getContractSearchWorkBudget } from "../src/engine/contractSearch.js";
 import { validateContract, isValidSequence } from "../src/engine/validation.js";
 import { findContractMelds } from "../src/engine/botAI.js";
 import { createEmptyGame, addHuman, addBot, requestStartGame, meldCards } from "../src/engine/gameEngine.js";
@@ -268,5 +268,39 @@ describe("A8 — wall-clock deadline is LOUD (never a silent invalid)", () => {
     assert.equal(res.valid, true);
     assert.equal(res.exhausted, false);
     assert.ok(res.stats.elapsedMs < 50, `realistic hand must be fast, got ${res.stats.elapsedMs} ms`);
+  });
+
+  // Gate follow-up (Fase 6, user-approved): deterministic work-budget mode.
+  // Same input must give the same outcome regardless of machine load — the
+  // wall-clock deadline could fire at different points between two runs.
+  const stripTiming = (r) => ({
+    valid: r.valid, exhausted: r.exhausted, insufficient: !!r.insufficient,
+    melds: r.melds, nodes: r.stats.nodes, work: r.stats.work, memoSize: r.stats.memoSize,
+  });
+
+  test("work-budget mode is deterministic: same input, same outcome", () => {
+    const cards = thirtyHearts(); // pathological: forces deep exploration
+    try {
+      setContractSearchWorkBudgetForTests(200000);
+      const a = solveContract(cards, ROUNDS[6], { mode: "exact" });
+      const b = solveContract(cards, ROUNDS[6], { mode: "exact" });
+      assert.deepEqual(stripTiming(a), stripTiming(b));
+      // a tiny budget always exhausts, at exactly budget+1 work units
+      setContractSearchWorkBudgetForTests(10);
+      const c = solveContract(cards, ROUNDS[6], { mode: "exact" });
+      const d = solveContract(cards, ROUNDS[6], { mode: "exact" });
+      assert.deepEqual(stripTiming(c), stripTiming(d));
+      assert.equal(c.exhausted, true);
+      assert.equal(c.stats.work, 11);
+    } finally {
+      setContractSearchWorkBudgetForTests(null);
+    }
+  });
+
+  test("work-budget hook restores wall-clock mode afterwards", () => {
+    setContractSearchWorkBudgetForTests(1000);
+    assert.equal(getContractSearchWorkBudget(), 1000);
+    setContractSearchWorkBudgetForTests(null);
+    assert.equal(getContractSearchWorkBudget(), null);
   });
 });

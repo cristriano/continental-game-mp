@@ -25,6 +25,17 @@ import {
   dealRound, setDealShuffleForTests, setBotCycleRepeatLimitForTests,
 } from "../src/engine/gameEngine.js";
 import { ROUNDS, PHASE, BOT_DIFFICULTIES } from "../../shared/constants.js";
+import { setContractSearchWorkBudgetForTests } from "../src/engine/contractSearch.js";
+
+// Gate follow-up (Fase 6, user-approved): run ALL simulations with the
+// contract search in DETERMINISTIC work-budget mode instead of the wall-clock
+// deadline. The wall-clock deadline made the same seed produce different
+// trajectories under different CPU load (intermittent reproducibility flake).
+// Budget calibrated on 6300 synthetic solves across all rounds/modes: max
+// observed work was ~1.6k units with 0 exhaustions, so 200k units never fires
+// in normal play (~128x headroom) while bounding pathological searches
+// deterministically (approximates the old 100 ms wall-clock capacity).
+setContractSearchWorkBudgetForTests(200000);
 
 const TOTAL_CARDS = 158; // 3 decks of 52 + 2 jokers
 

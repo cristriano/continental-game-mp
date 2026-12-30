@@ -32,6 +32,20 @@ export function setContractSearchDeadlineForTests(ms) {
 }
 export function getContractSearchDeadlineMs() { return deadlineMs; }
 
+// Gate follow-up (Fase 6, user-approved): DETERMINISTIC mode for tests.
+// The wall-clock deadline makes the same seed produce different trajectories
+// under different CPU load (the deadline fires at different points), which
+// broke the soak's reproducibility test intermittently. When a work budget is
+// set, exhaustion is measured in WORK UNITS (dfs nodes + generator ticks)
+// instead of wall-clock: the same input always yields the same outcome,
+// regardless of machine load, and pathological searches stay bounded.
+// Production keeps the wall-clock deadline (workBudget = null).
+let workBudget = null;
+export function setContractSearchWorkBudgetForTests(units) {
+  workBudget = Number.isFinite(units) && units > 0 ? Math.floor(units) : null;
+}
+export function getContractSearchWorkBudget() { return workBudget; }
+
 // Bound the memo so a pathological search cannot grow memory without limit.
 // When full, new failures are simply not recorded (correctness is preserved:
 // memo only avoids re-exploration); the wall-clock deadline still bounds time.
@@ -47,9 +61,11 @@ const CHECK_EVERY_STEPS = 512;
 
 export function solveContract(cards, round, { mode = "exact", order = "default" } = {}) {
   const started = performance.now();
-  const stats = { nodes: 0, elapsedMs: 0, memoSize: 0, mode, order };
+  let work = 0; // deterministic-mode counter (see setContractSearchWorkBudgetForTests)
+  const stats = { nodes: 0, elapsedMs: 0, memoSize: 0, mode, order, work: 0 };
   const finish = (out) => {
     stats.elapsedMs = +(performance.now() - started).toFixed(2);
+    stats.work = work;
     return { ...out, stats };
   };
 
@@ -84,6 +100,11 @@ export function solveContract(cards, round, { mode = "exact", order = "default" 
 
   let steps = 0;
   const tick = () => {
+    work++;
+    if (workBudget !== null) {
+      if (work > workBudget) throw new SearchDeadlineExceeded();
+      return;
+    }
     if (++steps >= CHECK_EVERY_STEPS) {
       steps = 0;
       if (performance.now() - started > deadlineMs) throw new SearchDeadlineExceeded();
@@ -91,6 +112,11 @@ export function solveContract(cards, round, { mode = "exact", order = "default" 
   };
   const nodeTick = () => {
     stats.nodes++;
+    work++;
+    if (workBudget !== null) {
+      if (work > workBudget) throw new SearchDeadlineExceeded();
+      return;
+    }
     if (stats.nodes % CHECK_EVERY_NODES === 0 && performance.now() - started > deadlineMs) {
       throw new SearchDeadlineExceeded();
     }
