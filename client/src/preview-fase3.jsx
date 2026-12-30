@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { RoundEndModalNew } from "./ui/GameModals.jsx";
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
+import { PlayingCard } from "./ui/PlayingCard.jsx";
 import { PHASE } from "../../shared/constants.js";
 import "./styles/theme.css";
 import "./styles/ui.css";
@@ -23,23 +24,47 @@ const PLAYERS = [
 const card = (id, value, suit) => ({ id, value, suit, isJoker: false });
 
 function makeFlipGame(n) {
+  // 9 cards cycling through all four seats (seat1 gets 3 -> demonstrates the
+  // stacking), King of Hearts last, landing on seat1's pile.
+  const seq = [
+    ["5", "♠", "seat1"], ["9", "♥", "seat4"], ["2", "♦", "seat3"],
+    ["J", "♣", "seat2"], ["7", "♠", "seat1"], ["4", "♥", "seat4"],
+    ["10", "♦", "seat3"], ["3", "♣", "seat2"], ["K", "♥", "seat1"],
+  ];
   return {
     phase: PHASE.DRAW,
     roundIndex: 0,
     players: PLAYERS,
     openingFlip: {
       id: `flip-demo-${n}`,
-      starterSeatId: "seat4",
-      cards: [
-        { card: card("f1", "5", "♠"), seatId: "seat1" },
-        { card: card("f2", "9", "♥"), seatId: "seat4" },
-        { card: card("f3", "2", "♦"), seatId: "seat3" },
-        { card: card("f4", "J", "♣"), seatId: "seat2" },
-        { card: card("f5", "7", "♠"), seatId: "seat1" },
-        { card: card("f6", "K", "♥"), seatId: "seat4" },
-      ],
+      starterSeatId: "seat1",
+      cards: seq.map(([v, s, seat], i) => ({ card: card(`f${i}`, v, s), seatId: seat })),
     },
   };
+}
+
+// Mock table for the flip demo: a deck pile (.draw-pile > .pile-card-wrap) and
+// four seat targets ([data-player-seat]) arranged like the real table
+// (viewer seat1 at the bottom, then seat4 right, seat3 top, seat2 left).
+function MockTable() {
+  const seatStyle = (left, top) => ({
+    position: "absolute", left, top, transform: "translate(-50%, -50%)",
+    padding: "6px 10px", borderRadius: 8, border: "1px solid #2c4a50",
+    background: "#0c2228", fontSize: 12, fontWeight: 700, color: "#e8f1f2",
+  });
+  return (
+    <div style={{ position: "relative", height: 420, border: "1px dashed #24454c", borderRadius: 12, overflow: "hidden" }}>
+      <div className="pile draw-pile" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}>
+        <div className="pile-card-wrap">
+          <PlayingCard back size="md" />
+        </div>
+      </div>
+      <div data-player-seat="seat1" style={seatStyle("50%", "88%")}>Tu (seat1)</div>
+      <div data-player-seat="seat4" style={seatStyle("86%", "50%")}>Bot 4 (seat4)</div>
+      <div data-player-seat="seat3" style={seatStyle("50%", "12%")}>Bot 3 (seat3)</div>
+      <div data-player-seat="seat2" style={seatStyle("14%", "50%")}>Bob (seat2)</div>
+    </div>
+  );
 }
 
 function makeRoundEndGame(meVoted) {
@@ -108,10 +133,12 @@ function Preview() {
       {variant === "flip" && (
         <div className="pv-stage">
           <div className="pv-stage-label">
-            Animação do flip (aparece no topo, não bloqueia cliques, desaparece sozinha).
+            Animação do flip v2: cada carta sai do baralho, voa para a zona do jogador que a recebeu,
+            pousa à frente dele e empilha; o Rei de Copas fica destacado. Não bloqueia cliques e desaparece sozinha.
           </div>
+          <MockTable />
           <OpeningFlipOverlay game={makeFlipGame(flipN)} meId="seat1" />
-          <button className="pv-btn" onClick={() => setFlipN(flipN + 1)}>Repetir animação</button>
+          <button className="pv-btn" onClick={() => setFlipN(flipN + 1)} style={{ marginTop: 10 }}>Repetir animação</button>
           <p className="pv-note">
             Na 1.ª mão o servidor vira cartas uma a uma (uma por jogador, pela ordem de jogo) até sair um Rei de Copas;
             quem o recebe começa. As cartas viradas voltam ao baralho antes da distribuição. Nas mãos seguintes o

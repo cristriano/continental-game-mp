@@ -3,74 +3,172 @@ import { PlayingCard } from "./PlayingCard.jsx";
 import { displayName } from "../cardUtils.js";
 
 /**
- * OpeningFlipOverlay (A5, Phase 3) — animates the round-0 King-of-Hearts
- * flip that decides the starting player. The server performs the flip
- * atomically inside dealRound and publishes the full sequence as public
- * state (game.openingFlip: { id, cards: [{ card, seatId }], starterSeatId });
- * this component only presents it.
+ * OpeningFlipOverlay (A5, Phase 3) — animates the round-0 King-of-Hearts flip
+ * that decides the starting player. The server performs the flip atomically
+ * inside dealRound and publishes the full sequence as public state
+ * (game.openingFlip: { id, cards: [{ card, seatId }], starterSeatId }).
+ *
+ * Animation (user-approved direction, Phase 3 preview v2): each flipped card
+ * FLIES from the deck pile to the zone of the player who received it, lands
+ * face-up on the table in front of that player and STAYS there, stacking when
+ * the flip cycles through the players more than once, until the King of
+ * Hearts lands (highlighted) and the starter is announced. The landed cards
+ * then fade out (they returned to the deck server-side) and the round begins.
  *
  * Design constraints:
- * - Non-blocking (pointer-events: none): never intercepts table clicks, so
- *   E2E scripts and fast players are unaffected.
+ * - Fully non-blocking (pointer-events: none everywhere): never intercepts
+ *   table clicks, so E2E scripts and fast players are unaffected.
  * - Shown once per flip id (ref-guarded): state broadcasts during round 0 do
  *   not replay the animation; a new game deals a new flip id and replays.
+ *   A page refresh remounts the component and replays once (known behaviour).
  * - Backward compatible: with an older server (no openingFlip field) it
  *   renders nothing.
- * - Auto-dismisses when the sequence finishes; no click handling needed.
+ * - Reuses the existing .card-flight CSS/keyframes for the flights.
  */
 
-const STEP_MS = 420;
-const FINAL_MS = 2600;
+const STEP_MS = 420;    // pacing per flipped card (kept from preview v1)
+const FLIGHT_MS = 380;  // matches .card-flight.flip animation duration
+const FINAL_MS = 2600;  // pause on the King of Hearts before fading
+const FADE_MS = 600;
+const STACK_CAP = 4;    // max visual offset steps per seat pile
+
+const isKingOfHearts = (card) => card && card.value === "K" && card.suit === "♥";
+
+function centerOf(rect) {
+  return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
+}
 
 export function OpeningFlipOverlay({ game, meId }) {
   const flip = game?.openingFlip || null;
   const flipId = flip?.id || null;
-  const [step, setStep] = useState(-1); // -1 = hidden; 0..n-1 = flipping; n = final message
+  const [active, setActive] = useState(false);
+  const [flights, setFlights] = useState([]);
+  const [landed, setLanded] = useState([]);
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState(false);
+  const [fading, setFading] = useState(false);
   const shownRef = useRef(null);
+  const stackRef = useRef({});
+  const timersRef = useRef([]);
 
   useEffect(() => {
     if (!flipId || !flip || shownRef.current === flipId) return;
     shownRef.current = flipId;
+    const cards = flip.cards || [];
+    const total = cards.length;
+    if (!total) return;
+
+    setActive(true);
+    setFlights([]);
+    setLanded([]);
     setStep(0);
-    const total = flip.cards.length;
-    const timers = [];
-    for (let i = 1; i <= total; i++) {
-      timers.push(setTimeout(() => setStep(i), i * STEP_MS));
-    }
-    timers.push(setTimeout(() => setStep(-1), total * STEP_MS + FINAL_MS));
-    return () => timers.forEach(clearTimeout);
+    setDone(false);
+    setFading(false);
+    stackRef.current = {};
+    const timers = timersRef.current;
+
+    const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+
+    // Let the table layout settle, then resolve the deck and seat targets.
+    later(() => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const deckEl = document.querySelector(".draw-pile .pile-card-wrap") || document.querySelector(".draw-pile");
+      const deck = centerOf(deckEl?.getBoundingClientRect()) || { x: vw / 2, y: 90 };
+
+      const seatTarget = (seatId, seatIndex) => {
+        const el = document.querySelector(`[data-player-seat="${seatId}"]`);
+        const c = centerOf(el?.getBoundingClientRect());
+        if (c) {
+          // Land slightly toward the table centre so the card sits "in front
+          // of" the player rather than on top of their avatar/plate.
+          return { x: c.x + (vw / 2 - c.x) * 0.18, y: c.y + (vh / 2 - c.y) * 0.18 };
+        }
+        // Fallback (e.g. preview without a mock table): ring around centre.
+        const angle = (seatIndex / 4) * Math.PI * 2 - Math.PI / 2;
+        return { x: vw / 2 + Math.cos(angle) * Math.min(vw, vh) * 0.3, y: vh / 2 + Math.sin(angle) * Math.min(vw, vh) * 0.3 };
+      };
+
+      const seatIndexOf = (seatId) => {
+        const idx = (game.players || []).findIndex((p) => p.id === seatId);
+        return idx >= 0 ? idx : 0;
+      };
+
+      cards.forEach((entry, i) => {
+        later(() => {
+          const to = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
+          const key = `${flipId}-${i}`;
+          setFlights((f) => [...f, { key, card: entry.card, from: deck, to }]);
+          later(() => {
+            setFlights((f) => f.filter((x) => x.key !== key));
+            const stack = Math.min(stackRef.current[entry.seatId] || 0, STACK_CAP);
+            stackRef.current[entry.seatId] = (stackRef.current[entry.seatId] || 0) + 1;
+            setLanded((l) => [...l, { key, card: entry.card, seatId: entry.seatId, stack, x: to.x, y: to.y }]);
+            setStep(i + 1);
+            if (isKingOfHearts(entry.card)) setDone(true);
+          }, FLIGHT_MS);
+        }, 80 + i * STEP_MS);
+      });
+
+      later(() => setFading(true), 80 + total * STEP_MS + FINAL_MS);
+      later(() => {
+        setActive(false);
+        setFlights([]);
+        setLanded([]);
+      }, 80 + total * STEP_MS + FINAL_MS + FADE_MS);
+    }, 60);
+
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.length = 0;
+    };
   }, [flipId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!flip || step < 0) return null;
+  if (!flip || !active) return null;
 
-  const total = flip.cards.length;
-  const done = step >= total;
-  const current = done ? null : flip.cards[Math.min(step, total - 1)];
-  const playerOf = (seatId) => (game.players || []).find(p => p.id === seatId);
-  const starter = playerOf(flip.starterSeatId);
-  const isKing = current && current.card.value === "K" && current.card.suit === "♥";
+  const total = (flip.cards || []).length;
+  const starter = (game.players || []).find((p) => p.id === flip.starterSeatId);
 
   return (
-    <div className="flip-overlay" data-testid="opening-flip-overlay">
-      <div className="flip-overlay-title">
-        {done ? "Jogador inicial definido" : "A virar cartas para definir o jogador inicial"}
+    <>
+      <div className={`flip-overlay${fading ? " fading" : ""}`} data-testid="opening-flip-overlay">
+        <div className="flip-overlay-title">
+          {done ? "Jogador inicial definido" : "A virar cartas para definir o jogador inicial"}
+        </div>
+        <div className="flip-overlay-caption">
+          {done
+            ? `Rei de Copas — ${displayName(starter, meId)} começa a mão!`
+            : `Carta ${Math.min(step + 1, total)} de ${total} — a sair do baralho`}
+        </div>
       </div>
-      <div className="flip-overlay-body">
-        {done ? (
-          <div className="flip-overlay-final">
-            <PlayingCard card={{ id: "flip-king", value: "K", suit: "♥", isJoker: false }} size="md" />
-            <span><b>{displayName(starter, meId)}</b> começa a mão!</span>
+
+      {flights.map((f) => (
+        <div
+          key={f.key}
+          className="card-flight flip"
+          style={{
+            "--flight-x": `${f.from.x}px`,
+            "--flight-y": `${f.from.y}px`,
+            "--flight-dx": `${f.to.x - f.from.x}px`,
+            "--flight-dy": `${f.to.y - f.from.y}px`,
+          }}
+        >
+          <PlayingCard card={f.card} size="sm" />
+        </div>
+      ))}
+
+      {landed.map((l) => (
+        <div
+          key={l.key}
+          className={`flip-landed${fading ? " fading" : ""}${isKingOfHearts(l.card) ? " king" : ""}`}
+          style={{ left: `${l.x}px`, top: `${l.y}px`, zIndex: 1020 + l.stack }}
+          data-flip-seat={l.seatId}
+        >
+          <div className="flip-landed-inner" style={{ transform: `translate(${l.stack * 9}px, ${l.stack * -5}px)` }}>
+            <PlayingCard card={l.card} size="xs" />
           </div>
-        ) : (
-          <>
-            <PlayingCard card={current.card} size="md" className={isKing ? "flip-king" : ""} />
-            <span className="flip-overlay-seat">
-              {isKing ? "Rei de Copas! " : ""}→ <b>{displayName(playerOf(current.seatId), meId)}</b>
-            </span>
-            <span className="flip-overlay-progress">{step + 1}/{total}</span>
-          </>
-        )}
-      </div>
-    </div>
+        </div>
+      ))}
+    </>
   );
 }

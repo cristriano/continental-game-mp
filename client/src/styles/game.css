@@ -607,23 +607,33 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 }
 
 /* ---------- Opening flip overlay (A5, Phase 3: King of Hearts decider) ---------- */
-/* Non-blocking by design: pointer-events none so it never intercepts table */
-/* clicks (E2E scripts and fast players are unaffected); auto-dismisses. */
+/* Preview v2 (user direction): each flipped card flies from the deck pile to */
+/* the receiving player's zone, lands face-up in front of them and stacks; the */
+/* King of Hearts is highlighted. Fully non-blocking (pointer-events none). */
 .flip-overlay {
   position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%);
   z-index: 1300; pointer-events: none; max-width: 94vw; padding: 8px 14px; border-radius: 12px;
   background: rgba(3,21,26,.92); border: 1px solid var(--metal-3); color: var(--text-0);
   box-shadow: 0 6px 20px rgba(0,0,0,.55); text-align: center;
+  transition: opacity .6s;
 }
+.flip-overlay.fading { opacity: 0; }
 .flip-overlay-title {
   font-size: var(--fs-label); font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
-  opacity: .85; margin-bottom: 6px;
+  opacity: .85; margin-bottom: 4px;
 }
-.flip-overlay-body {
-  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
-  font-size: var(--fs-body); min-height: 48px;
+.flip-overlay-caption { font-size: var(--fs-body); font-variant-numeric: tabular-nums; }
+/* Flip flights reuse the existing card-flight keyframes with a shorter duration. */
+.card-flight.flip { animation-name: cardFlightDraw; animation-duration: .38s; z-index: 1040; }
+/* Landed flip cards: fixed at the seat target, stacking with a small offset. */
+.flip-landed {
+  position: fixed; transform: translate(-50%, -50%); pointer-events: none;
+  transition: opacity .6s; filter: drop-shadow(0 4px 8px rgba(0,0,0,.55));
 }
-.flip-overlay-seat { font-size: var(--fs-body); }
-.flip-overlay-progress { font-size: var(--fs-label); opacity: .6; font-variant-numeric: tabular-nums; }
-.flip-overlay-final { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-body); }
-.flip-overlay .card.flip-king { outline: 2px solid gold; outline-offset: 2px; border-radius: 6px; }
+.flip-landed.fading { opacity: 0; }
+.flip-landed-inner { animation: flipLand .26s ease-out; }
+@keyframes flipLand {
+  0% { scale: 1.3; opacity: .35; }
+  100% { scale: 1; opacity: 1; }
+}
+.flip-landed.king .card { outline: 2px solid gold; outline-offset: 2px; border-radius: 6px; }
