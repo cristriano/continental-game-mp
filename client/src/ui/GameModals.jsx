@@ -123,7 +123,7 @@ export function RoundEndModalNew({ game, meId, onNextRound }) {
   const serverRanking = Array.isArray(game.finalRanking) && game.finalRanking.length ? game.finalRanking : null;
   const rankingRows = serverRanking
     ? serverRanking.map((r) => ({ key: r.playerId, player: { id: r.playerId, name: r.name }, total: r.total, position: r.position, tied: !!r.tied }))
-    : rankingForGame(game).map((r, i) => ({ key: r.player.id, player: r.player, total: r.total, position: i + 1, tied: false }));
+    : rankingForGame(game).map((r) => ({ key: r.player.id, player: r.player, total: r.total, position: r.position, tied: r.tied }));
   const champions = rankingRows.filter((r) => r.position === 1);
   const title = isGameEnd
     ? (champions.length > 1

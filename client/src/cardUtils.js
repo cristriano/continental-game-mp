@@ -1,3 +1,5 @@
+import { buildFinalRankingRows } from "../../shared/ranking.js";
+
 export function cardLabel(card) { return card ? (card.isJoker ? "Joker" : `${card.value}${card.suit}`) : "?"; }
 
 export function displayName(player, meId) {
@@ -12,10 +14,20 @@ export function totalsByPlayer(game) {
   ) || [];
 }
 
+// E4: fallback uses the shared C2 cascade (shared/ranking.js) so positions
+// match the server's. Level "went out last round" is inert here because
+// wentOutByRound is not in the public DTO — the server stays authoritative
+// via finalRanking whenever it sends one.
 export function rankingForGame(game) {
-  const totals = totalsByPlayer(game);
-  return (game.players || [])
-    .map((p, index) => ({ player: p, index, total: totals[index] ?? 0 }))
-    .filter(x => x.player.type !== "empty")
-    .sort((a,b) => (a.total - b.total) || (a.index - b.index));
+  return buildFinalRankingRows({
+    players: game.players || [],
+    scores: game.scores || [],
+    wentOutByRound: game.wentOutByRound,
+  }).map((r) => ({
+    player: { id: r.playerId, name: r.name, type: r.type },
+    index: r.index,
+    total: r.total,
+    position: r.position,
+    tied: r.tied,
+  }));
 }

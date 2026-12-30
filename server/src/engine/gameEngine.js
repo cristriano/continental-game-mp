@@ -3,7 +3,8 @@ import { ROUNDS, PHASE, TURN_ORDER, CONTRA_MODE, BOT_DIFFICULTIES, BOT_DIFFICULT
 import { contraNeedsPenalty } from "../../../shared/rules.js";
 import { buildDeck, shuffle } from "./deck.js";
 import { validateContract, canAddCardToMeld, normalizeMeldGroup } from "./validation.js";
-import { cardPoints } from "./scoring.js";
+import { cardPoints } from "../../../shared/scoring.js";
+import { buildFinalRankingRows } from "../../../shared/ranking.js";
 import { chooseDrawSource, chooseBestDiscard, shouldBotBuyContra, tryAutoPlaceOnMelds, findContractMelds, buildOpponentModel } from "./botAI.js";
 import { getBotLevel, makeBotRng, nextBotRandom } from "./botRng.js";
 import { GameError, ERR } from "../errors.js";
@@ -1195,52 +1196,19 @@ export function autoPlayTurn(game) {
   return false;
 }
 
-function scoreTotals(game) {
-  return game.players.map((_, playerIndex) =>
-    (game.scores || []).reduce((sum, row) => sum + (row?.[playerIndex] ?? 0), 0)
-  );
-}
-
 // C2: final ranking with the approved mixed tie-break cascade — (1) fewer
 // points in the last round (round 7); (2) if still tied, the player who went
 // out in that round ranks higher; (3) if still tied, shared victory (same
-// position, flagged tied). Exported for tests (mirrors the setContraMode
-// test-hook pattern); endRound is the production caller.
+// position, flagged tied). E4: the cascade lives in shared/ranking.js so the
+// client fallback computes identical positions; the server stays authoritative.
+// Exported for tests (mirrors the setContraMode test-hook pattern); endRound is
+// the production caller.
 export function buildFinalRanking(game) {
-  const totals = scoreTotals(game);
-  const lastIdx = ROUNDS.length - 1;
-  const lastScores = game.scores?.[lastIdx] || [];
-  const wentOutLast = game.wentOutByRound?.[lastIdx] ?? null;
-  const entries = game.players
-    .map((p, index) => ({
-      playerId: p.id,
-      name: p.name,
-      type: p.type,
-      total: totals[index] ?? 0,
-      index,
-      lastRoundPoints: lastScores[index] ?? 0,
-      wentOutLastRound: p.id === wentOutLast,
-    }))
-    .filter(p => p.type !== "empty")
-    .sort((a, b) =>
-      (a.total - b.total) ||
-      (a.lastRoundPoints - b.lastRoundPoints) ||
-      ((b.wentOutLastRound ? 1 : 0) - (a.wentOutLastRound ? 1 : 0)));
-  // Assign positions; a full tie across all three levels shares the position.
-  let position = 1;
-  const positioned = entries.map((e, i) => {
-    if (i > 0) {
-      const prev = entries[i - 1];
-      const fullTie = e.total === prev.total &&
-        e.lastRoundPoints === prev.lastRoundPoints &&
-        e.wentOutLastRound === prev.wentOutLastRound;
-      if (!fullTie) position = i + 1;
-    }
-    return { ...e, position };
+  return buildFinalRankingRows({
+    players: game.players,
+    scores: game.scores,
+    wentOutByRound: game.wentOutByRound,
   });
-  const perPosition = {};
-  for (const e of positioned) perPosition[e.position] = (perPosition[e.position] || 0) + 1;
-  return positioned.map(e => ({ ...e, tied: perPosition[e.position] > 1 }));
 }
 
 export function endRound(game, winnerId, { wentOut = true } = {}) {

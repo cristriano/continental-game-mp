@@ -1,7 +1,7 @@
 import { VALUE_RANK } from "../../../shared/constants.js";
 import { canAddCardToMeld, normalizeMeldGroup } from "./validation.js";
 import { solveContract } from "./contractSearch.js";
-import { cardPoints } from "./scoring.js";
+import { cardPoints } from "../../../shared/scoring.js";
 
 export function evaluateCardUtility(card, hand, round) {
   if (!card) return -Infinity;

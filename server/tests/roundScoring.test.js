@@ -11,7 +11,7 @@ import {
   endRound, nextRound, meldCards, addToMeld, addToMeldMany, discardCard,
   dealRound,
 } from "../src/engine/gameEngine.js";
-import { cardPoints } from "../src/engine/scoring.js";
+import { cardPoints } from "../../shared/scoring.js";
 import { ROUNDS, PHASE } from "../../shared/constants.js";
 import { rigStarterToSeat1 } from "./helpers/dealRig.js";
 

@@ -16,7 +16,7 @@
 // LOUD — callers get `exhausted: true` plus stats and must surface an explicit
 // error (human path) or telemetry (bot paths), never a silent "invalid".
 import { VALUE_RANK, SUITS } from "../../../shared/constants.js";
-import { cardPoints } from "./scoring.js";
+import { cardPoints } from "../../../shared/scoring.js";
 
 // Approved range: 50-100 ms. Default at the top of the range to accept the
 // most valid hands while bounding the synchronous event-loop block.

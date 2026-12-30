@@ -2,7 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
 import { buildDeck, shuffle } from "../src/engine/deck.js";
-import { cardPoints } from "../src/engine/scoring.js";
+import { cardPoints } from "../../shared/scoring.js";
 import { isValidTrio, isValidSequence, validateContract, canAddCardToMeld } from "../src/engine/validation.js";
 import { ROUNDS, PHASE, TURN_ORDER, CONTRA_MODE } from "../../shared/constants.js";
 import { contraNeedsPenalty, FREE_DISCARD_FROM } from "../../shared/rules.js";
