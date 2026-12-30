@@ -139,7 +139,7 @@ describe("A5 — derived state instead of fixed seat1", () => {
       const seat = id => game.players.find(p => p.id === id);
       seat("seat1").cards = [card("e1", "5", "♠")]; // 5
       seat("seat2").cards = [card("e2", "5", "♥")]; // 5 (tie)
-      seat("seat3").cards = [card("e3", "A", "♦")]; // 20
+      seat("seat3").cards = [card("e3", "A", "♦")]; // 25
       seat("seat4").cards = [card("e4", "K", "♣")]; // 10
       game.drawPile = [];
       game.discardPile = [card("eTop", "9", "♣")];
@@ -150,7 +150,7 @@ describe("A5 — derived state instead of fixed seat1", () => {
 
       assert.equal(game.phase, PHASE.ROUND_END);
       // scores array is indexed by players array order: seat1..seat4.
-      assert.deepEqual(game.scores[0], [5, 0, 20, 10], "seat2 wins the tie: round order from seat4 reaches seat2 before seat1");
+      assert.deepEqual(game.scores[0], [5, 0, 25, 10], "seat2 wins the tie: round order from seat4 reaches seat2 before seat1");
     } finally {
       setDealShuffleForTests(null);
     }

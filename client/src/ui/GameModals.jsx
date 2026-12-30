@@ -87,7 +87,7 @@ export function RulesModal({ onClose }) {
           </section>
           <section>
             <h3>Pontuação</h3>
-            <p>A mão acaba quando um jogador fica sem cartas: esse jogador faz <b>0 pontos</b> e os outros somam as cartas que ficaram na mão — <b>Joker 50</b>, <b>Ás 20</b>, <b>K/Q/J 10</b>, as numéricas valem o número. Joga-se as 7 mãos e vence quem tiver menos pontos no total.</p>
+            <p>A mão acaba quando um jogador fica sem cartas: esse jogador faz <b>0 pontos</b> e os outros somam as cartas que ficaram na mão — <b>Joker 50</b>, <b>Ás 25</b>, <b>K/Q/J 10</b>, as numéricas valem o número. Joga-se as 7 mãos e vence quem tiver menos pontos no total.</p>
           </section>
           <section>
             <h3>Tempo</h3>

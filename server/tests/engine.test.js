@@ -44,7 +44,7 @@ describe("deck", () => {
 describe("scoring", () => {
   test("card points follow Continental values", () => {
     assert.equal(cardPoints(joker()), 50);
-    assert.equal(cardPoints(card("A", "♠")), 20);
+    assert.equal(cardPoints(card("A", "♠")), 25);
     assert.equal(cardPoints(card("K", "♥")), 10);
     assert.equal(cardPoints(card("Q", "♦")), 10);
     assert.equal(cardPoints(card("J", "♣")), 10);

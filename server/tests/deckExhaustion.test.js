@@ -87,11 +87,11 @@ describe("A3/C6 — drawFromDeck single path", () => {
 
   test("total exhaustion ends the round scored; lowest hand points wins", () => {
     const { game, a } = startedGame();
-    // Craft hands with known points: seat1 = 5, seat2 = 14, seat3 = 20, seat4 = 10.
+    // Craft hands with known points: seat1 = 5, seat2 = 14, seat3 = 25, seat4 = 10.
     const seat = id => game.players.find(p => p.id === id);
     seat("seat1").cards = [card("h1", "2", "♠"), card("h2", "3", "♠")]; // 5
     seat("seat2").cards = [card("h3", "7", "♣"), card("h4", "7", "♥")]; // 14
-    seat("seat3").cards = [card("h5", "A", "♦")];                        // 20
+    seat("seat3").cards = [card("h5", "A", "♦")];                        // 25
     seat("seat4").cards = [card("h6", "K", "♥")];                        // 10
     game.drawPile = [];
     game.discardPile = [card("top1", "9", "♣")];
@@ -102,7 +102,7 @@ describe("A3/C6 — drawFromDeck single path", () => {
 
     assert.equal(drawn, null, "no card could be drawn");
     assert.equal(game.phase, PHASE.ROUND_END, "the round ended");
-    assert.deepEqual(game.scores[0], [0, 14, 20, 10], "winner (fewest points) scores 0, others score their hands");
+    assert.deepEqual(game.scores[0], [0, 14, 25, 10], "winner (fewest points) scores 0, others score their hands");
     assert.ok(game.log.some(m => m.includes("Baralho esgotado sem cartas suficientes")), "exhaustion logged");
     assert.ok(game.log.some(m => m.includes("Alice venceu a mão")), "round winner logged");
     assert.equal(game.discardPile[0].id, "top1", "top discard untouched");
@@ -113,7 +113,7 @@ describe("A3/C6 — drawFromDeck single path", () => {
     const seat = id => game.players.find(p => p.id === id);
     seat("seat1").cards = [card("t1", "K", "♠")];                         // 10
     seat("seat2").cards = [card("t2", "2", "♠"), card("t3", "3", "♠")]; // 5 (tie with seat4)
-    seat("seat3").cards = [card("t4", "A", "♦")];                         // 20
+    seat("seat3").cards = [card("t4", "A", "♦")];                         // 25
     seat("seat4").cards = [card("t5", "5", "♥")];                         // 5 (tie with seat2)
     game.drawPile = [];
     game.discardPile = [card("top2", "9", "♣")];
@@ -125,7 +125,7 @@ describe("A3/C6 — drawFromDeck single path", () => {
     // TURN_ORDER = seat1 -> seat4 -> seat3 -> seat2: seat4 comes BEFORE seat2,
     // although seat2 comes first in the players array. A tie-break iterating
     // game.players would wrongly pick seat2 — this assertion makes the test bite.
-    assert.deepEqual(game.scores[0], [10, 5, 20, 0], "seat4 wins the tie by turn order");
+    assert.deepEqual(game.scores[0], [10, 5, 25, 0], "seat4 wins the tie by turn order");
   });
 });
 

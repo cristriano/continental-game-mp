@@ -18,7 +18,7 @@ export function evaluateCardUtility(card, hand, round) {
     else if (diff === 2) score += round.seqs > 0 ? 6 : 3;
     else if (diff === 3 && round.seqs > 0) score += 2;
   }
-  score -= Math.min(cardPoints(card), 20) * 0.25;
+  score -= Math.min(cardPoints(card), 25) * 0.25;
   return score;
 }
 

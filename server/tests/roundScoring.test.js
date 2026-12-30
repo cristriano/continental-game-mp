@@ -37,14 +37,14 @@ describe("F2 — endRound scoring", () => {
     const { game, a, b } = fullGame(0);
     const alice = game.players.find(p => p.id === a.id);
     const bob = game.players.find(p => p.id === b.id);
-    alice.cards = [card("A", "♠", "a1"), card("7", "♥", "a2")]; // 20 + 7 = 27
+    alice.cards = [card("A", "♠", "a1"), card("7", "♥", "a2")]; // 25 + 7 = 32
     bob.cards = [joker("j1"), card("K", "♦", "b1")];            // 50 + 10 = 60
     game.players[2].cards = [card("3", "♣", "c1")];             // bot: 3
     game.players[3].cards = [];                                 // bot: 0
 
     endRound(game, b.id);
 
-    assert.deepEqual(game.scores[0], [27, 0, 3, 0]);
+    assert.deepEqual(game.scores[0], [32, 0, 3, 0]);
     assert.equal(game.phase, PHASE.ROUND_END, "not the last round -> round_end");
     assert.equal(game.contra, null);
     assert.equal(game.finalRanking, null);
@@ -53,7 +53,7 @@ describe("F2 — endRound scoring", () => {
 
   test("cardPoints values used by scoring", () => {
     assert.equal(cardPoints(joker()), 50);
-    assert.equal(cardPoints(card("A", "♠")), 20);
+    assert.equal(cardPoints(card("A", "♠")), 25);
     assert.equal(cardPoints(card("K", "♠")), 10);
     assert.equal(cardPoints(card("10", "♠")), 10);
     assert.equal(cardPoints(card("4", "♠")), 4);
