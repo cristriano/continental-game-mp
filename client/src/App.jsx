@@ -57,6 +57,20 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [linkToast, setLinkToast] = useState("");
+  // Fase 7: botão de ecrã inteiro (⛶) na barra superior — em Android Chrome
+  // esconde as barras do browser e liberta ~110px de altura em landscape,
+  // que é o que faz a mesa caber com cartas legíveis em ecrãs baixos.
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const fullscreenEnabled = typeof document !== "undefined" && !!document.fullscreenEnabled;
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
   // E1 extracao 4 (flights): mecanica de voos de cartas em useFlights.
   // getMe/getViewerSeatId sao lazy (avaliados so em handlers/efeitos, depois
   // do render) porque me/viewerSeatId sao derivados mais abaixo.
@@ -396,6 +410,23 @@ export default function App() {
           {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
           {!inLobby && <button className="btn" onClick={() => setShowRules(v => !v)}>Regras</button>}
           <button className="btn" onClick={copyInviteLink}>Link</button>
+          {fullscreenEnabled && (
+            <button
+              className="btn ghost"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? "Sair de ecrã inteiro" : "Ecrã inteiro"}
+              aria-pressed={isFullscreen}
+              title={isFullscreen ? "Sair de ecrã inteiro" : "Ecrã inteiro"}
+            >
+              <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+                {isFullscreen ? (
+                  <path d="M5 1v4H1 M9 5h4V1 M13 9v4H9 M5 13H1V9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                ) : (
+                  <path d="M1 5V1h4 M9 1h4v4 M13 9v4h-4 M5 13H1V9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                )}
+              </svg>
+            </button>
+          )}
           {inLobby && !game?.spectator && <BotDifficultySelect value={game?.botDifficulty || BOT_DIFFICULTY_DEFAULT} disabled={pendingAction} onChange={(level) => emit("set_bot_difficulty", { code, level })} />}
           {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Adicionar bot</button>}
           {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}

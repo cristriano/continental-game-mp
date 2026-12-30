@@ -775,16 +775,24 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .modal-overlay.modal-fixed { position: fixed; }
 
 /* ============================================================
-   Fase 7 bugfix (user report) — landscape MUITO baixo (<=380px de
-   altura, ex.: 667x375): a coluna central não cabe mesmo com o
-   re-tuning acima, porque a faixa dos meus melds sobe com o overlay
-   de baixo. Neste sub-tier a mão desce um degrau (36x52) e o timer
-   encolhe, libertando ~18px para as pilhas e a faixa não colidirem.
-   No telemóvel do utilizador (735x393) e em 844x390 NÃO aplica.
+   Fase 7 bugfix (user report; user plays in the PWA, landscape
+   ~852x376 CSS px) — landscape baixo (<=389px de altura): a coluna
+   central não cabe e a faixa dos melds colidia com as pilhas.
+   Tier LEGÍVEL: os tamanhos de carta D1 mantêm-se (mão 52x76,
+   pilhas 36x52, melds 22x30 com a compactação de padding do
+   re-tuning anterior) e a mão continua centrada; só encolhem
+   espaçamentos, timer e a linha de ações, e o hint sai da coluna.
+   A 390px ou mais nada muda. Abaixo de ~350px nem este tier cabe
+   (ver botão ⛶ de ecrã inteiro na barra superior).
    ============================================================ */
-@media (orientation: landscape) and (max-height: 380px) {
-  .hand-card .card { width: 36px; height: 52px; }
-  .hand { height: 62px; }
-  :root { --timer-size: 40px; }
+@media (orientation: landscape) and (max-height: 389px) {
+  .seat-top { top: 2px; }
+  :root { --seat-avatar: 30px; }
+  .melds-zone-top { top: 38px; max-height: 44px; }
+  .center-piles .table-hint { display: none; }
+  .center-piles { top: 84px; }
   .melds-zone-me-overlay { max-height: 40px; }
+  .hand-actions { min-height: 34px; padding: 1px 6px; flex-wrap: nowrap; }
+  .hand-count-timer { flex-direction: row; align-items: center; gap: 4px; }
+  .hand-timer { --timer-size: 32px; }
 }
