@@ -22,9 +22,9 @@ dependências, riscos, referências de código e gates detalhados.
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
   respetivo gate; não avançar para a Fase 1 sem nova instrução explícita.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 4 preparado**
-  (2026-12-30); o prompt da Fase 5 prepara-se quando o utilizador mandar avançar
-  (regra de transição).
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 5 preparado**
+  (2026-12-30; Bot AI e dificuldade: A9–A14, G3, F1 expandido, F6-L1); o prompt
+  da Fase 6 prepara-se quando o utilizador mandar avançar (regra de transição).
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
