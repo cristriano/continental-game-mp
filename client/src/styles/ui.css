@@ -35,6 +35,12 @@
 .card.size-md .corner .v, .card.size-lg .corner .v { font-size: 17px; }
 .card.size-sm .corner .v { font-size: 12px; }
 .card.size-xs .corner .v { font-size: 9px; }
+/* D1 (Fase 7): suit glyph in the corners. Base = proposal A (both corners
+   show it); phone tiers hide the bottom corner suit (V1) — media queries at
+   the end of game.css. xs/sm cards (melds, seat stacks) keep rank-only
+   corners: too small for a legible suit glyph. */
+.card .corner .s { display: block; margin-top: 2px; font-size: 13px; line-height: 1; }
+.card.size-xs .corner .s, .card.size-sm .corner .s { display: none; }
 .card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5em; opacity: .9; pointer-events: none; }
 .card.size-md .pip, .card.size-lg .pip { font-size: 22px; }
 .card.size-sm .pip, .card.size-xs .pip { font-size: 13px; }

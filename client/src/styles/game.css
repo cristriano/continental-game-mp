@@ -705,3 +705,46 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   border-color: var(--metal-frame); color: var(--text-gold);
   background: rgba(125,212,216,.08);
 }
+
+/* ============================================================
+   D1 (Fase 7) — naipe nos cantos das cartas (aprovado pelo utilizador
+   via preview temporária; variante V1 com pip central mantido).
+   - Tiers de telemóvel (portrait <=480px; landscape altura <=500px):
+     V1 — rank+naipe no canto SUPERIOR, canto inferior só com o rank,
+     pip central mantido. No sub-tier 42x62 (portrait <=380px e todo o
+     landscape <=500px de altura) e nas cartas dos montes (46x68 em
+     portrait / 36x52 em landscape) o pip passa a 16px — decisão do
+     utilizador para evitar a colisão canto+pip nesses tamanhos.
+   - Restantes tiers: proposta A — rank+naipe nos DOIS cantos + pip.
+   - Cartas xs/sm (melds, stacks dos lugares) mantêm cantos só com o
+     rank (regra em ui.css).
+   Blocos no FIM do ficheiro: ganham os empates de cascade com ui.css.
+   ============================================================ */
+
+/* Proposta A — tamanho do naipe do canto nos tiers grandes. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .card .corner .s { font-size: 16px; }
+}
+
+/* Tiers de telemóvel — V1: esconde o naipe do canto inferior e afina o
+   do canto superior. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .card .corner.bottom .s { display: none; }
+  .card .corner.top .s { font-size: 12px; margin-top: 1px; }
+  /* Montes (46x68 em portrait): pip reduzido (decisão do utilizador). */
+  .center-piles .card.size-md .pip { font-size: 16px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .card .corner.bottom .s { display: none; }
+  .card .corner.top .s { font-size: 11px; margin-top: 1px; }
+  .center-piles .card.size-md .pip { font-size: 16px; }
+}
+
+/* Sub-tier 42x62 — pip de 16px em todas as cartas size-md (mão, ghost,
+   voos): decisão do utilizador (colisão canto+pip nesse tamanho). */
+@media (orientation: portrait) and (max-width: 380px) {
+  .card.size-md .pip { font-size: 16px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .card.size-md .pip { font-size: 16px; }
+}
