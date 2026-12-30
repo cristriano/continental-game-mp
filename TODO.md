@@ -25,14 +25,16 @@ dependências, riscos, referências de código e gates detalhados.
   commit de limpeza).
   **Abordagem A do flip
   (revelação progressiva) escopada em secção própria — por agendar, recomendado
-  após a Fase 5.** Fases 6–9 à espera de instrução explícita do utilizador.
+  após a Fase 5.** Fase 6 com prompt preparado (2026-12-30), à espera da sessão
+  de execução; Fases 7–9 à espera de instrução explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
   respetivo gate; não avançar para a Fase 1 sem nova instrução explícita.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 5 preparado**
-  (2026-12-30; Bot AI e dificuldade: A9–A14, G3, F1 expandido, F6-L1); o prompt
-  da Fase 6 prepara-se quando o utilizador mandar avançar (regra de transição).
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 6 preparado**
+  (2026-12-30; Refatoração estrutural e CSS: E1/E4/E5/E7, D9/D10, drag por
+  último; decisões de scope a aprovar antes de código); o prompt da Fase 7
+  prepara-se quando o utilizador mandar avançar (regra de transição).
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
