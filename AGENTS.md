@@ -47,8 +47,9 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
   indica (AGENTS.md, IMPLEMENTATION_PLAN.md, TODO.md) e pelo baseline
   (<N> testes do servidor + build do cliente) antes de editar qualquer coisa.
 
-  No fim apresenta o gate, os resultados e as decisões pendentes. Não advances
-  para a Fase N+1 sem instrução explícita minha.
+  No fim apresenta o gate, os resultados, as decisões pendentes e uma pequena
+  lista de testes manuais para eu fazer na app. Não advances para a Fase N+1
+  sem instrução explícita minha.
   ```
 - No handoff, a documentação foi deixada localmente sem commit/deploy. Preservar alterações por commitar e os PDFs untracked; não os misturar com commits da Fase 0. Antes do primeiro commit, perguntar se a documentação deve ter commit separado; sem autorização, apresentar o diff e não fazer commit. Não fazer resets ou limpeza destrutiva.
 - **Chat G4 está adiado: não implementar.** A preview `41655c9` é apenas visual.
@@ -56,7 +57,7 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
 - **A8 só remove o cap de 18 depois do spike/gate da Fase 4. B7/B9 só na Fase 9**, depois de migrar os 12 E2E com `window.__socket` e confirmar `CLIENT_ORIGIN`.
 - **D12 já está implementado** para salas em jogo (`Ver jogo` no lobby, incluindo password): apenas regressão; não alargar a salas em lobby sem decisão.
 - **B6 é parcial:** grupo inexistente já é rejeitado; falta validar inteiro/gama/chaves inválidas de `groupIndex` na Fase 1.
-- **E10 não inclui cleanup dos mapas `turnTimers`/`disconnectTimers` por sala**, que continua um achado separado.
+- **E10 não inclui cleanup dos mapas `turnTimers`/`disconnectTimers` por sala**, que continua um achado separado. O **room-sweep** (side effect de módulo em `roomManager.js:67`) ficou **agendado para o scope E10** por decisão do utilizador no gate da Fase 6 (2026-12-31) — implementar só quando E10 for escalado.
 - Achados sem aprovação — timer-map cleanup, SW versioning, privacidade da room list, performance CSS, zoom/tipografia/`pendingAction` e CI — não entram no scope sem decisão explícita.
 
 A Render (free tier) dorme por inatividade: o 1.º pedido após dormir demora 30–60 s e as salas em memória perdem-se.
@@ -96,14 +97,16 @@ cd server && npm.cmd test             # node:test, suite em server/tests/
 6. **Ações destrutivas** (force push, reescrita de histórico, apagar pastas): só com autorização explícita do utilizador.
 7. Não usar `node -e` com paths Windows (os backslashes são comidos) — escrever scripts com `write_file`.
 8. Testes E2E em foreground com `timeout` (runs em background podem ficar zombie sem se perceber).
+9. **Gate final de fase (regra do utilizador, 2026-12-31):** sempre que uma fase termina e se chega ao gate final, enviar — para além do resumo de resultados e decisões pendentes — **uma pequena lista de testes manuais para o utilizador fazer na app** (checklist curta e concreta: o que abrir, o que verificar visualmente/funcionalmente, em que viewport/dispositivo). A lista deve cobrir o que mudou na fase (ex.: novos tiers responsive, fluxos alterados), não ser genérica.
 
 ## Notas técnicas críticas
 
 - **Centragem de `.btn` com position absolute**: usar a propriedade `translate: -50% 0`, NUNCA `transform: translateX(-50%)` — `.btn:active` (table.css) define `transform` com especificidade maior, anula a centragem e o botão salta lateralmente enquanto premido (bug do botão Passo, fix 9fd974b).
 - **Cascade CSS**: ordem de import em `App.jsx` = theme.css, ui.css, table.css, **game.css (último)**. Regras de igual especificidade em game.css ganham; novos tiers/media queries vão no FIM de `game.css`. Media queries não adicionam especificidade.
 - **Drag unificado**: rato e toque usam o mesmo pipeline por pointer events (`startTouchCard` em `client/src/App.jsx`); o ghost tem `pointer-events:none`; o drop é decidido por `document.elementFromPoint` no `onPointerUp`. Zonas de drop: `.center-piles` (descarte — zona central alargada + anel de 12px via `::before`), melds (`data-meld-player-id`/`data-meld-group-index`), feltro (`data-table-drop`, abrir com 3+ cartas), mão (reordenar). Os handlers HTML5 `onDrop` nos montes são código legacy morto (não há `draggable`).
-- **Tamanhos de carta na mão**: base 52×76; portrait estreito/landscape curto 42×62; desktop (min-width:1000px e min-height:501px) 58×86; desktop-big 72×106 (tier no fim de game.css). O ghost espelha estes tamanhos + `scale(1.1)`.
+- **Tamanhos de carta na mão** (Fase 6, D9/D10): base 52×76; portrait ≤380px e landscape com altura ≤500px 42×62; **tablet portrait 601–999px (D9) 58×86, hand 104px, avatar 44px**; desktop 1000–1399px (tier tablet) 58×86; ≥1400px desktop-big 72×106 (tiers no fim de game.css). **D10:** em landscape curto o `.table-felt` tem `max-width: 720px` centrado. O ghost espelha estes tamanhos + `scale(1.1)`.
 - **Servidor autoritativo**: todas as ações são validadas no servidor. Turn timer 90 s (`TURN_TIMEOUT_MS`); delay dos bots configurável (`BOT_DELAY_MS`, prod 650 ms, testes locais 100 ms). Salas em memória no processo; códigos de sala de 6 caracteres; tokens de convite de 12.
+- **contractSearch (A8)**: deadline wall-clock de 100 ms em produção; `server/tests/simulation.test.js` corre em **modo determinístico por orçamento de trabalho** (`setContractSearchWorkBudgetForTests(200000)`, unidades = nós DFS + ticks de geradores) — aprovado no gate da Fase 6 para eliminar o flake de reprodutibilidade do soak sob carga de CPU. Não remover nem voltar a wall-clock nos testes sem decisão explícita. O DTO público inclui `wentOutByRound` (E4 follow-up) para a cascata C2 do fallback do cliente.
 - **Ligação do cliente** (`client/src/socket.js`): usa `import.meta.env.VITE_SERVER_URL` em build; senão deriva do hostname (`localhost` → `http://localhost:3001`; LAN → mesmo IP na porta 3001). Estado atual: `window.__socket` fica exposto para os testes E2E; `SOCKET_URL` é exportado para fetchs (ex.: `/api/rooms`). B7 só o limita a development na Fase 9, depois de migrar os 12 scripts dependentes.
 - **CORS no servidor** (`server/src/server.js`): allowlist por `CLIENT_ORIGIN` (variável de ambiente separada por vírgulas). Estado atual: sem `CLIENT_ORIGIN` em prod, degrada para permitir todas as origens (decisão deliberada, incidente 12/2026). Fora de prod, origens localhost/LAN são permitidas por regex. B9 só ativa fail-closed na Fase 9 depois de confirmar `CLIENT_ORIGIN`, no mesmo deploy; health checks sem `Origin` continuam permitidos.
 - **Hints de fase** (`.table-hint`): apenas "Pega numa carta" (draw) e "A aguardar …" (turnos dos outros). «Descarte ou abre» e «Toca na carta…» foram removidos a pedido do utilizador; a pill mantém a caixa (`.hint-empty` com visibility:hidden) para as pilhas não shifting. **Hooks de teste** em `.game-root`: `data-phase`, `data-contra-decider`, `data-contra-role` — os scripts E2E devem usar estes hooks em vez de texto de dica.
