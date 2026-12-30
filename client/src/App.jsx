@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { socket, SOCKET_URL } from "./socket";
+import { socket } from "./socket";
 import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE, PHASE, BOT_DIFFICULTY_DEFAULT } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
@@ -17,6 +17,7 @@ import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
 import { seatStore, globalStore } from "./storage.js";
 import { useTimeouts } from "./hooks/useTimeouts.js";
 import { useSession } from "./hooks/useSession.js";
+import { useRoomList } from "./hooks/useRoomList.js";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -44,13 +45,12 @@ export default function App() {
   } = useSession();
   const { trackedTimeout } = useTimeouts();
 
-  // Public room list for the homepage (polled while no game is active).
-  const [rooms, setRooms] = useState([]);
-  const [roomsLoading, setRoomsLoading] = useState(true);
   // User-approved UX for the AFK seat-takeover bug: set when the server emits
   // "seat_taken_over" (seat converted to bot while this client was connected).
   const [seatTakenOver, setSeatTakenOver] = useState(null);
   const [game, setGame] = useState(null);
+  // E1 extracao 2 (room list): lista publica de salas em hooks/useRoomList.js.
+  const { rooms, roomsLoading } = useRoomList(game);
   const [showBoard, setShowBoard] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
@@ -160,28 +160,7 @@ export default function App() {
     };
   }, []);
 
-  // Public room list for the homepage: poll the server while no game is active.
-  useEffect(() => {
-    if (game) return;
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch(`${SOCKET_URL}/api/rooms`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!cancelled) {
-          setRooms(Array.isArray(data.rooms) ? data.rooms : []);
-          setRoomsLoading(false);
-        }
-      } catch {
-        if (!cancelled) setRoomsLoading(false);
-      }
-    };
-    setRoomsLoading(true);
-    load();
-    const id = setInterval(load, 4000);
-    return () => { cancelled = true; clearInterval(id); };
-  }, [game]);
+  // E1 extracao 2 (room list): o polling de /api/rooms vive em useRoomList.
 
   useEffect(() => {
     setSelected(new Set());
