@@ -25,16 +25,21 @@ dependências, riscos, referências de código e gates detalhados.
   commit de limpeza).
   **Abordagem A do flip
   (revelação progressiva) escopada em secção própria — por agendar, recomendado
-  após a Fase 5.** Fase 6 com prompt preparado (2026-12-30), à espera da sessão
-  de execução; Fases 7–9 à espera de instrução explícita do utilizador.
+  após a Fase 5.** Fase 6 executada em 2026-12-30/31** (E1/E4/E5/E7, D9/D10 +
+  follow-ups do gate + 3 fixes landscape pré-existentes — ver secção própria
+  abaixo), **commitada e pushed** (`00daa1d..43a9f91`, 18 commits) e
+  **validada pelo utilizador em produção (PWA no telemóvel)**; suite 306/306.
+  Fases 7–9 à espera de instrução explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
   respetivo gate; não avançar para a Fase 1 sem nova instrução explícita.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 6 preparado**
-  (2026-12-30; Refatoração estrutural e CSS: E1/E4/E5/E7, D9/D10, drag por
-  último; decisões de scope a aprovar antes de código); o prompt da Fase 7
-  prepara-se quando o utilizador mandar avançar (regra de transição).
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 7 preparado**
+  (2026-12-31; D1, UX e spectate: previews mobile D1 V1/V2/V3 para aprovação
+  antes de código de produção; depois D2–D8/D11/D13–D15; D12 só regressão;
+  decisões de scope a aprovar antes de código; lista de testes manuais no
+  gate); o prompt da Fase 8 prepara-se quando o utilizador mandar avançar
+  (regra de transição).
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
@@ -359,7 +364,7 @@ Missão do `NEXT_SESSION_PROMPT.md` da Fase 6, executada após baseline (304 tes
 - **Gate:** suite 304/304 + build OK; soak 100 7/7; E2E todos verdes (flows, flip-gate com gate ativo, contra-tap 650 ms, afk-seat, difficulty 13/13, home, drag unified+anim); pixel diffs 5 views × 4 viewports com diferenças APENAS em 768×1024 (D9) e 844×390 (D10), resto 0 píxeis; imports do servidor sem side effects ALL OK. Achado honesto: 1 flake intermitente no teste de reprodutibilidade do soak sob carga — mecanismo identificado (deadline wall-clock do `contractSearch`, da Fase 4) e resolvido no follow-up 4 abaixo.
 - **Follow-ups do gate approved e implementados (2026-12-31):** (1) `ghost-test.cjs` atualizado para a expectativa 58px do tier tablet a 1280×800 — ALL OK; (2) `d1d2ffe` bloco morto `.hand-actions` 56px removido (pixel-idêntico, 0 diffs); (3) `686bb0f` `wentOutByRound` exposto no DTO público (fallback do cliente aplica a cascata C2 completa); (4) `1297caf` modo determinístico por orçamento de trabalho no `contractSearch` (`setContractSearchWorkBudgetForTests(200000)` em `simulation.test.js`; produção mantém wall-clock; suite 306/306 com 2 testes novos; soak 100 DUAS vezes com resumos idênticos); (5) **room-sweep** (`roomManager.js:67`, side effect de módulo) **agendado para o scope E10** — não implementar antes de E10 ser escalado.
 - **Regra permanente adicionada (pedido do utilizador, 2026-12-31):** no gate final de cada fase, além do resumo, enviar uma **pequena lista de testes manuais para o utilizador fazer na app** — registada em `AGENTS.md` (convenção 9 e prompt-modelo de arranque).
-- **Pendências:** nenhuma de código na Fase 6. Não avançar para a Fase 7 sem instrução explícita; quando o utilizador mandar avançar, preparar o prompt da Fase 7 (commit de docs separado). Continuam fora de scope: abordagem A do flip, chat, D1/B7/B9/D11/D12/E6/E12/D7, previews D1/chat, cleanup de timer-maps.
+- **Pendências:** nenhuma de código na Fase 6. Prompt da Fase 7 preparado em `NEXT_SESSION_PROMPT.md` (2026-12-31, commit de docs separado) — a implementação só começa na sessão seguinte, com esse prompt. Continuam fora de scope: abordagem A do flip, chat, B7/B9, previews D1/chat (a D1 é o primeiro entregável da Fase 7), cleanup de timer-maps; room-sweep parqueado para E10/Fase 8.
 
 ### Abordagem A — revelação progressiva do flip (ESCOPADA, por agendar; recomendado: sessão própria DEPOIS da Fase 5; variante recomendada A2)
 
