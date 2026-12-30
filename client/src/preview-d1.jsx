@@ -8,6 +8,13 @@ import "./styles/table.css";
 import "./styles/game.css";
 import "./styles/preview-d1.css";
 
+// Preview temporária D1 (Fase 7) — variantes mobile V1/V2/V3 com seletor.
+// NÃO é código de produção: as regras de variante vivem em preview-d1.css,
+// scopadas a .d1-preview, e usam as MESMAS media queries dos tiers de
+// telemóvel da produção (portrait <=480px / landscape altura <=500px).
+// Fora desses tiers vê-se a proposta A aprovada (rank + naipe nos dois
+// cantos + pip central). O PlayingCard/Hand reais são usados sem alterações.
+
 const makeHand = (entries) => entries.map(([value, suit], index) => ({
   id: `${value}${suit}-${index}`,
   value,
@@ -24,13 +31,11 @@ const CASES = {
   initial: {
     label: "13 · distribuição",
     title: "Mão 7 — 13 cartas na distribuição inicial",
-    description: "Estado inicial real da 7.ª mão. Os três 5 e os dois 8 têm o mesmo número com naipes diferentes; os 10 também ficam sem naipe visível no leque atual.",
     cards: INITIAL_13,
   },
   groups: {
     label: "14 · Pares/Trios",
     title: "Mão 7 — 14 cartas depois de Pares/Trios",
-    description: "Exemplo real com a ordenação por grupos. Os 7♥ e 7♦ ficam lado a lado, tal como os 9♥ e 9♦: no estado atual, os dois pares vermelhos são indistinguíveis.",
     cards: makeHand([
       ["7", "♠"], ["7", "♥"], ["7", "♦"], ["4", "♦"], ["4", "♣"], ["9", "♥"], ["9", "♦"],
       ["K", "♠"], ["K", "♥"], ["3", "♠"], ["5", "♣"], ["J", "♠"], ["Q", "♥"], ["A", "♦"],
@@ -39,7 +44,6 @@ const CASES = {
   sequence: {
     label: "14 · Sequência",
     title: "Mão 7 — 14 cartas depois de Sequência",
-    description: "A 7.ª mão exige 3 sequências. Os blocos ♥ e ♦ são ambos vermelhos e ficam adjacentes; sem o naipe, a fronteira entre sequências desaparece visualmente.",
     cards: makeHand([
       ["2", "♠"], ["J", "♠"], ["Q", "♠"], ["K", "♠"], ["4", "♥"], ["5", "♥"], ["6", "♥"],
       ["7", "♥"], ["4", "♦"], ["8", "♦"], ["9", "♦"], ["10", "♦"], ["4", "♣"], ["JKR", "★"],
@@ -48,7 +52,6 @@ const CASES = {
   contra: {
     label: "16 · Contras",
     title: "Mão 7 — 16 cartas depois de contras e compra",
-    description: "As 13 cartas iniciais receberam 6♠ e 9♥ em contras e depois 7♦ numa compra. Compras com multa acrescem duas cartas sem descarte, por isso mãos desta dimensão são possíveis.",
     cards: makeHand([
       ["A", "♠"], ["2", "♠"], ["3", "♠"], ["5", "♥"], ["5", "♦"], ["5", "♣"], ["8", "♥"],
       ["8", "♦"], ["10", "♠"], ["10", "♥"], ["J", "♦"], ["Q", "♣"], ["K", "♦"],
@@ -57,61 +60,98 @@ const CASES = {
   },
 };
 
-const VIEWS = [
-  { id: "phone360", label: "Telemóvel 360", width: 360 },
-  { id: "phone390", label: "Telemóvel 390", width: 390 },
-  { id: "landscape", label: "Landscape 740", width: 740 },
-  { id: "ipad", label: "iPad 1180", width: 1180 },
-  { id: "desktop", label: "Desktop 1280+", width: 1280 },
-];
+const RANK10 = { id: "10♥-rank10", value: "10", suit: "♥", isJoker: false };
 
-const PROPOSALS = {
-  A: {
-    title: "Proposta A — Índice de naipe no canto",
-    description: "Acrescenta o naipe debaixo do número nos dois cantos, mantendo os tamanhos atuais. É a anatomia tradicional das cartas e uma alteração mínima.",
-    tradeoff: "Resolve a identificação na maioria dos casos. Numa faixa extrema de 14 px, o próprio número 10 ainda pode ficar cortado; por isso a B acrescenta um reforço.",
+const MODES = {
+  atual: {
+    label: "Atual",
+    title: "Atual — só o número no canto",
+    description: "A face de produção hoje: o canto mostra apenas o rank e o naipe só existe no pip central, que o leque cobre. Serve de comparação.",
   },
-  B: {
-    title: "Proposta B — Canto + reforço na faixa visível",
-    description: "Inclui tudo da proposta A. Quando a faixa medida é menor que 24 px, o naipe central passa também para a borda esquerda, a meio da carta, sem alterar a geometria do leque.",
-    tradeoff: "É a opção mais legível em telemóveis apertados. O naipe a meio da borda é menos tradicional, mas só aparece quando é necessário.",
+  V1: {
+    label: "V1",
+    title: "V1 — índice no canto superior",
+    description: "No telemóvel: rank + naipe empilhados no canto superior esquerdo, pip central escondido e canto inferior só com o rank. A faixa visível de cada carta do leque mostra exatamente um indicador de naipe.",
   },
-  C: {
-    title: "Proposta C — Pré-visualização da carta selecionada",
-    description: "Mantém os cantos atuais e mostra uma carta alargada acima do leque quando selecionas uma carta. Não desloca vizinhas nem altera as contas de arrasto.",
-    tradeoff: "Evita reduzir os cantos e não causa problemas de toque, mas só revela uma carta de cada vez; não resolve a leitura de toda a mão de uma vez.",
+  V2: {
+    label: "V2",
+    title: "V2 — rail de 14 px na borda esquerda",
+    description: "No telemóvel: sem naipe nos cantos (o rank mantém-se no canto, na posição normal); uma faixa vertical de 14 px na borda esquerda, com um tom da cor do naipe, leva o naipe a meio da altura. Pip central escondido.",
+  },
+  V3: {
+    label: "V3",
+    title: "V3 — índice no canto inferior esquerdo",
+    description: "No telemóvel: rank + naipe no canto inferior esquerdo; o canto superior fica só com o rank e o pip central é escondido. Com a rotação do leque, o canto inferior mantém-se visível quando o superior é coberto pela carta vizinha.",
   },
 };
 
-function defaultView() {
-  if (window.innerWidth <= 380) return "phone360";
-  if (window.innerWidth <= 500) return "phone390";
-  if (window.innerWidth <= 900) return "landscape";
-  if (window.innerWidth <= 1400) return "ipad";
-  return "desktop";
+function tierLabel(w, h) {
+  const portrait = h >= w;
+  if (portrait && w <= 480) return "telemóvel portrait (variante ativa)";
+  if (!portrait && h <= 500) return "telemóvel landscape (variante ativa)";
+  if (w >= 1400) return "desktop big — proposta A";
+  if (w >= 1000) return "tablet/desktop — proposta A";
+  if (portrait && w >= 601 && w <= 999) return "tablet portrait D9 — proposta A";
+  return "base — proposta A";
 }
 
-function PreviewHand({ cards, mode, selectedId, onSelect, viewId }) {
-  const rootRef = useRef(null);
-  const [strip, setStrip] = useState(null);
+// Isolated card whose face/corners get data-suit for the preview CSS
+// (production PlayingCard does not render the suit in the corners; the
+// real implementation will render real elements — this is preview-only).
+function SuitedCard({ card }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const face = el.querySelector(".card.face");
+    if (face) {
+      face.dataset.suit = card.suit;
+      face.querySelectorAll(".corner").forEach((c) => { c.dataset.suit = card.suit; });
+    }
+  }, [card]);
+  return (
+    <span ref={ref} style={{ display: "inline-flex" }}>
+      <PlayingCard card={card} size="md" />
+    </span>
+  );
+}
 
+function D1Preview() {
+  const [mode, setMode] = useState("V1");
+  const [caseId, setCaseId] = useState("initial");
+  const [selectedId, setSelectedId] = useState(null);
+  const [info, setInfo] = useState({ w: 0, h: 0, tier: "", strip: null });
+  const handZoneRef = useRef(null);
+  const currentCase = CASES[caseId];
+  const cards = currentCase.cards;
+
+  // Set data-suit on the real Hand DOM + measure the visible fan strip and
+  // the active tier. Re-runs on case/mode change and on resize/rotation
+  // (settled, like Hand.jsx does, so iOS intermediate sizes don't mislead).
   useLayoutEffect(() => {
     let raf = 0;
     let settleTimer = 0;
     const measureNow = () => {
-      const root = rootRef.current;
-      if (!root) return;
-      const wrappers = [...root.querySelectorAll(".hand-card")];
-      wrappers.forEach((wrapper, index) => {
-        const suit = cards[index]?.suit || "";
-        const face = wrapper.querySelector(".card.face");
-        if (face) face.dataset.suit = suit;
-        wrapper.querySelectorAll(".corner").forEach((corner) => { corner.dataset.suit = suit; });
-      });
-      if (wrappers.length > 1) {
-        setStrip(Math.round((wrappers[1].offsetLeft - wrappers[0].offsetLeft) * 10) / 10);
+      const root = handZoneRef.current;
+      if (root) {
+        const wrappers = [...root.querySelectorAll(".hand-card")];
+        wrappers.forEach((wrapper, index) => {
+          const suit = cards[index]?.suit || "";
+          const face = wrapper.querySelector(".card.face");
+          if (face) face.dataset.suit = suit;
+          wrapper.querySelectorAll(".corner").forEach((corner) => { corner.dataset.suit = suit; });
+        });
+        const strip = wrappers.length > 1
+          ? Math.round((wrappers[1].offsetLeft - wrappers[0].offsetLeft) * 10) / 10
+          : null;
+        setInfo((prev) => ({
+          w: window.innerWidth,
+          h: window.innerHeight,
+          tier: tierLabel(window.innerWidth, window.innerHeight),
+          strip: strip === null ? prev.strip : strip,
+        }));
       } else {
-        setStrip(null);
+        setInfo((prev) => ({ ...prev, w: window.innerWidth, h: window.innerHeight, tier: tierLabel(window.innerWidth, window.innerHeight) }));
       }
     };
     const measure = () => {
@@ -121,119 +161,78 @@ function PreviewHand({ cards, mode, selectedId, onSelect, viewId }) {
     };
     measure();
     const observer = new ResizeObserver(measure);
-    if (rootRef.current) observer.observe(rootRef.current);
+    if (handZoneRef.current) observer.observe(handZoneRef.current);
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(settleTimer);
       observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
     };
-  }, [cards, mode, viewId]);
+  }, [cards, mode, caseId]);
 
-  const compact = mode === "B" && strip !== null && strip < 24;
-  return (
-    <div ref={rootRef} className={`d1-hand-wrap mode-${mode}${compact ? " compact" : ""}`}>
-      <div className="d1-strip" data-testid={`strip-${mode}`}>
-        Faixa visível medida: {strip === null ? "a medir..." : `${strip} px`}
-        {mode === "B" ? (compact ? " · reforço ativo" : " · reforço inativo") : ""}
-      </div>
-      <Hand
-        cards={cards}
-        selected={new Set([selectedId])}
-        peekedId={selectedId}
-        onClickCard={(card) => onSelect(card.id)}
-        canInteract={true}
-      />
-    </div>
-  );
-}
-
-function D1Preview() {
-  const [caseId, setCaseId] = useState("initial");
-  const [viewId, setViewId] = useState(defaultView);
-  const [proposal, setProposal] = useState("A");
-  const [selectedId, setSelectedId] = useState(INITIAL_13[4].id);
-  const currentCase = CASES[caseId];
-  const view = VIEWS.find((item) => item.id === viewId) || VIEWS[0];
-  const selectedCard = currentCase.cards.find((card) => card.id === selectedId) || currentCase.cards[0];
-  const proposalInfo = PROPOSALS[proposal];
-
-  const chooseCase = (id) => {
-    setCaseId(id);
-    setSelectedId(CASES[id].cards[0].id);
-  };
+  const mid = cards[Math.floor(cards.length / 2)];
 
   return (
-    <main className="d1-preview" data-view={viewId}>
+    <main className={`d1-preview mode-${mode}`}>
       <header className="d1-header">
-        <h1>D1 — Naipe nas cartas</h1>
-        <p>Comparação do estado atual com três correções possíveis, usando o <strong>Hand</strong> e o <strong>PlayingCard</strong> reais.</p>
+        <h1>D1 — Naipe nas cartas: variantes mobile V1/V2/V3</h1>
+        <p>
+          Escolhe a variante e o caso real, e toca nas cartas do leque.
+          Nos tiers de telemóvel (portrait até 480 px, landscape até 500 px de altura)
+          aplica-se a variante; em tablet/desktop vê-se a proposta A aprovada
+          (rank + naipe nos dois cantos + pip central). Exatamente um indicador
+          de naipe por faixa visível.
+        </p>
       </header>
 
-      <div className="d1-note">
-        <strong>Problema real:</strong> os cantos mostram apenas o número e o naipe só existe no centro. O leque cobre o centro e o canto inferior; em telemóvel, a faixa visível pode descer até 14 px. A cor distingue vermelho de preto, mas não ♥ de ♦ nem ♠ de ♣.
-      </div>
-
-      <section className="d1-controls" aria-label="Casos reais">
+      <section className="d1-controls" aria-label="Variante">
+        <span className="d1-control-label">Variante</span>
+        {Object.entries(MODES).map(([id, m]) => (
+          <button key={id} type="button" className={mode === id ? "active" : ""} onClick={() => setMode(id)}>{m.label}</button>
+        ))}
+      </section>
+      <section className="d1-controls" aria-label="Caso real">
         <span className="d1-control-label">Caso</span>
-        {Object.entries(CASES).map(([id, item]) => (
-          <button key={id} type="button" className={caseId === id ? "active" : ""} onClick={() => chooseCase(id)}>{item.label}</button>
-        ))}
-      </section>
-      <section className="d1-controls" aria-label="Tamanho do ecrã">
-        <span className="d1-control-label">Ecrã</span>
-        {VIEWS.map((item) => (
-          <button key={item.id} type="button" className={viewId === item.id ? "active" : ""} onClick={() => setViewId(item.id)}>{item.label}</button>
-        ))}
-      </section>
-      <section className="d1-controls" aria-label="Proposta">
-        <span className="d1-control-label">Proposta</span>
-        {Object.keys(PROPOSALS).map((id) => (
-          <button key={id} type="button" className={proposal === id ? "active" : ""} onClick={() => setProposal(id)}>{id}</button>
+        {Object.entries(CASES).map(([id, c]) => (
+          <button key={id} type="button" className={caseId === id ? "active" : ""} onClick={() => { setCaseId(id); setSelectedId(null); }}>{c.label}</button>
         ))}
       </section>
 
-      <div className="d1-case-description">
-        <strong>{currentCase.title}</strong>
-        <p>{currentCase.description}</p>
-        <span>Toca numa carta para sincronizar a seleção nas duas mãos. Na proposta C, a carta selecionada aparece ampliada.</span>
-      </div>
+      <p className="d1-readout">
+        Ecrã {info.w}×{info.h} · {info.tier} · faixa visível medida: {info.strip === null ? "a medir…" : `${info.strip} px`}
+      </p>
 
-      <div className="d1-frame-scroll">
-        <div className="d1-frame" style={{ width: view.width }}>
-          <section className="d1-panel">
-            <h2>Atual — apenas o número no canto</h2>
-            <p>O naipe central fica coberto pelas cartas seguintes. A seleção apenas levanta a carta na vertical.</p>
-            <PreviewHand cards={currentCase.cards} mode="current" selectedId={selectedCard.id} onSelect={setSelectedId} viewId={viewId} />
-          </section>
-          <section className="d1-panel d1-proposed">
-            <h2>{proposalInfo.title}</h2>
-            <p>{proposalInfo.description}</p>
-            {proposal === "C" && (
-              <div className="d1-peek">
-                <PlayingCard card={selectedCard} size="lg" />
-                <div><strong>Carta selecionada</strong><span>{selectedCard.isJoker ? "Joker" : `${selectedCard.value} ${selectedCard.suit}`}</span></div>
-              </div>
-            )}
-            <PreviewHand cards={currentCase.cards} mode={proposal} selectedId={selectedCard.id} onSelect={setSelectedId} viewId={viewId} />
-            <p className="d1-tradeoff"><strong>Limitação:</strong> {proposalInfo.tradeoff}</p>
-          </section>
+      <section className="d1-panel">
+        <h2>{MODES[mode].title}</h2>
+        <p>{MODES[mode].description}</p>
+        <p className="d1-case-title">{currentCase.title}</p>
+        <div className="d1-hand-zone" ref={handZoneRef}>
+          <Hand
+            cards={cards}
+            selected={new Set(selectedId ? [selectedId] : [])}
+            peekedId={null}
+            onClickCard={(card) => setSelectedId(selectedId === card.id ? null : card.id)}
+            canInteract={true}
+          />
         </div>
-      </div>
-
-      <section className="d1-proposal-grid">
-        {Object.entries(PROPOSALS).map(([id, item]) => (
-          <article key={id} className={proposal === id ? "active" : ""}>
-            <h3>{item.title}</h3>
-            <p>{item.description}</p>
-            <p><strong>Compromisso:</strong> {item.tradeoff}</p>
-          </article>
-        ))}
+        <p className="d1-hint">Toca numa carta para a selecionar (levanta-a). Roda o telemóvel ou redimensiona a janela para testar a rotação e o threshold entre tiers.</p>
       </section>
 
-      <section className="d1-recommendation">
-        <strong>Recomendação:</strong> usar A como base para todas as cartas. Se quiseres o máximo de legibilidade em telemóvel, a escolha é B. C pode ser um complemento, mas não substitui A ou B porque só mostra uma carta de cada vez.
+      <section className="d1-panel">
+        <h2>Cartas isoladas — primeira, do meio, última e rank 10</h2>
+        <p>A face completa da variante, sem o leque por cima.</p>
+        <div className="d1-isolated">
+          <figure><SuitedCard card={cards[0]} /><figcaption>primeira</figcaption></figure>
+          <figure><SuitedCard card={mid} /><figcaption>do meio</figcaption></figure>
+          <figure><SuitedCard card={cards[cards.length - 1]} /><figcaption>última</figcaption></figure>
+          <figure><SuitedCard card={RANK10} /><figcaption>rank 10 (10♥)</figcaption></figure>
+        </div>
       </section>
-      <p className="d1-footer">Preview temporária: as propostas são aplicadas apenas nesta página. O jogo principal e os componentes de produção não foram alterados.</p>
+
+      <p className="d1-footer">Preview temporária — as variantes existem só nesta página; o jogo em produção não foi alterado.</p>
     </main>
   );
 }

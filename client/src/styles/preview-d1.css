@@ -1,80 +1,130 @@
+/* Preview D1 (Fase 7) — variantes mobile V1/V2/V3 com seletor.
+   Página temporária: todas as regras de variante vivem aqui, scopadas a
+   .d1-preview; a produção não é afetada. Importada DEPOIS de game.css.
+   As variantes usam as mesmas media queries dos tiers de telemóvel da
+   produção — sem flag JS compact (evita threshold flapping). */
+
 html, body, #root { height: auto !important; min-height: 100%; overflow: visible !important; }
 body { overflow: auto !important; background: #010809; }
-.d1-preview { min-height: 100vh; padding: 18px 12px 36px; color: #b8d4d8; font-family: 'Segoe UI', system-ui, sans-serif; }
-.d1-header, .d1-controls, .d1-case-description, .d1-proposal-grid, .d1-recommendation { max-width: 1280px; margin-left: auto; margin-right: auto; }
-.d1-header h1 { margin: 0 0 6px; color: #7fd4d8; font-size: 26px; }
-.d1-header p { margin: 0; color: #5a8a90; font-size: 14px; }
-.d1-note { max-width: 1280px; margin: 14px auto; padding: 12px; border: 1px solid #3d5a66; border-radius: 10px; background: rgba(127,212,216,.06); font-size: 13px; line-height: 1.5; }
-.d1-note strong { color: #e6f4f5; }
-.d1-controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 9px; }
-.d1-control-label { min-width: 58px; color: #5a8a90; font-size: 12px; font-weight: 700; text-transform: uppercase; }
-.d1-controls button { min-height: 44px; padding: 7px 11px; border: 1px solid #3d5a66; border-radius: 8px; background: linear-gradient(180deg, #161618, #050506); color: #b8d4d8; font-weight: 700; }
+
+.d1-preview { min-height: 100vh; padding: 14px 10px 32px; color: #b8d4d8; font-family: 'Segoe UI', system-ui, sans-serif; }
+.d1-header, .d1-controls, .d1-readout, .d1-panel, .d1-footer { max-width: 760px; margin-left: auto; margin-right: auto; }
+.d1-header h1 { margin: 0 0 6px; color: #7fd4d8; font-size: 22px; }
+.d1-header p { margin: 0; color: #5a8a90; font-size: 13px; line-height: 1.5; }
+.d1-controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 10px; }
+.d1-control-label { min-width: 64px; color: #5a8a90; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.d1-controls button { min-height: 44px; padding: 7px 12px; border: 1px solid #3d5a66; border-radius: 8px; background: linear-gradient(180deg, #161618, #050506); color: #b8d4d8; font-weight: 700; font-size: 14px; }
 .d1-controls button.active { border-color: #c8f0f2; background: linear-gradient(180deg, #9fd8dc, #3d5a66); color: #02181a; }
-.d1-case-description { margin-top: 14px; padding: 12px; border-left: 3px solid #7fd4d8; background: rgba(255,255,255,.025); font-size: 13px; line-height: 1.45; }
-.d1-case-description strong { color: #e6f4f5; }
-.d1-case-description p { margin: 5px 0; }
-.d1-case-description span { color: #5a8a90; font-size: 12px; }
-.d1-frame-scroll { max-width: 100%; margin-top: 14px; overflow-x: auto; padding-bottom: 8px; }
-.d1-frame { margin: 0 auto; }
-.d1-panel { margin-bottom: 14px; padding: 12px 8px 8px; border: 1px solid #23383f; border-radius: 12px; background: rgba(0,0,0,.28); }
-.d1-panel h2 { margin: 0 8px 4px; color: #e6f4f5; font-size: 17px; }
-.d1-panel > p { margin: 0 8px 8px; color: #5a8a90; font-size: 12px; line-height: 1.4; }
-.d1-proposed { border-color: #3d5a66; }
-.d1-hand-wrap { position: relative; width: 100%; min-height: 100px; padding-top: 2px; }
-.d1-strip { height: 18px; padding: 0 8px; color: #7fd4d8; font-size: 11px; font-weight: 700; }
+.d1-readout { margin-top: 10px; padding: 8px 10px; border: 1px solid #23383f; border-radius: 8px; background: rgba(127,212,216,.05); color: #7fd4d8; font-size: 12px; font-weight: 700; }
+.d1-panel { margin-top: 12px; padding: 12px 10px 10px; border: 1px solid #23383f; border-radius: 12px; background: rgba(0,0,0,.28); }
+.d1-panel h2 { margin: 0 4px 4px; color: #e6f4f5; font-size: 16px; }
+.d1-panel > p { margin: 0 4px 8px; color: #5a8a90; font-size: 12px; line-height: 1.45; }
+.d1-case-title { color: #b8d4d8 !important; font-weight: 700; }
+.d1-hint { font-size: 11px !important; }
+.d1-hand-zone { width: 100%; margin: 4px 0 2px; }
 .d1-preview .hand { pointer-events: auto !important; }
 .d1-preview .hand .hand-card { pointer-events: auto !important; }
-.d1-preview .mode-A .corner::after,
-.d1-preview .mode-B .corner::after { content: attr(data-suit); display: block; margin-top: 2px; font-size: 12px; font-weight: 900; line-height: 1; }
-.d1-preview .mode-B.compact .hand-card .card .pip { inset: 0 auto 0 0; width: 16px; padding-left: 2px; place-items: center start; font-size: 14px; opacity: 1; }
-.d1-peek { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 10px; }
-.d1-peek .card { width: 72px; height: 106px; flex-shrink: 0; }
-.d1-peek > div { display: flex; flex-direction: column; gap: 4px; color: #e6f4f5; font-size: 14px; }
-.d1-peek span { color: #7fd4d8; font-size: 20px; font-weight: 900; }
-.d1-tradeoff { margin-top: 8px !important; color: #b8d4d8 !important; }
-.d1-proposal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
-.d1-proposal-grid article { padding: 14px; border: 1px solid #23383f; border-radius: 12px; background: rgba(0,0,0,.25); font-size: 13px; line-height: 1.45; }
-.d1-proposal-grid article.active { border-color: #7fd4d8; }
-.d1-proposal-grid h3 { margin: 0 0 8px; color: #9fd8dc; font-size: 16px; }
-.d1-recommendation { margin-top: 14px; padding: 13px; border: 1px solid #7fd4d8; border-radius: 10px; background: rgba(127,212,216,.07); font-size: 13px; line-height: 1.5; }
-.d1-footer { max-width: 1280px; margin: 16px auto 0; color: #5a8a90; font-size: 12px; text-align: center; }
+.d1-isolated { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 8px 0 4px; }
+.d1-isolated figure { margin: 0; text-align: center; }
+.d1-isolated figcaption { margin-top: 6px; color: #5a8a90; font-size: 11px; }
+.d1-footer { margin-top: 16px; color: #5a8a90; font-size: 11px; text-align: center; }
 .d1-error { padding: 20px; color: #f87171; background: #1a0a0a; white-space: pre-wrap; }
 
-.d1-preview[data-view="phone360"] .hand { height: 84px; }
-.d1-preview[data-view="phone360"] .hand-card .card { width: 42px; height: 62px; }
-.d1-preview[data-view="phone360"] .card.size-md .corner .v { font-size: 17px; }
-.d1-preview[data-view="phone360"] .card.size-md .pip { font-size: 22px; }
-.d1-preview[data-view="phone390"] .hand { height: 96px; }
-.d1-preview[data-view="phone390"] .hand-card .card { width: 52px; height: 76px; }
-.d1-preview[data-view="phone390"] .card.size-md .corner .v { font-size: 17px; }
-.d1-preview[data-view="phone390"] .card.size-md .pip { font-size: 22px; }
-.d1-preview[data-view="landscape"] .hand { height: 72px; }
-.d1-preview[data-view="landscape"] .hand-card .card { width: 42px; height: 62px; }
-.d1-preview[data-view="landscape"] .card.size-md .corner .v { font-size: 14px; }
-.d1-preview[data-view="landscape"] .card.size-md .pip { font-size: 22px; }
-.d1-preview[data-view="ipad"] .hand { height: 104px; }
-.d1-preview[data-view="ipad"] .hand-card .card { width: 58px; height: 86px; }
-.d1-preview[data-view="ipad"] .card.size-md .corner .v { font-size: 20px; }
-.d1-preview[data-view="ipad"] .card.size-md .pip { font-size: 28px; }
-.d1-preview[data-view="desktop"] .hand { height: 150px; }
-.d1-preview[data-view="desktop"] .hand-card .card { width: 72px; height: 106px; }
-.d1-preview[data-view="desktop"] .card.size-md .corner .v { font-size: 26px; }
-.d1-preview[data-view="desktop"] .card.size-md .pip { font-size: 35px; }
+/* ---------- Proposta A (tablet/desktop — direção já aprovada) ----------
+   Nos modos V1/V2/V3, FORA dos tiers de telemóvel, a face mostra a
+   proposta A: rank + naipe empilhados nos DOIS cantos + pip central.
+   Dentro dos tiers de telemóvel as regras de variante no FIM deste
+   ficheiro sobrepõem-se a estas (mesma ou maior especificidade, mais abaixo). */
+.d1-preview.mode-V1 .card.face .corner::after,
+.d1-preview.mode-V2 .card.face .corner::after,
+.d1-preview.mode-V3 .card.face .corner::after {
+  content: attr(data-suit);
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1;
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .d1-preview.mode-V1 .card.face .corner::after,
+  .d1-preview.mode-V2 .card.face .corner::after,
+  .d1-preview.mode-V3 .card.face .corner::after { font-size: 16px; }
+}
 
-.d1-preview[data-view="phone360"] .mode-A .corner::after,
-.d1-preview[data-view="phone360"] .mode-B .corner::after { font-size: 11px; }
-.d1-preview[data-view="phone390"] .mode-A .corner::after,
-.d1-preview[data-view="phone390"] .mode-B .corner::after { font-size: 12px; }
-.d1-preview[data-view="landscape"] .mode-A .corner::after,
-.d1-preview[data-view="landscape"] .mode-B .corner::after { font-size: 10px; }
-.d1-preview[data-view="ipad"] .mode-A .corner::after,
-.d1-preview[data-view="ipad"] .mode-B .corner::after { font-size: 14px; }
-.d1-preview[data-view="desktop"] .mode-A .corner::after,
-.d1-preview[data-view="desktop"] .mode-B .corner::after { font-size: 18px; }
+/* ---------- Tiers de telemóvel: as variantes V1/V2/V3 ----------
+   Exatamente UM indicador de naipe por faixa visível do leque.
+   Blocos no fim do ficheiro para ganharem os empates de cascade. */
 
-@media (max-width: 800px) {
-  .d1-preview { padding: 12px 7px 28px; }
-  .d1-header h1 { font-size: 22px; }
-  .d1-proposal-grid { grid-template-columns: 1fr; }
-  .d1-control-label { width: 100%; }
+/* V1 — índice (rank + naipe) só no canto SUPERIOR; pip escondido;
+   canto inferior fica só com o rank. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .d1-preview.mode-V1 .card.face .pip { display: none; }
+  .d1-preview.mode-V1 .card.face .corner.bottom::after { content: none; }
+  .d1-preview.mode-V1 .card.face .corner.top::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 12px; line-height: 1; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .d1-preview.mode-V1 .card.face .pip { display: none; }
+  .d1-preview.mode-V1 .card.face .corner.bottom::after { content: none; }
+  .d1-preview.mode-V1 .card.face .corner.top::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 11px; line-height: 1; }
+}
+
+/* V2 — sem naipe nos cantos (o rank mantém-se no canto, na posição normal);
+   rail de 14 px na borda esquerda com o naipe a meio da altura (tom do rail
+   via background em camadas, sem pseudo-elementos por baixo do conteúdo);
+   pip escondido. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .d1-preview.mode-V2 .card.face {
+    background:
+      linear-gradient(rgba(159,216,220,.12), rgba(159,216,220,.12)) left / 14px 100% no-repeat,
+      linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+  }
+  .d1-preview.mode-V2 .card.face.red {
+    background:
+      linear-gradient(rgba(220,80,80,.14), rgba(220,80,80,.14)) left / 14px 100% no-repeat,
+      linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+  }
+  .d1-preview.mode-V2 .card.face .pip { display: none; }
+  .d1-preview.mode-V2 .card.face .corner.top::after,
+  .d1-preview.mode-V2 .card.face .corner.bottom::after { content: none; }
+  .d1-preview.mode-V2 .card.face::after {
+    content: attr(data-suit);
+    position: absolute; left: 0; top: 0; bottom: 0; width: 14px;
+    display: grid; place-items: center;
+    font-size: 14px; line-height: 1;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .d1-preview.mode-V2 .card.face {
+    background:
+      linear-gradient(rgba(159,216,220,.12), rgba(159,216,220,.12)) left / 14px 100% no-repeat,
+      linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+  }
+  .d1-preview.mode-V2 .card.face.red {
+    background:
+      linear-gradient(rgba(220,80,80,.14), rgba(220,80,80,.14)) left / 14px 100% no-repeat,
+      linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+  }
+  .d1-preview.mode-V2 .card.face .pip { display: none; }
+  .d1-preview.mode-V2 .card.face .corner.top::after,
+  .d1-preview.mode-V2 .card.face .corner.bottom::after { content: none; }
+  .d1-preview.mode-V2 .card.face::after {
+    content: attr(data-suit);
+    position: absolute; left: 0; top: 0; bottom: 0; width: 14px;
+    display: grid; place-items: center;
+    font-size: 13px; line-height: 1;
+  }
+}
+
+/* V3 — índice (rank + naipe) no canto INFERIOR ESQUERDO; canto superior
+   fica só com o rank; pip escondido. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .d1-preview.mode-V3 .card.face .pip { display: none; }
+  .d1-preview.mode-V3 .card.face .corner.top::after { content: none; }
+  .d1-preview.mode-V3 .card.face .corner.bottom { align-items: flex-start; }
+  .d1-preview.mode-V3 .card.face .corner.bottom::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 12px; line-height: 1; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .d1-preview.mode-V3 .card.face .pip { display: none; }
+  .d1-preview.mode-V3 .card.face .corner.top::after { content: none; }
+  .d1-preview.mode-V3 .card.face .corner.bottom { align-items: flex-start; }
+  .d1-preview.mode-V3 .card.face .corner.bottom::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 11px; line-height: 1; }
 }
