@@ -15,6 +15,11 @@ import {
   createEmptyGame, addBot, playBotTurn, playBotContraDecision, dealRound,
 } from "../src/engine/gameEngine.js";
 import { ROUNDS, PHASE } from "../../shared/constants.js";
+import { rigStarterToSeat1 } from "./helpers/dealRig.js";
+
+// A5: deterministic starter (seat1) — the round-0 King-of-Hearts flip is
+// otherwise random per deal.
+rigStarterToSeat1();
 
 const card = (value, suit, id) => ({ id: id || `${value}${suit}-${Math.random()}`, value, suit, isJoker: false });
 const joker = (id = "J1") => ({ id, value: "JKR", suit: "★", isJoker: true });

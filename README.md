@@ -27,8 +27,11 @@ autoritativo e regras partilhadas em `shared/`.
 
 O plano está aprovado. As **Fases 0, 1 e 2 foram executadas e commitadas em
 2026-12-29** (Fase 2: A3/C6/C7/C8 — estado real em `IMPLEMENTATION_PLAN.md`
-secção 2.9; commit `88d1a2e` pushed, deploys verificados). As fases 3–9 não
-avançaram e aguardam instrução explícita do utilizador. Chat está adiado; D1 mobile precisa de
+secção 2.9; commit `88d1a2e` pushed, deploys verificados). A **Fase 3 foi
+executada em 2026-12-29** (A1/A2/A4/A5/A6/C2, A7 verificação e deadlock
+phase=BOT — estado real em `IMPLEMENTATION_PLAN.md` secção 2.10; suite 240/240),
+com o gate apresentado e **sem commit/deploy** à espera de autorização. As fases
+4–9 aguardam instrução explícita do utilizador. Chat está adiado; D1 mobile precisa de
 nova preview; A8 precisa de spike; B7/B9 ficam para a segurança final.
 
 ## Executar localmente
@@ -59,15 +62,18 @@ cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd test
 cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run build
 ```
 
-Baseline mais recente (2026-12-29): **209 testes do servidor passaram
-(209/209)** — 168 após a Fase 0, 188 após a Fase 1 (B1–B6/B8, C1/C4, E2/E3/E8/E9),
-209 após a Fase 2 (A3/C6/C7/C8 — deck e fluxo de turno)
+Baseline mais recente (2026-12-29): **240 testes do servidor passaram
+(240/240)** — 168 após a Fase 0, 188 após a Fase 1 (B1–B6/B8, C1/C4, E2/E3/E8/E9),
+209 após a Fase 2 (A3/C6/C7/C8 — deck e fluxo de turno), 240 após a Fase 3
+(A1/A2/A4/A5/A6/C2, A7 e deadlock phase=BOT — regras centrais; gate apresentado,
+sem commit)
 — e o build do cliente foi concluído; **18/18 checks PWA** contra
-`vite preview` local (última corrida na Fase 1; o cliente não foi alterado na
-Fase 2, por isso não foi re-corrido), sem deploy. Scripts E2E e Puppeteer estão em
+`vite preview` local (corrido na Fase 3 porque o cliente foi alterado), sem deploy. Scripts E2E e Puppeteer estão em
 `D:\Pessoal\tools\browser`; correr em foreground com timeout. Nota: os rate
 limits por IP (B1/B2) partilham o bucket 127.0.0.1 em workflows E2E locais —
-usar as envs `RATE_LIMIT_*_PER_MIN` para os aumentar localmente.
+as envs `RATE_LIMIT_*_PER_MIN` voltam a ter efeito no commit final da Fase 3
+(fix dos handlers que usavam literais fixos — decisão 4.1 do utilizador);
+até esse commit, reiniciar o servidor entre scripts E2E locais evita buckets cheios.
 
 ## Controlos atuais
 

@@ -15,6 +15,12 @@ const { registerGameSocket } = await import("../src/socket/gameSocket.js");
 const { getRoom } = await import("../src/rooms/roomManager.js");
 const { dealRound, setContraMode } = await import("../src/engine/gameEngine.js");
 const { PHASE, CONTRA_MODE } = await import("../../shared/constants.js");
+const { rigStarterToSeat1 } = await import("./helpers/dealRig.js");
+
+// A5: the round-0 starter is now decided by the King-of-Hearts flip (random
+// per deal). These tests assume the host (seat1) starts, so rig the deal
+// shuffle to make the first flipped card a K♥ dealt to seat1.
+rigStarterToSeat1();
 
 let sockCounter = 0;
 function setup() {
@@ -98,9 +104,22 @@ describe("F3 — gameSocket timers", () => {
     const game = getRoom(code);
     // Redeal round 6 (13 cards, 3 sequences): bots are very unlikely to open
     // and go out within the test window, so the round cannot end before the
-    // third strike. The already-armed draw window keeps firing for seat1.
+    // third strike.
     dealRound(game, 6);
     game.initialDiscardOfferPending = false;
+    // A5 rotates the starter (round 6 now starts at nextTurn of the round-0
+    // starter, a bot here) — this test needs the HUMAN's window armed, so put
+    // the turn back on the host with a crafted no-contract hand (so the A1
+    // auto-play policy just draws/discards and never opens or goes out) and
+    // trigger a state emit so syncTurnTimer arms the human window (a direct
+    // dealRound does not emit).
+    game.turn = seatId;
+    game.phase = PHASE.DRAW;
+    const hostSeat = game.players.find(p => p.id === seatId);
+    const scattered = [["2","♠"],["3","♥"],["4","♦"],["5","♣"],["6","♠"],["7","♥"],["8","♦"],["9","♣"],["10","♠"],["J","♥"],["Q","♦"],["K","♣"],["A","♠"]];
+    hostSeat.cards = scattered.map(([v, s], i) => ({ id: `c7h-${i}`, value: v, suit: s, isJoker: false }));
+    const reordered = await emitEvent(host, "action", { code, type: "reorderHand", payload: { cardIds: hostSeat.cards.map(c => c.id) } });
+    assert.equal(reordered.ok, true, `reorderHand trigger failed: ${reordered.error}`);
     // Popup mode so every human window (including contra) uses the short
     // TURN_TIMEOUT_MS instead of the 10s tap-mode contra window.
     setContraMode("popup");

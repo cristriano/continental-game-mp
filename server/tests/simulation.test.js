@@ -12,10 +12,10 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
-import { buildDeck } from "../src/engine/deck.js";
 import {
   createEmptyGame, addBot, playBotTurn, playBotContraDecision,
   nextRound, publicGameStateFor, setReshuffleShuffleForTests,
+  dealRound, setDealShuffleForTests,
 } from "../src/engine/gameEngine.js";
 import { ROUNDS, PHASE } from "../../shared/constants.js";
 
@@ -41,28 +41,11 @@ function seededShuffle(cards, rng) {
   return a;
 }
 
-// Mirrors dealRound but with a seeded deck, so simulations are reproducible.
-function dealSeeded(game, roundIndex, rng) {
-  game.roundIndex = roundIndex;
-  const round = ROUNDS[roundIndex];
-  const deck = seededShuffle(buildDeck(), rng);
-  game.players.forEach(p => { p.cards = []; p.meldedGroups = []; p.hasDropped = false; });
-  let i = 0;
-  for (let c = 0; c < round.cards; c++) {
-    for (const seatId of game.turnOrder) {
-      game.players.find(p => p.id === seatId).cards.push(deck[i++]);
-    }
-  }
-  game.discardPile = [deck[i++]];
-  game.drawPile = deck.slice(i);
-  game.turn = "seat1";
-  game.phase = PHASE.DRAW;
-  game.contra = null;
-  game.finalRanking = null;
-  game.ready = { start: {}, newGame: {} };
-  game.initialDiscardOfferPending = true;
-  game.log = [];
-  return game;
+// Seeds the module-level deal/reshuffle shuffles with the game's RNG stream so
+// the REAL dealRound (A5 flip + rotation included) stays reproducible per seed.
+function seedShuffles(rng) {
+  setDealShuffleForTests((cards) => seededShuffle(cards, rng));
+  setReshuffleShuffleForTests((cards) => seededShuffle(cards, rng));
 }
 
 function newBotGame(roomCode) {
@@ -98,7 +81,9 @@ function playRound(game, { maxSteps = 5000, stallRepeatLimit = 25 } = {}) {
   const seen = new Map();
   while (game.phase !== PHASE.ROUND_END && game.phase !== PHASE.GAME_END) {
     if (++steps > maxSteps) {
-      return { result: "stall", steps, reason: `step budget ${maxSteps} exceeded`, phase: game.phase, turn: game.turn };
+      return { result: "stall", steps, reason: `step budget ${maxSteps} exceeded`, phase: game.phase, turn: game.turn,
+        drawPile: game.drawPile.length, discardPile: game.discardPile.length,
+        hands: game.players.map(p => `${p.id}:${p.cards.length}:${p.hasDropped ? "dropped" : "open"}`) };
     }
     assert.ok(VALID_PHASES.has(game.phase), `invalid phase ${game.phase} at step ${steps}`);
     assert.equal(countAllCards(game), TOTAL_CARDS, `card conservation violated at step ${steps} (round ${game.roundIndex})`);
@@ -128,13 +113,14 @@ function playRound(game, { maxSteps = 5000, stallRepeatLimit = 25 } = {}) {
 // Plays a full 7-round game with one seed. Returns per-round results.
 function playFullGame(seed) {
   const rng = mulberry32(seed);
-  // A3: reshuffles must stay reproducible per seed — inject the same seeded
-  // RNG stream used for the deal (production uses the crypto shuffle).
-  setReshuffleShuffleForTests((cards) => seededShuffle(cards, rng));
+  // A3/A5: reshuffles and the opening deal (including the King-of-Hearts flip)
+  // must stay reproducible per seed — inject the same seeded RNG stream used
+  // for the deal (production uses the crypto shuffle).
+  seedShuffles(rng);
   const game = newBotGame(`SIM${String(seed).slice(-4)}`);
   const rounds = [];
   for (let r = 0; r < ROUNDS.length; r++) {
-    dealSeeded(game, r, rng);
+    dealRound(game, r);
     const res = playRound(game);
     rounds.push({ round: r, ...res });
     if (res.result === "stall") break;
@@ -142,39 +128,45 @@ function playFullGame(seed) {
   return { seed, rounds, finalPhase: game.phase, finalRanking: game.finalRanking, game };
 }
 
-// FINDING F6-L1 (recorded in Phase 0; A3 deck reshuffle landed in Phase 2).
-// An extended soak (F6_SOAK_GAMES=100) found deterministic livelocks in
-// bot-only games. All are no-progress cycles in bot play; none is an
-// exhaustion stall anymore after A3.
+// FINDING F6-L1 (recorded in Phase 0; A3 deck reshuffle landed in Phase 2;
+// re-classified deliberately in Phase 3 after the A1/A2/A5/A6 rule changes).
+// An extended soak (F6_SOAK_GAMES=100) finds deterministic livelocks in
+// bot-only games. After Phase 3, ALL observed stalls are bot decision cycles
+// with a NON-EMPTY draw pile — zero exhaustion stalls (A3 holds).
 //
-// Phase 2 (A3) resolution, verified 2026-12-29 with the seeded reshuffle
-// hook above: the original exhaustion seed (126704) now plays all 7 rounds
-// to GAME_END (reshuffles recycle the discard pile; the silent penalty omit
-// is gone) — see A3_RESOLVED_EXHAUSTION_SEEDS below.
+// Phase 2 (A3) resolution, re-verified in Phase 3: the original exhaustion
+// seed (126704) still plays all 7 rounds to GAME_END — see
+// A3_RESOLVED_EXHAUSTION_SEEDS below.
 //
-// Bot-decision-cycle seeds (Phase 5 scope — A11/A14 bot determinism and
-// randomness; do NOT fix here). Mechanism, traced on 459302: every bot has
-// already opened; the next player buys the discard for free (contra sem
-// multa) and discards the same card back, in a ping-pong, while the rest
-// churn draw/discard. The post-A3 soak also surfaced 4 NEW cycle seeds
-// (443464, 459302, 538492, 586006): A3 intentionally changes deck dynamics,
-// so games that used to bleed hands out via deck exhaustion now keep
-// cycling — the root cause is still bot decision quality, not the deck.
+// Phase 3 re-classification (real values observed with the new rules; the
+// A5 King-of-Hearts flip + starter rotation and the A2 opening offer changed
+// every trajectory): 6 of the 8 previously known cycle seeds no longer stall
+// (253408, 522654, 570168, 443464, 459302, 586006 now play to GAME_END —
+// trajectories changed, NOT a fix), 2 persist (712710, 538492) and the
+// post-Phase-3 soak surfaced 7 new cycle seeds. All 9 below are bot decision
+// cycles (Phase 5 scope — A11/A14 bot determinism and randomness; do NOT fix
+// here). Mechanism (traced in Phase 2 on 459302): bots that already opened
+// buy the discard for free (contra sem multa) and discard the same card back
+// in a ping-pong while the rest churn draw/discard; 134623 additionally
+// exceeds the step budget inside a contra churn. Rate: 9/100 games (8/100
+// post-A3, 5/100 in Phase 0) — input for Fase 5 prioritization.
 const KNOWN_LIVELOCK_SEEDS = [
-  // Original Phase 0 seeds (unchanged trajectories — zero reshuffles):
-  { seed: 253408, round: 6, phase: PHASE.DISCARD, turn: "seat2", drawPile: 58, discardPile: 3 },
-  { seed: 522654, round: 2, phase: PHASE.CONTRA, turn: "seat3", drawPile: 71, discardPile: 21 },
-  { seed: 570168, round: 5, phase: PHASE.DISCARD, turn: "seat2", drawPile: 70, discardPile: 1 },
-  { seed: 712710, round: 5, phase: PHASE.CONTRA, turn: "seat3", drawPile: 60, discardPile: 6 },
-  // New post-A3 soak seeds (bot decision cycles, Phase 5 scope):
-  { seed: 443464, round: 6, phase: PHASE.DISCARD, turn: "seat1", drawPile: 74, discardPile: 9 },
-  { seed: 459302, round: 6, phase: PHASE.DISCARD, turn: "seat1", drawPile: 7, discardPile: 4 },
-  { seed: 538492, round: 6, phase: PHASE.DISCARD, turn: "seat3", drawPile: 3, discardPile: 12 },
-  { seed: 586006, round: 5, phase: PHASE.DISCARD, turn: "seat3", drawPile: 3, discardPile: 6 },
+  // Persistent from earlier phases (values re-observed in Phase 3):
+  { seed: 712710, round: 6, phase: PHASE.CONTRA, turn: "seat1", drawPile: 49, discardPile: 17 },
+  { seed: 538492, round: 5, phase: PHASE.DISCARD, turn: "seat2", drawPile: 7, discardPile: 4 },
+  // New post-Phase-3 soak seeds (bot decision cycles, Phase 5 scope):
+  { seed: 134623, round: 1, phase: PHASE.CONTRA, turn: "seat1", drawPile: 70, discardPile: 6 },
+  { seed: 174218, round: 5, phase: PHASE.DISCARD, turn: "seat4", drawPile: 92, discardPile: 1 },
+  { seed: 372193, round: 6, phase: PHASE.DISCARD, turn: "seat4", drawPile: 41, discardPile: 6 },
+  { seed: 388031, round: 5, phase: PHASE.DISCARD, turn: "seat1", drawPile: 38, discardPile: 11 },
+  { seed: 475140, round: 5, phase: PHASE.DISCARD, turn: "seat3", drawPile: 49, discardPile: 16 },
+  { seed: 681034, round: 6, phase: PHASE.DISCARD, turn: "seat4", drawPile: 41, discardPile: 20 },
+  { seed: 768143, round: 6, phase: PHASE.DISCARD, turn: "seat3", drawPile: 60, discardPile: 11 },
 ];
 // F6-L1 seeds resolved by A3 in Phase 2 — kept as regression proof that deck
 // exhaustion no longer stalls the game. Original record for 126704:
 // stalled in round 6, PHASE.CONTRA, turn seat4, drawPile 0, discardPile 26.
+// Re-verified in Phase 3: still plays all 7 rounds to GAME_END.
 const A3_RESOLVED_EXHAUSTION_SEEDS = [126704];
 const KNOWN_LIVELOCK_SEED_SET = new Set(KNOWN_LIVELOCK_SEEDS.map(k => k.seed));
 
@@ -186,13 +178,15 @@ describe("F6 — seeded full-game simulations", () => {
     assert.deepEqual(a.rounds.map(r => r.steps), b.rounds.map(r => r.steps));
   });
 
-  test("nextRound transitions from ROUND_END to the next deal", () => {
+  test("nextRound transitions from ROUND_END to the next deal (bot-only room: no humans to vote)", () => {
     const rng = mulberry32(777);
+    seedShuffles(rng);
     const game = newBotGame("SIMNext");
-    dealSeeded(game, 0, rng);
+    dealRound(game, 0);
     const res = playRound(game);
     assert.notEqual(res.result, "stall", "round 0 must complete to exercise nextRound");
     assert.equal(game.phase, PHASE.ROUND_END);
+    // A6: a bot-only room has no human voters, so it advances immediately.
     nextRound(game);
     assert.equal(game.roundIndex, 1, "nextRound advances the round index");
     assert.equal(game.phase, PHASE.DRAW, "next round starts in the draw phase");
@@ -263,9 +257,10 @@ describe("F6 — seeded full-game simulations", () => {
 
   test("spectator public state during simulation never leaks private cards", () => {
     const rng = mulberry32(999);
+    seedShuffles(rng);
     const game = newBotGame("SIMPub");
     game.inviteToken = "secret-token";
-    dealSeeded(game, 0, rng);
+    dealRound(game, 0);
     for (let i = 0; i < 40 && game.phase !== PHASE.ROUND_END && game.phase !== PHASE.GAME_END; i++) {
       const current = game.players.find(p => p.id === game.turn);
       if (game.phase === PHASE.CONTRA) playBotContraDecision(game, current.id);

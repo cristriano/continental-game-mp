@@ -7,14 +7,16 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 dependências, riscos, referências de código e gates detalhados.
 
 - **Estado:** Fases 0, 1 e 2 executadas e commitadas em 2026-12-29 (ver secções
-  abaixo); trigger B5 V2 na UI em produção (`3be43b1`). Fases 3–9 por iniciar,
-  à espera de instrução explícita do utilizador.
+  abaixo); trigger B5 V2 na UI em produção (`3be43b1`). **Fase 3 executada em
+  2026-12-29 (gate apresentado, sem commit/deploy — ver secção abaixo)**;
+  Fases 4–9 por iniciar, à espera de instrução explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
   respetivo gate; não avançar para a Fase 1 sem nova instrução explícita.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 3 preparado**
-  (2026-12-29); a Fase 3 corre numa sessão nova.
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 3 executado**
+  (2026-12-29); o prompt da Fase 4 prepara-se quando o utilizador mandar avançar
+  (regra de transição).
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
@@ -213,6 +215,66 @@ dependências, riscos, referências de código e gates detalhados.
   pushed** (Vercel HTTP 200, asset inalterado por o cliente não ter mudado no
   push; Render `/health` OK em 2 verificações espaçadas). Este commit de docs
   regista o push. Fase 3 só com nova instrução explícita.
+
+### Fase 3 — execução real (2026-12-29; gate apresentado, sem commit/deploy)
+
+Detalhe completo em `IMPLEMENTATION_PLAN.md` secção 2.10. Resumo:
+
+- **Decisões do utilizador antes de implementar:** A1 política completa numa só
+  janela de timeout; A5 rotação no mesmo sentido da TURN_ORDER (vizinho da
+  direita); A5 flip do K♥ **com animação no cliente**; A6 bots auto-prontos;
+  mudanças de cliente autorizadas **com preview temporária em produção**.
+- **Servidor:** A1 (auto-play abre contrato, encaixa em melds públicos, sai se a
+  mão esvaziar, senão descarta a menos útil — tudo numa janela; helpers de
+  botAI reutilizados); A2 (bots no fluxo da oferta inicial como humanos, fila de
+  contra com `afterAction:"drawDeck"`); A5 (`dealRound`: flip K♥ na ronda 0 com
+  cartas viradas de volta ao baralho + `game.openingFlip` público; rotação do
+  starter por `nextTurn` nas rondas seguintes; `starterSeatId`; desempate de
+  exhaustão a partir do starter; `setDealShuffleForTests` + `tests/helpers/dealRig.js`);
+  A6 (voto unânime `ready.nextRound`, bots auto-prontos, sala só-bots avança);
+  C2 (`buildFinalRanking` exportado com cascata de 3 níveis + `wentOutByRound` +
+  posições partilhadas `tied`; log de vitória partilhada); deadlock phase=BOT
+  (`normalizeActiveSeatPhase` em `join_room`/`reconnect_room`). A4 sem código
+  novo (matriz de regressão já existia + caminhos auto-play/bot adicionados);
+  A7 só verificação (`deck.test.js`).
+- **Cliente (backward-compatible):** `OpeningFlipOverlay.jsx` (novo, montado em
+  `App.jsx`, CSS no fim de `game.css`); `GameModals.jsx` com voto A6 no modal de
+  fim de mão e ranking C2 do servidor no fim de jogo (fallback local); preview
+  `preview-fase3.html` + `src/preview-fase3.jsx` + input `previewFase3`.
+- **Verificação executada:** suite **240/240** (209 + 31 novos); build OK; PWA
+  **18/18** local; E2E `flows-test` OK sem erros, `home-test` 11/11,
+  `contra-tap-test` ALL OK (cada um contra servidor fresco); soak
+  `F6_SOAK_GAMES=100` **0 stalls não registados**; smoke da preview local sem
+  erros de página.
+- **F6-L1 reclassificado com valores reais:** 9/100 jogos com stall, **todos
+  ciclos de bots com baralho não vazio (zero exhaustão)**; 6 das 8 seeds
+  antigas deixaram de estalar (trajetória, não correção), 2 persistem, 7 novas;
+  `KNOWN_LIVELOCK_SEEDS` atualizado; scope continua Fase 5 (A11/A14).
+- **Findings registados (fora de scope):** (1) bug pré-existente Fase 1 —
+  constantes `RL_*` definidas mas handlers usavam literais fixos — **corrigido
+  por decisão do utilizador (4.1), entra no commit final** (6 call sites passam
+  a usar `RL_*`, defaults inalterados; verificado com E2E repetidos no mesmo
+  servidor); (2) C2 nível 2 inalcançável em jogo real com a
+  pontuação atual (implementado como rede de segurança); (3) PHASE.BOT
+  inalcançável no modo tap (fix cobre popup + futura prova); (4) humano
+  desligado bloqueia o voto até conversão em bot (mesma semântica do Novo Jogo).
+- **Decisões do utilizador sobre a preview:** variantes 2–5 da v1 **aprovadas**;
+  variante 1 (flip em tira) **rejeitada** — pedidas cartas a saírem do baralho,
+  a voarem para a zona do jogador, pousando à frente dele e **empilhando** até
+  ao K♥. Implementada como **preview v2** (voos `.card-flight` do baralho para
+  `[data-player-seat]`, pilhas por seat, K♥ dourado, fade-out; tudo
+  `pointer-events:none`), verificada com smoke dedicado + screenshots e
+  E2E/PWA re-corridos verdes. 4.2 — duração do overlay **manter** (sem limite).
+- **Revisão independente do gate (agente read-only `explore`):** veredito
+  **APROVADO COM RESERVAS, sem bloqueadores**; finding m1 (flake teórico no
+  teste de auto-play) corrigido na sequência (mão craftada, suite 240/240
+  re-verificada); m2 (duração do overlay) resolvido por decisão do utilizador
+  (4.2 manter); negativos de scope
+  confirmados por `git status`/`git diff --stat`.
+- **Commits:** preview v1 `d40d9a5` e preview v2 `b5f5ac2` (só cliente) pushed
+  com autorização; **preview v2 aprovada pelo utilizador**. **Commit final
+  criado com autorização** (servidor + testes + docs + fix RL_* + remoção da
+  página de preview); push final pendente de nova autorização.
 
 ### Restrições que não podem ser perdidas
 

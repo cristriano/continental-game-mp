@@ -11,6 +11,12 @@ import {
   requestStartGame, drawDeck, drawDiscard, discardCard, nextRound, reconnectHuman, passContra,
   autoPlayTurn, buyContra, setContraMode, convertHumanToBot, meldCards, reorderHand,
 } from "../src/engine/gameEngine.js";
+import { rigStarterToSeat1 } from "./helpers/dealRig.js";
+
+// A5: the round-0 starter is now decided by the King-of-Hearts flip (random
+// per deal). These tests assume seat1 (Alice) starts, so rig the deal shuffle
+// to make the first flipped card a K♥ dealt to seat1.
+rigStarterToSeat1();
 
 const card = (value, suit, extra = {}) => ({ id: `${value}${suit}-${Math.random()}`, value, suit, isJoker: false, ...extra });
 const joker = (id = "J1") => ({ id, value: "JKR", suit: "★", isJoker: true });
@@ -482,13 +488,27 @@ describe("turn timer — autoPlayTurn", () => {
     const { game, a } = newFullGame();
     drawDeck(game, a.id);
     assert.equal(game.phase, PHASE.DISCARD);
-    const before = game.players.find(p => p.id === a.id).cards.length;
+    // Craft a no-contract hand: with A1 the auto-play policy would otherwise
+    // open a valid contract if the dealt hand happened to contain one (the
+    // rigged deal is deterministic today, but the test should not depend on it).
+    const me = game.players.find(p => p.id === a.id);
+    me.cards = [
+      { id: "np1", value: "2", suit: "♠", isJoker: false },
+      { id: "np2", value: "4", suit: "♥", isJoker: false },
+      { id: "np3", value: "6", suit: "♦", isJoker: false },
+      { id: "np4", value: "8", suit: "♣", isJoker: false },
+      { id: "np5", value: "10", suit: "♠", isJoker: false },
+      { id: "np6", value: "3", suit: "♥", isJoker: false },
+      { id: "np7", value: "5", suit: "♦", isJoker: false },
+      { id: "np8", value: "7", suit: "♣", isJoker: false },
+    ];
+    const before = me.cards.length;
     const topBefore = game.discardPile[0].id;
 
     assert.ok(autoPlayTurn(game));
 
-    const me = game.players.find(p => p.id === a.id);
     assert.equal(me.cards.length, before - 1);
+    assert.equal(me.hasDropped, false, "no contract in hand -> nothing opened");
     assert.notEqual(game.discardPile[0].id, topBefore, "a new card was discarded");
     assert.notEqual(game.turn, a.id);
   });

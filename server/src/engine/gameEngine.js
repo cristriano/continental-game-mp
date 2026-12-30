@@ -58,6 +58,9 @@ export function createEmptyGame(roomCode) {
     roundIndex: 0,
     turn: "seat1",
     turnOrder: [...TURN_ORDER],
+    starterSeatId: null, // A5: who starts the current round (K♥ flip on round 0, rotation after)
+    openingFlip: null, // A5: round-0 flip sequence (public info) for the client animation
+    wentOutByRound: {}, // C2: roundIndex -> seatId that went out (null when the round ended by exhaustion)
     drawPile: [],
     discardPile: [],
     log: [],
@@ -67,7 +70,7 @@ export function createEmptyGame(roomCode) {
     contra: null,
     initialDiscardOfferPending: false,
     finalRanking: null,
-    ready: { start: {}, newGame: {} },
+    ready: freshReady(),
     turnTimeoutStrikes: {}, // C7: consecutive turn-timeout failures per human seat (reset when the human acts)
     players: [makeSeat("seat1"), makeSeat("seat2"), makeSeat("seat3"), makeSeat("seat4")],
     spectators: new Set(), // socketIds of non-playing observers
@@ -104,6 +107,8 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     roundIndex: game.roundIndex,
     turn: game.turn,
     turnOrder: game.turnOrder,
+    starterSeatId: game.starterSeatId ?? null, // A5
+    openingFlip: game.openingFlip ?? null, // A5: public flip sequence for the client animation
     discardTop: game.discardPile[0] || null,
     discardCount: game.discardPile.length,
     log: game.log.slice(0, LOG_PUBLIC_CAP),
@@ -259,10 +264,34 @@ export function convertHumanToBot(game, seatId, { reason = "reconnect_grace" } =
   return true;
 }
 
+// Phase 3 deadlock fix (user decision recorded in Phase 2): when a human
+// claims or reclaims the seat whose turn is in progress while phase=BOT (the
+// popup-mode bot window set by continueAfterContra), the game would deadlock —
+// assertTurn rejects every human action in PHASE.BOT and syncTurnTimer arms
+// no auto-play for it. Normalize BOT -> DRAW so the human gets a fresh draw
+// window. No-op in tap mode (PHASE.BOT is unreachable there) and whenever the
+// current seat is not a human. Called from the join_room/reconnect_room
+// handlers before the state emit (which re-syncs the turn timer).
+export function normalizeActiveSeatPhase(game) {
+  const current = game.players.find(p => p.id === game.turn);
+  if (current && current.type === "human" && game.phase === PHASE.BOT) {
+    game.phase = PHASE.DRAW;
+    logEvent(game, `${current.name} assumiu o lugar a meio da vez — janela de compra reaberta.`, { type: "phase_normalized", playerId: current.id });
+  }
+  return game;
+}
+
+// A6: ready votes exist for start, new game and next round. freshReady()
+// builds a clean ballot; ensureReady() upgrades legacy/partial shapes.
+function freshReady() {
+  return { start: {}, newGame: {}, nextRound: {} };
+}
+
 function ensureReady(game) {
-  if (!game.ready) game.ready = { start: {}, newGame: {} };
+  if (!game.ready) game.ready = freshReady();
   if (!game.ready.start) game.ready.start = {};
   if (!game.ready.newGame) game.ready.newGame = {};
+  if (!game.ready.nextRound) game.ready.nextRound = {};
   return game.ready;
 }
 
@@ -292,7 +321,10 @@ export function startGame(game) {
   game.roundIndex = 0;
   game.scores = Array(7).fill(null);
   game.finalRanking = null;
-  game.ready = { start: {}, newGame: {} };
+  game.starterSeatId = null;
+  game.openingFlip = null;
+  game.wentOutByRound = {};
+  game.ready = freshReady();
   return dealRound(game, 0);
 }
 
@@ -326,6 +358,52 @@ export function requestNewGame(game, playerId) {
   return game;
 }
 
+// A5: the opening deal shuffle is injectable for the same reason as the
+// reshuffle shuffle — seeded simulations stay reproducible and tests that
+// need a deterministic starter can rig the deck (tests/helpers/dealRig.js).
+let dealShuffle = shuffle;
+export function setDealShuffleForTests(fn) {
+  dealShuffle = typeof fn === "function" ? fn : shuffle;
+}
+
+// A5 (round 0): flip cards from the top of the deck, one per player cycling
+// through turn order, until a King of Hearts appears. The player who receives
+// it starts the round; every flipped card returns to the deck (reshuffled, so
+// no positional information survives into the deal). The full sequence is
+// recorded in game.openingFlip — public information in the real game — so the
+// client can animate it (approved visual) and everyone sees the same cards.
+function flipForKingOfHearts(game) {
+  const order = game.turnOrder;
+  const flipped = [];
+  let starter = order[0];
+  let found = false;
+  let i = 0;
+  while (game.drawPile.length > 0 && i < 1000) {
+    const card = game.drawPile.shift();
+    const seatId = order[i % order.length];
+    flipped.push({ card, seatId });
+    i++;
+    if (card.value === "K" && card.suit === "♥") { starter = seatId; found = true; break; }
+  }
+  game.drawPile = dealShuffle([...game.drawPile, ...flipped.map(f => f.card)]);
+  game.flipSeq = (game.flipSeq || 0) + 1;
+  game.openingFlip = { id: `flip-${game.flipSeq}`, cards: flipped, starterSeatId: starter };
+  const starterName = getPlayer(game, starter).name;
+  logEvent(game, found
+    ? `A virar cartas para definir o inicial: Rei de Copas na ${flipped.length}.ª carta — ${starterName} começa a mão.`
+    : `A virar cartas para definir o inicial: nenhum Rei de Copas saiu — ${starterName} começa por omissão.`,
+  { type: "opening_flip", starterSeatId: starter, flips: flipped.length });
+  return starter;
+}
+
+// Turn order of a round derived from its starting player (A5) — used where
+// the old code assumed a fixed seat1 (e.g. the exhaustion tie-break).
+function rotatedOrder(game, starterId) {
+  const idx = game.turnOrder.indexOf(starterId);
+  if (idx < 0) return game.turnOrder;
+  return [...game.turnOrder.slice(idx), ...game.turnOrder.slice(0, idx)];
+}
+
 export function dealRound(game, roundIndex) {
   // C4: bounds check — roundIndex must be an integer within ROUNDS and the
   // deck must hold enough cards for the deal (4 hands + opening discard).
@@ -334,15 +412,30 @@ export function dealRound(game, roundIndex) {
   }
   game.roundIndex = roundIndex;
   const round = ROUNDS[roundIndex];
+  // Log/events reset up front so the A5 flip lines survive into the new round
+  // log (the round header is unshifted on top at the end, newest first).
+  game.log = [];
+  game.events = [];
+  game.eventSeq = 0;
   // A3/C6: the deal also draws from game.drawPile through the same
   // reshuffle-aware primitive as every other draw path. The C4 bounds check
   // below guarantees enough cards, so the null guards are defense-in-depth
   // and always fail loud (never a silent short deal).
-  game.drawPile = shuffle(buildDeck());
+  game.drawPile = dealShuffle(buildDeck());
   const needed = round.cards * game.turnOrder.length + 1;
   if (game.drawPile.length < needed) {
     throw new GameError(ERR.INVALID_ROUND, "Baralho insuficiente para distribuir a ronda");
   }
+  // A5: starting player, derived from state instead of a fixed seat1.
+  // Round 0 — flip until a King of Hearts appears (flipForKingOfHearts).
+  // Later rounds — the starter rotates to the right: the next seat in
+  // TURN_ORDER, the same direction play runs (the client maps "next in turn
+  // order" to the physically right neighbour), without inverting play.
+  game.openingFlip = null;
+  const starter = roundIndex === 0
+    ? flipForKingOfHearts(game)
+    : (game.starterSeatId ? nextTurn(game, game.starterSeatId) : game.turnOrder[0]);
+  game.starterSeatId = starter;
   game.players.forEach(p => { p.cards = []; p.meldedGroups = []; p.hasDropped = false; });
   game.discardPile = [];
   const dealOne = () => {
@@ -354,15 +447,13 @@ export function dealRound(game, roundIndex) {
     for (const seatId of game.turnOrder) getPlayer(game, seatId).cards.push(dealOne());
   }
   game.discardPile = [dealOne()];
-  game.turn = "seat1";
+  game.turn = starter;
   game.phase = PHASE.DRAW;
   game.contra = null;
   game.finalRanking = null;
-  game.ready = { start: {}, newGame: {} };
+  game.ready = freshReady();
   game.initialDiscardOfferPending = true;
-  game.log = [`${round.label} — ${round.cards} cartas. ${label(game.discardPile[0])} abre o descarte.`];
-  game.events = [];
-  game.eventSeq = 0;
+  game.log.unshift(`${round.label} — ${round.cards} cartas. ${label(game.discardPile[0])} abre o descarte. ${getPlayer(game, starter).name} começa.`);
   return game;
 }
 
@@ -419,14 +510,18 @@ export function drawFromDeck(game, playerId) {
 function endRoundByExhaustion(game) {
   let winnerId = null;
   let bestPoints = Infinity;
-  for (let i = 0; i < game.turnOrder.length; i++) {
-    const p = getPlayer(game, game.turnOrder[i]);
+  // A5: the turn-order tie-break is derived from the round's starting player
+  // (game.starterSeatId) instead of assuming a fixed seat1.
+  const order = game.starterSeatId ? rotatedOrder(game, game.starterSeatId) : game.turnOrder;
+  for (const seatId of order) {
+    const p = getPlayer(game, seatId);
     if (p.type === "empty") continue;
     const points = p.cards.reduce((sum, c) => sum + cardPoints(c), 0);
     if (points < bestPoints) { bestPoints = points; winnerId = p.id; }
   }
   logEvent(game, "Baralho esgotado sem cartas suficientes — a mão termina e é pontuada.", { type: "deck_exhaustion" });
-  if (winnerId) return endRound(game, winnerId);
+  // Nobody went out on exhaustion — recorded as null for the C2 tie-break.
+  if (winnerId) return endRound(game, winnerId, { wentOut: false });
   return game;
 }
 
@@ -710,11 +805,24 @@ export function playBotTurn(game, botId) {
   if (bot.type !== "bot") return game;
   const round = ROUNDS[game.roundIndex];
   if (game.phase === PHASE.BOT || game.phase === PHASE.DRAW) {
-    if (game.initialDiscardOfferPending && game.discardPile[0]) {
-      game.initialDiscardOfferPending = false;
-    }
     const source = chooseDrawSource(bot.cards, game.discardPile[0], round);
-    if (source === "discard" && game.discardPile.length) {
+    if (game.initialDiscardOfferPending && game.discardPile[0]) {
+      // A2: bots follow the same opening-discard flow as humans instead of
+      // silently skipping the offer — they take the initial card directly
+      // when their draw heuristic wants it, or draw from the deck, which
+      // opens the contra queue for the other players (startInitialDiscardOffers,
+      // afterAction "drawDeck" — the bot auto-draws once the queue resolves).
+      if (source === "discard") {
+        game.initialDiscardOfferPending = false;
+        const card = game.discardPile.shift();
+        bot.cards.push(card);
+        logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`, { type: "draw", source: "discard", playerId: bot.id, cardId: card.id });
+      } else {
+        // Mirror drawDeck: the offer is consumed once the queue opens.
+        game.initialDiscardOfferPending = false;
+        return startInitialDiscardOffers(game, game.discardPile[0], bot.id, "drawDeck");
+      }
+    } else if (source === "discard" && game.discardPile.length) {
       const card = game.discardPile.shift();
       bot.cards.push(card);
       logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`, { type: "draw", source: "discard", playerId: bot.id, cardId: card.id });
@@ -748,11 +856,13 @@ export function playBotTurn(game, botId) {
 }
 
 // Turn timer: when a human runs out of time on a decision window (draw,
-// discard or contra), play that single action automatically so an idle or
+// discard or contra), play that window automatically so an idle or
 // disconnected player never deadlocks the table. Draw -> draw from the deck
 // (the single draw path reshuffles the discard when the deck is empty, or
-// ends the round scored on total exhaustion); discard -> discard the least
-// useful card (same heuristic the bots use); contra -> pass.
+// ends the round scored on total exhaustion); contra -> pass; discard -> the
+// A1 approved shared policy, executed in full within this one timeout window
+// (user decision, Phase 3): open a valid contract, place cards on public
+// melds, go out if the hand empties, otherwise discard the least useful card.
 // Returns true if a move was made.
 export function autoPlayTurn(game) {
   const player = getPlayer(game, game.turn);
@@ -765,7 +875,27 @@ export function autoPlayTurn(game) {
     return true;
   }
   if (game.phase === PHASE.DISCARD) {
-    const card = chooseBestDiscard(player.cards, ROUNDS[game.roundIndex]);
+    const round = ROUNDS[game.roundIndex];
+    if (!player.hasDropped) {
+      // A1: reuse the botAI contract search instead of duplicating logic.
+      const result = findContractMelds(player.cards, round);
+      const contractIds = result.valid ? result.melds.flatMap(g => g.cards.map(c => c.id)) : [];
+      // The 18-card opening cap (A8 — Phase 4 spike) still applies: a
+      // contract above the cap cannot be opened by anyone, so auto-play
+      // skips it and falls through to place/discard.
+      if (result.valid && contractIds.length <= 18) {
+        logEvent(game, `Tempo esgotado: ${player.name} abre o contrato automaticamente.`);
+        meldCards(game, player.id, contractIds);
+        if (game.phase !== PHASE.DISCARD) return true; // hand emptied — round ended
+      }
+    }
+    game = tryAutoPlaceOnMelds(game, player.id);
+    if (player.hasDropped && player.cards.length === 0) {
+      logEvent(game, `Tempo esgotado: ${player.name} ficou sem cartas e vence a mão.`);
+      endRound(game, player.id);
+      return true;
+    }
+    const card = chooseBestDiscard(player.cards, round);
     if (!card) return false;
     logEvent(game, `Tempo esgotado: ${player.name} descarta ${label(card)} automaticamente.`);
     discardCard(game, player.id, card.id);
@@ -785,32 +915,69 @@ function scoreTotals(game) {
   );
 }
 
-function buildFinalRanking(game) {
+// C2: final ranking with the approved mixed tie-break cascade — (1) fewer
+// points in the last round (round 7); (2) if still tied, the player who went
+// out in that round ranks higher; (3) if still tied, shared victory (same
+// position, flagged tied). Exported for tests (mirrors the setContraMode
+// test-hook pattern); endRound is the production caller.
+export function buildFinalRanking(game) {
   const totals = scoreTotals(game);
-  return game.players
+  const lastIdx = ROUNDS.length - 1;
+  const lastScores = game.scores?.[lastIdx] || [];
+  const wentOutLast = game.wentOutByRound?.[lastIdx] ?? null;
+  const entries = game.players
     .map((p, index) => ({
       playerId: p.id,
       name: p.name,
       type: p.type,
       total: totals[index] ?? 0,
       index,
+      lastRoundPoints: lastScores[index] ?? 0,
+      wentOutLastRound: p.id === wentOutLast,
     }))
     .filter(p => p.type !== "empty")
-    .sort((a, b) => (a.total - b.total) || (a.index - b.index));
+    .sort((a, b) =>
+      (a.total - b.total) ||
+      (a.lastRoundPoints - b.lastRoundPoints) ||
+      ((b.wentOutLastRound ? 1 : 0) - (a.wentOutLastRound ? 1 : 0)));
+  // Assign positions; a full tie across all three levels shares the position.
+  let position = 1;
+  const positioned = entries.map((e, i) => {
+    if (i > 0) {
+      const prev = entries[i - 1];
+      const fullTie = e.total === prev.total &&
+        e.lastRoundPoints === prev.lastRoundPoints &&
+        e.wentOutLastRound === prev.wentOutLastRound;
+      if (!fullTie) position = i + 1;
+    }
+    return { ...e, position };
+  });
+  const perPosition = {};
+  for (const e of positioned) perPosition[e.position] = (perPosition[e.position] || 0) + 1;
+  return positioned.map(e => ({ ...e, tied: perPosition[e.position] > 1 }));
 }
 
-export function endRound(game, winnerId) {
+export function endRound(game, winnerId, { wentOut = true } = {}) {
   const winnerIdx = game.players.findIndex(p => p.id === winnerId);
   const roundScores = game.players.map((p, i) => i === winnerIdx ? 0 : p.cards.reduce((sum,c)=>sum+cardPoints(c),0));
   game.scores[game.roundIndex] = roundScores;
+  // C2: record who went out in this round (null when it ended by deck
+  // exhaustion — nobody went out) for the final tie-break.
+  if (!game.wentOutByRound) game.wentOutByRound = {};
+  game.wentOutByRound[game.roundIndex] = wentOut ? winnerId : null;
   const isLastRound = game.roundIndex >= ROUNDS.length - 1;
   game.phase = isLastRound ? PHASE.GAME_END : PHASE.ROUND_END;
   game.contra = null;
   game.finalRanking = isLastRound ? buildFinalRanking(game) : null;
   const roundWinner = getPlayer(game,winnerId).name;
   if (isLastRound) {
-    const champion = game.finalRanking?.[0]?.name || roundWinner;
-    logEvent(game, `${roundWinner} venceu a mão. ${champion} venceu o jogo!`, { type: "game_end", winnerId });
+    const champions = (game.finalRanking || []).filter(e => e.position === 1);
+    if (champions.length > 1) {
+      logEvent(game, `${roundWinner} venceu a mão. Vitória partilhada entre ${champions.map(c => c.name).join(" e ")}!`, { type: "game_end", winnerId, shared: true });
+    } else {
+      const champion = champions[0]?.name || roundWinner;
+      logEvent(game, `${roundWinner} venceu a mão. ${champion} venceu o jogo!`, { type: "game_end", winnerId });
+    }
   } else {
     logEvent(game, `${roundWinner} venceu a mão.`, { type: "round_end", winnerId });
   }
@@ -825,7 +992,22 @@ export function nextRound(game, playerId = null) {
     return requestNewGame(game, playerId);
   }
   if (game.phase !== PHASE.ROUND_END) throw new GameError(ERR.ROUND_IN_PROGRESS, "A mão ainda está em jogo");
-  return dealRound(game, game.roundIndex + 1);
+  // A6: the next round requires a unanimous vote of every human seat — bots
+  // are auto-ready, mirroring the new-game vote (user decision, Phase 3).
+  // A room with no humans at all (bot-only simulations) has nobody to wait
+  // for and advances immediately. A disconnected human seat blocks the vote
+  // until the reconnect grace converts it to a bot (same as the new-game vote).
+  if (!playerId) {
+    return humanSeats(game).length === 0 ? dealRound(game, game.roundIndex + 1) : game;
+  }
+  const player = getPlayer(game, playerId);
+  if (player.type !== "human") throw new GameError(ERR.HUMANS_ONLY, "Só os humanos podem ficar prontos");
+  const ready = ensureReady(game);
+  const wasReady = !!ready.nextRound[playerId];
+  ready.nextRound[playerId] = true;
+  if (!wasReady) logEvent(game, `${player.name} está pronto para a próxima mão (${readyCount(game, "nextRound")}/${readyNeeded(game)}).`);
+  if (allHumansReady(game, "nextRound")) return dealRound(game, game.roundIndex + 1);
+  return game;
 }
 
 function getPlayer(game, playerId) {

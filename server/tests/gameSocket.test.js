@@ -14,6 +14,12 @@ import { makeFakeIo, makeFakeSocket, emitEvent, fireEvent } from "./helpers/mock
 const { registerGameSocket } = await import("../src/socket/gameSocket.js");
 const { getRoom } = await import("../src/rooms/roomManager.js");
 const { PHASE } = await import("../../shared/constants.js");
+const { rigStarterToSeat1 } = await import("./helpers/dealRig.js");
+
+// A5: the round-0 starter is now decided by the King-of-Hearts flip (random
+// per deal). These tests assume the host (seat1) starts, so rig the deal
+// shuffle to make the first flipped card a K♥ dealt to seat1.
+rigStarterToSeat1();
 
 let sockCounter = 0;
 function setup() {

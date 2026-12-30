@@ -1,7 +1,7 @@
 // F2 — round end, scoring and GAME_END characterization/regression tests.
-// Records current behavior (including the current seat-index tiebreak, which
-// C2 will change in Phase 3, and the no-final-discard exit paths, which A4
-// will extend). Nothing here changes rules.
+// Phase 3 updated the C2 tie-break characterization (mixed cascade) and the
+// nextRound test (A6 unanimous vote); the A4 exit-path matrix below is the
+// regression coverage required by the Phase 3 gate.
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +13,10 @@ import {
 } from "../src/engine/gameEngine.js";
 import { cardPoints } from "../src/engine/scoring.js";
 import { ROUNDS, PHASE } from "../../shared/constants.js";
+import { rigStarterToSeat1 } from "./helpers/dealRig.js";
+
+// A5: deterministic starter (seat1) for the tests below.
+rigStarterToSeat1();
 
 const card = (value, suit, id) => ({ id: id || `${value}${suit}-${Math.random()}`, value, suit, isJoker: false });
 const joker = (id = "J1") => ({ id, value: "JKR", suit: "★", isJoker: true });
@@ -81,15 +85,23 @@ describe("F2 — endRound scoring", () => {
     assert.ok(game.log.some(m => m.includes("venceu o jogo")));
   });
 
-  test("final ranking tiebreak is currently the seat index (C2 will change this)", () => {
+  test("C2 level 2: equal totals and equal round-7 points — who went out in round 7 ranks higher", () => {
     const { game, a, b } = fullGame(6);
     game.scores = [null, null, null, null, null, null, null];
-    // Equal totals for Alice (seat1) and Bob (seat2): both 0 points.
+    // Equal totals for Alice (seat1) and Bob (seat2): both 0 points, and equal
+    // round-7 points (everyone holds an empty hand -> 0). Alice goes out
+    // (endRound winner), Bob does not — the C2 cascade ranks Alice first.
     game.players.forEach(p => { p.cards = []; });
     endRound(game, a.id);
     assert.equal(game.phase, PHASE.GAME_END);
     const ids = game.finalRanking.map(r => r.playerId);
-    assert.ok(ids.indexOf(a.id) < ids.indexOf(b.id), "tie broken by seat index (current behavior)");
+    assert.ok(ids.indexOf(a.id) < ids.indexOf(b.id), "who went out in round 7 wins the tie");
+    const alice = game.finalRanking.find(r => r.playerId === a.id);
+    const bob = game.finalRanking.find(r => r.playerId === b.id);
+    assert.equal(alice.wentOutLastRound, true);
+    assert.equal(bob.wentOutLastRound, false);
+    assert.equal(alice.position, 1);
+    assert.ok(bob.position > 1);
   });
 
   test("final ranking excludes empty seats", () => {
@@ -106,16 +118,62 @@ describe("F2 — endRound scoring", () => {
 });
 
 describe("F2 — nextRound and new-game vote", () => {
-  test("nextRound from ROUND_END deals the next round", () => {
-    const { game, a } = fullGame(0);
+  test("A6: nextRound from ROUND_END requires the unanimous vote of every human", () => {
+    const { game, a, b } = fullGame(0);
     game.players.forEach(p => { p.cards = []; });
     endRound(game, a.id);
     assert.equal(game.phase, PHASE.ROUND_END);
+
+    // No voter and humans present -> no-op (nobody may skip the vote).
     nextRound(game);
+    assert.equal(game.roundIndex, 0, "no vote registered -> round does not advance");
+    assert.equal(game.phase, PHASE.ROUND_END);
+
+    // First human votes — not unanimous yet (Bob has not voted).
+    nextRound(game, a.id);
+    assert.equal(game.roundIndex, 0);
+    assert.equal(game.phase, PHASE.ROUND_END);
+    assert.ok(game.log.some(m => m.includes("pronto para a próxima mão (1/2)")));
+
+    // Second human votes — unanimous -> the next round is dealt.
+    nextRound(game, b.id);
     assert.equal(game.roundIndex, 1);
     assert.equal(game.phase, PHASE.DRAW);
     assert.equal(game.players[0].cards.length, ROUNDS[1].cards);
     assert.ok(game.scores[0], "previous round scores kept");
+    assert.deepEqual(game.ready.nextRound, {}, "votes reset for the new round");
+  });
+
+  test("A6: bots are auto-ready — one human plus bots advances on a single vote", () => {
+    const game = createEmptyGame("SCORE3");
+    const a = addHuman(game, "socket-a", "Alice");
+    addBot(game); addBot(game); addBot(game);
+    requestStartGame(game, a.id);
+    game.players.forEach(p => { p.cards = []; });
+    endRound(game, a.id);
+    assert.equal(game.phase, PHASE.ROUND_END);
+
+    nextRound(game, a.id);
+    assert.equal(game.roundIndex, 1, "the only human voted; bots are auto-ready");
+    assert.equal(game.phase, PHASE.DRAW);
+  });
+
+  test("A6: bot-only rooms advance without voters; bots cannot vote", () => {
+    const game = createEmptyGame("SCORE4");
+    addBot(game); addBot(game); addBot(game); addBot(game);
+    dealRound(game, 0);
+    game.players.forEach(p => { p.cards = []; });
+    endRound(game, "seat1");
+    assert.equal(game.phase, PHASE.ROUND_END);
+
+    nextRound(game); // no humans at all -> nothing to wait for
+    assert.equal(game.roundIndex, 1);
+    assert.equal(game.phase, PHASE.DRAW);
+
+    game.players.forEach(p => { p.cards = []; });
+    endRound(game, "seat1");
+    const bot = game.players.find(p => p.type === "bot");
+    assert.throws(() => nextRound(game, bot.id), /Só os humanos/);
   });
 
   test("nextRound mid-round is rejected", () => {

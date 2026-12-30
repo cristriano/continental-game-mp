@@ -11,6 +11,12 @@ import {
   createEmptyGame, addHuman, addBot, requestStartGame, dealRound,
   drawDeck, drawFromDeck, playBotTurn, buyContra, autoPlayTurn,
 } from "../src/engine/gameEngine.js";
+import { rigStarterToSeat1 } from "./helpers/dealRig.js";
+
+// A5: the round-0 starter is now decided by the King-of-Hearts flip (random
+// per deal). These tests assume seat1 (Alice) starts, so rig the deal shuffle
+// to make the first flipped card a K♥ dealt to seat1.
+rigStarterToSeat1();
 
 const card = (id, value, suit) => ({ id, value, suit, isJoker: false });
 

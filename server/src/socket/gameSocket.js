@@ -30,6 +30,7 @@ import {
   removePlayer,
   getContraMode,
   convertHumanToBot,
+  normalizeActiveSeatPhase,
 } from "../engine/gameEngine.js";
 
 import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS } from "../../../shared/constants.js";
@@ -216,7 +217,9 @@ function clientIp(socket) {
 // intentionally not limited here. B1/B2: buckets are keyed by client IP.
 // Thresholds are env-overridable so local E2E workflows (where every script
 // shares 127.0.0.1) can raise them without code changes; production defaults
-// are unchanged.
+// are unchanged. Phase 3 fix (user decision 4.1): the handlers now actually
+// use these RL_* constants — they previously passed hardcoded literals, so
+// the env overrides had no effect (finding registered in plan section 2.10).
 const RL_CREATE = Number(process.env.RATE_LIMIT_CREATE_PER_MIN) || 5;
 const RL_JOIN = Number(process.env.RATE_LIMIT_JOIN_PER_MIN) || 15;
 const RL_RECONNECT = Number(process.env.RATE_LIMIT_RECONNECT_PER_MIN) || 10;
@@ -339,7 +342,7 @@ export function registerGameSocket(io) {
 
     socket.on("create_room", ({ name, password } = {}, ack) => {
       try {
-        if (!rateLimit(`create:${ip()}`, 5, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas salas criadas — abranda um pouco");
+        if (!rateLimit(`create:${ip()}`, RL_CREATE, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas salas criadas — abranda um pouco");
         validateName(name);
         validatePassword(password);
         const { code, game, seat, seatToken } = createRoom(socket.id, name, password);
@@ -355,7 +358,7 @@ export function registerGameSocket(io) {
 
     socket.on("join_room", ({ code, name, password, inviteToken, preferSeatId } = {}, ack) => {
       try {
-        if (!rateLimit(`join:${ip()}`, 15, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas de entrada — abranda um pouco");
+        if (!rateLimit(`join:${ip()}`, RL_JOIN, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas de entrada — abranda um pouco");
         validateRoomCode(code);
         validateName(name);
         validatePassword(password);
@@ -371,6 +374,10 @@ export function registerGameSocket(io) {
         // C7: a human taking over a seat (bot claim or name-takeover) starts
         // with a fresh timeout-failure count for that seat.
         if (game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[seat.id];
+        // Phase 3 deadlock fix: claiming the seat whose turn is in progress
+        // during a PHASE.BOT window normalizes the phase so the human gets a
+        // fresh draw window instead of a deadlocked table.
+        normalizeActiveSeatPhase(game);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
@@ -385,7 +392,7 @@ export function registerGameSocket(io) {
       try {
         // B2: reconnect had no rate limit equivalent to join — brute-forcing
         // seatTokens was unthrottled. Now limited per client IP.
-        if (!rateLimit(`reconnect:${ip()}`, 10, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas de reconexão — abranda um pouco");
+        if (!rateLimit(`reconnect:${ip()}`, RL_RECONNECT, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas de reconexão — abranda um pouco");
         validateRoomCode(code);
         validateToken(seatToken, "Token de lugar");
         const { game, seat } = reconnectRoom(code, seatId, seatToken, socket.id);
@@ -394,6 +401,9 @@ export function registerGameSocket(io) {
         // C7: a successful reconnect shows the player is present — fresh
         // timeout-failure count for that seat.
         if (game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[seat.id];
+        // Phase 3 deadlock fix: reclaiming the seat whose turn is in progress
+        // during a PHASE.BOT window (same normalization as join_room).
+        normalizeActiveSeatPhase(game);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });
@@ -429,7 +439,7 @@ export function registerGameSocket(io) {
 
     socket.on("spectate_room", ({ code, password } = {}, ack) => {
       try {
-        if (!rateLimit(`spectate:${ip()}`, 15, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas — abranda um pouco");
+        if (!rateLimit(`spectate:${ip()}`, RL_SPECTATE, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas tentativas — abranda um pouco");
         validateRoomCode(code);
         validatePassword(password);
         const { game } = spectateRoom(code, socket.id, { password });
@@ -458,7 +468,7 @@ export function registerGameSocket(io) {
 
     socket.on("add_bot", ({ code } = {}, ack) => {
       try {
-        if (!rateLimit(`bot:${ip()}`, 10, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiados bots adicionados — abranda um pouco");
+        if (!rateLimit(`bot:${ip()}`, RL_BOT, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiados bots adicionados — abranda um pouco");
         validateRoomCode(code);
         const game = getRoom(code);
         if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
@@ -479,7 +489,7 @@ export function registerGameSocket(io) {
     // trigger requires a preview and explicit approval.
     socket.on("rotate_invite", ({ code } = {}, ack) => {
       try {
-        if (!rateLimit(`invite:${ip()}`, 10, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas rotações de convite — abranda um pouco");
+        if (!rateLimit(`invite:${ip()}`, RL_INVITE, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas rotações de convite — abranda um pouco");
         validateRoomCode(code);
         const game = getRoom(code, { touch: false });
         if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
