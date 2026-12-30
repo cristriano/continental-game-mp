@@ -749,3 +749,16 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .card.size-md .pip { font-size: 16px; }
 }
 
+/* ============================================================
+   D3 (Fase 7) — alvos de toque de 32px (decisão do utilizador após
+   rejeitar 44px por ocuparem espaço demais). Desktop (pointer:fine)
+   mantém o tamanho compacto; aplica-se em portrait e landscape. Âmbito: .btn, .input e o trigger do seletor
+   de dificuldade (medidos a 25px/37px a 390x844).
+   ============================================================ */
+@media (pointer: coarse) {
+  .btn, .input, .bot-difficulty-trigger { min-height: 32px; }
+}
+
+/* Create-room password popup (Fase 7, aprovado pelo utilizador): the lobby
+   is not inside .game-root, so the overlay must be fixed to cover the viewport. */
+.modal-overlay.modal-fixed { position: fixed; }

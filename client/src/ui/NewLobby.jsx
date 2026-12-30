@@ -14,11 +14,21 @@ export function NewLobby({
   createRoom, joinRoom, joinRoomFromList,
   myRoomCode, hasSavedSeat, onReconnect, onSpectate,
 }) {
-  const [createPw, setCreatePw] = useState("");
+  const [showCreatePw, setShowCreatePw] = useState(false);
+  const [createPwValue, setCreatePwValue] = useState("");
   const [pwRoom, setPwRoom] = useState(""); // card code with an open prompt
   const [pwValue, setPwValue] = useState("");
   const [pwMode, setPwMode] = useState("join"); // "join" | "spectate"
   const [codePw, setCodePw] = useState("");
+
+  // Create-room password popup (user-approved design): «Criar sala» opens a
+  // modal; «Continuar» with an empty field creates the room without password.
+  const confirmCreateRoom = () => {
+    const pw = createPwValue;
+    setShowCreatePw(false);
+    setCreatePwValue("");
+    createRoom(pw);
+  };
 
   const isFull = (r) => r.players >= r.maxPlayers;
   const isInGame = (r) => r.phase && r.phase !== PHASE.LOBBY;
@@ -79,15 +89,11 @@ export function NewLobby({
             placeholder="O teu nome"
             maxLength={20}
           />
-          <input
-            className="input"
-            type="password"
-            value={createPw}
-            onChange={(e) => setCreatePw(e.target.value)}
-            placeholder="Password (opcional)"
-            maxLength={40}
-          />
-          <button className="btn accent" onClick={() => createRoom(createPw)} disabled={!connected}>
+          <button
+            className="btn accent"
+            onClick={() => { setCreatePwValue(""); setShowCreatePw(true); }}
+            disabled={!connected}
+          >
             Criar sala
           </button>
         </div>
@@ -185,6 +191,38 @@ export function NewLobby({
           </div>
         )}
       </div>
+
+      {showCreatePw && (
+        <div className="modal-overlay modal-fixed" onClick={() => setShowCreatePw(false)}>
+          <div
+            className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="createPwTitle"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-title" id="createPwTitle">Password da sala</div>
+            <p className="lobby-hint" style={{ margin: 0 }}>Opcional — deixa vazio para sala sem password</p>
+            <input
+              className="input"
+              type="password"
+              value={createPwValue}
+              autoFocus
+              onChange={(e) => setCreatePwValue(e.target.value)}
+              placeholder="Password (opcional)"
+              maxLength={40}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") confirmCreateRoom();
+                if (e.key === "Escape") setShowCreatePw(false);
+              }}
+            />
+            <div className="lobby-toprow" style={{ justifyContent: "center" }}>
+              <button className="btn accent" onClick={confirmCreateRoom} disabled={!connected}>Continuar</button>
+              <button className="btn ghost" onClick={() => setShowCreatePw(false)}>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
