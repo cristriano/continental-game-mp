@@ -12,8 +12,9 @@ function fail(message) {
 
 const isStr = (v) => typeof v === "string";
 const isStrArray = (v) => Array.isArray(v) && v.every(isStr);
-// Transport bound only (abuse protection), NOT a game rule: the engine keeps
-// authority over contract sizes (the A8 cap of 18 lives in validation.js).
+// Transport bound only (abuse protection), NOT a game rule: contract sizes are
+// bounded by the search engine's wall-clock deadline (contractSearch.js) —
+// the A8 card cap was removed in Phase 4 with the approved report.
 const MAX_CARDS_IN_PAYLOAD = 64;
 
 export function validateActionPayload(type, payload = {}) {

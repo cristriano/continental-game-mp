@@ -106,10 +106,12 @@ describe("characterization — meldCards", () => {
     assert.throws(() => meldCards(game, a.id, ["a", "b", "c"]), /Cartas insuficientes|não formam o contrato/);
   });
 
-  test("A8 baseline: selecting more than 18 cards is rejected with the cap message", () => {
+  test("A8 (Phase 4, approved): no card cap — a 19-card selection is judged by the engine, not by a cap", () => {
     const { game, a } = craftedGame();
     const me = game.players.find(p => p.id === a.id);
-    // 19 cards: three trios + extras (round 0 needs only 2 trios).
+    // Same 19-card hand as the old cap baseline: round 0 needs 2 trios, which
+    // cannot cover 19 mixed-value cards — the engine rejects it as an invalid
+    // contract, NOT with the old cap message.
     me.cards = [
       card("5", "♠", "a1"), card("5", "♥", "a2"), card("5", "♦", "a3"),
       card("9", "♠", "b1"), card("9", "♥", "b2"), card("9", "♦", "b3"),
@@ -123,7 +125,29 @@ describe("characterization — meldCards", () => {
     game.roundIndex = 0;
     const ids = me.cards.map(c => c.id);
     assert.equal(ids.length, 19);
-    assert.throws(() => meldCards(game, a.id, ids), /Selecione apenas as cartas do contrato/);
+    assert.throws(() => meldCards(game, a.id, ids), /não formam o contrato/);
+  });
+
+  test("A8 (Phase 4, approved): a valid contract above 18 cards opens through meldCards", () => {
+    const { game, a } = craftedGame();
+    const me = game.players.find(p => p.id === a.id);
+    // Round 6 (3 sequences): 24 cards in three valid sequences of 8
+    // (hearts A-8, spades A-8, diamonds 5-Q) plus one extra card left in hand.
+    const mk = (suit, values, tag) => values.map((v, i) => card(v, suit, `${tag}${i}`));
+    const hearts = mk("♥", ["A","2","3","4","5","6","7","8"], "h");
+    const spades = mk("♠", ["A","2","3","4","5","6","7","8"], "s");
+    const diamonds = mk("♦", ["5","6","7","8","9","10","J","Q"], "d");
+    me.cards = [...hearts, ...spades, ...diamonds, card("K", "♣", "extra")];
+    game.turn = a.id;
+    game.phase = PHASE.DISCARD;
+    game.roundIndex = 6;
+    const ids = [...hearts, ...spades, ...diamonds].map(c => c.id);
+    assert.equal(ids.length, 24);
+    meldCards(game, a.id, ids);
+    assert.equal(me.hasDropped, true);
+    assert.equal(me.meldedGroups.length, 3);
+    assert.deepEqual(me.cards.map(c => c.id), ["extra"]);
+    assert.equal(game.phase, PHASE.DISCARD, "hand not emptied — round continues");
   });
 });
 

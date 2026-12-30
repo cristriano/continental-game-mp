@@ -1,5 +1,6 @@
-import { VALUE_RANK, SUITS } from "../../../shared/constants.js";
-import { validateContract, canAddCardToMeld, normalizeMeldGroup, isValidSequence, orderSequenceCards, combinations } from "./validation.js";
+import { VALUE_RANK } from "../../../shared/constants.js";
+import { canAddCardToMeld, normalizeMeldGroup } from "./validation.js";
+import { solveContract } from "./contractSearch.js";
 import { cardPoints } from "./scoring.js";
 
 export function evaluateCardUtility(card, hand, round) {
@@ -38,110 +39,30 @@ export function chooseBestDiscard(hand, round) {
   return worst || hand[0];
 }
 
-function makeTrioCandidates(cards) {
-  const jokers = cards.filter(c => c.isJoker);
-  const byValue = new Map();
-  for (const c of cards) {
-    if (c.isJoker) continue;
-    if (!byValue.has(c.value)) byValue.set(c.value, []);
-    byValue.get(c.value).push(c);
-  }
-  const candidates = [];
-  for (const [, realCards] of byValue) {
-    // Prefer legal trio groups of 3+, not only exactly 3. This lets the bot
-    // recognize/open with a larger same-value group when that is the selected
-    // best contract.
-    const maxSize = realCards.length + jokers.length;
-    for (let groupSize = 3; groupSize <= maxSize; groupSize++) {
-      for (let realCount = Math.max(1, groupSize - jokers.length); realCount <= Math.min(groupSize, realCards.length); realCount++) {
-        const needed = groupSize - realCount;
-        if (needed > jokers.length) continue;
-        for (const realCombo of combinations(realCards, realCount)) {
-          candidates.push({ type:"trio", cards:[...realCombo, ...jokers.slice(0, needed)] });
-        }
-      }
-    }
-  }
-  return candidates;
-}
-
-function makeSequenceCandidates(cards) {
-  const jokers = cards.filter(c => c.isJoker);
-  const candidates = [];
-  for (const suit of SUITS) {
-    const suited = cards.filter(c => !c.isJoker && c.suit === suit);
-    if (!suited.length) continue;
-    const buildForMode = (mode, minRank, maxRank) => {
-      const byRank = new Map();
-      for (const c of suited) {
-        const rank = mode === "high" && c.value === "A" ? 13 : VALUE_RANK[c.value];
-        if (rank < minRank || rank > maxRank) continue;
-        if (!byRank.has(rank)) byRank.set(rank, []);
-        byRank.get(rank).push(c);
-      }
-      for (let start = minRank; start <= maxRank; start++) {
-        for (let end = start + 3; end <= maxRank; end++) {
-          const len = end - start + 1;
-          let missing = 0;
-          const chosen = [];
-          for (let r = start; r <= end; r++) {
-            const arr = byRank.get(r);
-            if (arr?.length) chosen.push(arr[0]); else missing++;
-          }
-          if (missing > jokers.length || chosen.length === 0) continue;
-          const seqCards = [...chosen, ...jokers.slice(0, missing)];
-          if (seqCards.length === len && isValidSequence(seqCards)) candidates.push({ type:"seq", cards:orderSequenceCards(seqCards) });
-        }
-      }
-    };
-    buildForMode("low", 0, 12);
-    buildForMode("high", 1, 13);
-  }
-  const seen = new Set();
-  return candidates.filter(c => {
-    const key = c.cards.map(x => x.id).sort().join("|");
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
 export function findContractMelds(cards, round) {
   const { trios:tc, seqs:sc } = round;
-  const types = [...Array(tc).fill("trio"), ...Array(sc).fill("seq")];
   const minRequired = tc * 3 + sc * 4;
   if (!cards || cards.length < minRequired) return { valid:false, melds:[], reason:"" };
-  const candidatesByType = { trio: makeTrioCandidates(cards), seq: makeSequenceCandidates(cards) };
-  const cardScore = c => c.isJoker ? 35 : cardPoints(c);
-  for (const type of ["trio", "seq"]) {
-    candidatesByType[type].sort((a,b) => {
-      const lenDiff = a.cards.length - b.cards.length;
-      if (lenDiff) return lenDiff;
-      const sa = a.cards.reduce((sum,c)=>sum+cardScore(c),0);
-      const sb = b.cards.reduce((sum,c)=>sum+cardScore(c),0);
-      return sa - sb;
-    });
-  }
-  function search(idx, used, melds) {
-    if (idx === types.length) return melds;
-    const type = types[idx];
-    for (const candidate of candidatesByType[type]) {
-      if (candidate.cards.some(c => used.has(c.id))) continue;
-      const nextUsed = new Set(used);
-      candidate.cards.forEach(c => nextUsed.add(c.id));
-      const found = search(idx + 1, nextUsed, [...melds, normalizeMeldGroup(candidate)]);
-      if (found) return found;
-    }
-    return null;
-  }
-  const melds = search(0, new Set(), []);
-  return melds ? { valid:true, melds, reason:"" } : { valid:false, melds:[], reason:"" };
+  // A8 (Phase 4, approved report): shared engine in subset mode — same
+  // contract semantics as before (smaller/cheaper groups first, first solution
+  // in contract order), but bounded by a wall-clock deadline. Exhaustion is
+  // LOUD (exhausted flag + stats) so callers emit telemetry instead of
+  // freezing the event loop (measured 5-6 s freezes with the old search).
+  // Behavior change approved by the user: the engine is strictly more complete
+  // than the old candidate generation (which missed valid contracts — e.g.
+  // two groups each needing one joker, or second copies of a rank+suit).
+  const res = solveContract(cards, round, { mode: "subset" });
+  if (res.exhausted) return { valid:false, melds:[], reason:"", exhausted:true, stats:res.stats };
+  if (!res.valid) return { valid:false, melds:[], reason:"" };
+  return { valid:true, melds:res.melds.map(normalizeMeldGroup), reason:"" };
 }
 
-export function shouldBotBuyContra(hand, discardTop, round, costsPenalty = true) {
+export function shouldBotBuyContra(hand, discardTop, round, costsPenalty = true, onExhausted = null) {
   if (!discardTop) return false;
   if (discardTop.isJoker) return true;
-  if (findContractMelds([...hand, discardTop], round).valid) return true;
+  const fc = findContractMelds([...hand, discardTop], round);
+  if (fc.exhausted && onExhausted) onExhausted(); // loud telemetry, never silent
+  if (fc.valid) return true;
   const direct = evaluateCardUtility(discardTop, [...hand, discardTop], round);
   const sameValue = hand.filter(c => !c.isJoker && c.value === discardTop.value).length;
   const near = hand.filter(c => !c.isJoker && c.suit === discardTop.suit).some(c => Math.abs(VALUE_RANK[c.value] - VALUE_RANK[discardTop.value]) <= 2);

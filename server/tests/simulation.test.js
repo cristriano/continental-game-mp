@@ -129,39 +129,35 @@ function playFullGame(seed) {
 }
 
 // FINDING F6-L1 (recorded in Phase 0; A3 deck reshuffle landed in Phase 2;
-// re-classified deliberately in Phase 3 after the A1/A2/A5/A6 rule changes).
-// An extended soak (F6_SOAK_GAMES=100) finds deterministic livelocks in
-// bot-only games. After Phase 3, ALL observed stalls are bot decision cycles
-// with a NON-EMPTY draw pile — zero exhaustion stalls (A3 holds).
+// re-classified deliberately in Phase 3 after the A1/A2/A5/A6 rule changes and
+// again in Phase 4 after the A8 shared contract-search engine). An extended
+// soak (F6_SOAK_GAMES=100) finds deterministic livelocks in bot-only games.
+// Post-A8, ALL observed stalls are bot decision cycles with a NON-EMPTY draw
+// pile — zero exhaustion stalls (A3 holds).
 //
 // Phase 2 (A3) resolution, re-verified in Phase 3: the original exhaustion
 // seed (126704) still plays all 7 rounds to GAME_END — see
 // A3_RESOLVED_EXHAUSTION_SEEDS below.
 //
-// Phase 3 re-classification (real values observed with the new rules; the
-// A5 King-of-Hearts flip + starter rotation and the A2 opening offer changed
-// every trajectory): 6 of the 8 previously known cycle seeds no longer stall
-// (253408, 522654, 570168, 443464, 459302, 586006 now play to GAME_END —
-// trajectories changed, NOT a fix), 2 persist (712710, 538492) and the
-// post-Phase-3 soak surfaced 7 new cycle seeds. All 9 below are bot decision
-// cycles (Phase 5 scope — A11/A14 bot determinism and randomness; do NOT fix
-// here). Mechanism (traced in Phase 2 on 459302): bots that already opened
-// buy the discard for free (contra sem multa) and discard the same card back
-// in a ping-pong while the rest churn draw/discard; 134623 additionally
-// exceeds the step budget inside a contra churn. Rate: 9/100 games (8/100
-// post-A3, 5/100 in Phase 0) — input for Fase 5 prioritization.
+// Phase 4 (A8) re-classification (real values observed with the shared
+// contract-search engine; the new bot contract search changed every
+// trajectory): 6 of the 9 previously known cycle seeds no longer stall
+// (712710, 538492, 372193, 388031, 681034, 768143 now play to GAME_END —
+// trajectories changed, NOT a fix), 3 persist with IDENTICAL recorded values
+// (134623, 174218, 475140) and the post-A8 soak (100 games) surfaced NO new
+// cycle seeds. All 3 below are bot decision cycles with a NON-EMPTY draw pile
+// (Phase 5 scope — A11/A14 bot determinism and randomness; do NOT fix here).
+// Rate: 3/100 games post-A8 (9/100 post-Phase 3, 8/100 post-A3, 5/100 in
+// Phase 0) — input for Fase 5 prioritization. Mechanism (traced in Phase 2 on
+// 459302): bots that already opened buy the discard for free (contra sem
+// multa) and discard the same card back in a ping-pong while the rest churn
+// draw/discard; 134623 additionally exceeds the step budget inside a contra
+// churn.
 const KNOWN_LIVELOCK_SEEDS = [
-  // Persistent from earlier phases (values re-observed in Phase 3):
-  { seed: 712710, round: 6, phase: PHASE.CONTRA, turn: "seat1", drawPile: 49, discardPile: 17 },
-  { seed: 538492, round: 5, phase: PHASE.DISCARD, turn: "seat2", drawPile: 7, discardPile: 4 },
-  // New post-Phase-3 soak seeds (bot decision cycles, Phase 5 scope):
+  // Persistent post-A8 (values re-observed and identical to Phase 3):
   { seed: 134623, round: 1, phase: PHASE.CONTRA, turn: "seat1", drawPile: 70, discardPile: 6 },
   { seed: 174218, round: 5, phase: PHASE.DISCARD, turn: "seat4", drawPile: 92, discardPile: 1 },
-  { seed: 372193, round: 6, phase: PHASE.DISCARD, turn: "seat4", drawPile: 41, discardPile: 6 },
-  { seed: 388031, round: 5, phase: PHASE.DISCARD, turn: "seat1", drawPile: 38, discardPile: 11 },
   { seed: 475140, round: 5, phase: PHASE.DISCARD, turn: "seat3", drawPile: 49, discardPile: 16 },
-  { seed: 681034, round: 6, phase: PHASE.DISCARD, turn: "seat4", drawPile: 41, discardPile: 20 },
-  { seed: 768143, round: 6, phase: PHASE.DISCARD, turn: "seat3", drawPile: 60, discardPile: 11 },
 ];
 // F6-L1 seeds resolved by A3 in Phase 2 — kept as regression proof that deck
 // exhaustion no longer stalls the game. Original record for 126704:

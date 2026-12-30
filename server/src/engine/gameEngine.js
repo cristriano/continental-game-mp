@@ -683,6 +683,12 @@ export function meldCards(game, playerId, cardIds) {
   const selected = cardIds.map(id => player.cards.find(c => c.id === id));
   if (selected.some(c => !c)) throw new GameError(ERR.INVALID_CARDS, "Cartas selecionadas inválidas");
   const result = validateContract(selected, ROUNDS[game.roundIndex]);
+  if (result.exhausted) {
+    // A8 (approved report): deadline exhaustion is LOUD — explicit error code
+    // + telemetry, never a silent "invalid contract".
+    logEvent(game, `${player.name} tentou abrir um contrato grande demais — a validação excedeu o tempo limite.`, { type: "contract_search_exhausted", playerId: player.id, mode: "human" });
+    throw new GameError(ERR.CONTRACT_SEARCH_EXHAUSTED, result.reason);
+  }
   if (!result.valid) throw new GameError(ERR.INVALID_CONTRACT, result.reason);
   const idSet = new Set(cardIds);
   player.cards = player.cards.filter(c => !idSet.has(c.id));
@@ -793,7 +799,9 @@ export function playBotContraDecision(game, botId) {
   const isFreePickup = !needsPenalty;
   const immediatelyFitsMeld = isFreePickup && bot.hasDropped && cardFitsAnyPublicMeld(game, card);
 
-  if (canBuy && (immediatelyFitsMeld || shouldBotBuyContra(bot.cards, card, ROUNDS[game.roundIndex], needsPenalty))) {
+  if (canBuy && (immediatelyFitsMeld || shouldBotBuyContra(bot.cards, card, ROUNDS[game.roundIndex], needsPenalty, () => {
+    logEvent(game, `${bot.name} excedeu o tempo limite a avaliar a compra de contra — decide pela heurística.`, { type: "contract_search_exhausted", playerId: bot.id, mode: "contra" });
+  }))) {
     return buyContra(game, botId);
   }
 
@@ -836,6 +844,9 @@ export function playBotTurn(game, botId) {
   }
   if (!bot.hasDropped) {
     const result = findContractMelds(bot.cards, round);
+    if (result.exhausted) {
+      logEvent(game, `${bot.name} excedeu o tempo limite a procurar contrato — não abre nesta volta.`, { type: "contract_search_exhausted", playerId: bot.id, mode: "bot" });
+    }
     if (result.valid) {
       const used = new Set(result.melds.flatMap(g => g.cards.map(c => c.id)));
       bot.cards = bot.cards.filter(c => !used.has(c.id));
@@ -879,13 +890,22 @@ export function autoPlayTurn(game) {
     if (!player.hasDropped) {
       // A1: reuse the botAI contract search instead of duplicating logic.
       const result = findContractMelds(player.cards, round);
+      if (result.exhausted) {
+        logEvent(game, `Tempo esgotado: a procura de contrato de ${player.name} excedeu o tempo limite — segue para encaixe/descarte.`, { type: "contract_search_exhausted", playerId: player.id, mode: "autoplay" });
+      }
       const contractIds = result.valid ? result.melds.flatMap(g => g.cards.map(c => c.id)) : [];
-      // The 18-card opening cap (A8 — Phase 4 spike) still applies: a
-      // contract above the cap cannot be opened by anyone, so auto-play
-      // skips it and falls through to place/discard.
-      if (result.valid && contractIds.length <= 18) {
+      // A8 (approved report): NO card cap — any contract the engine finds
+      // within the deadline can be opened by auto-play, exactly like a human.
+      if (result.valid) {
         logEvent(game, `Tempo esgotado: ${player.name} abre o contrato automaticamente.`);
-        meldCards(game, player.id, contractIds);
+        try {
+          meldCards(game, player.id, contractIds);
+        } catch (e) {
+          // The exact re-validation inside meldCards hit the deadline: loud
+          // telemetry, then fall through to place/discard (no mutation happened).
+          if (e?.code !== ERR.CONTRACT_SEARCH_EXHAUSTED) throw e;
+          logEvent(game, `Tempo esgotado: a abertura automática de ${player.name} excedeu o tempo limite — segue para encaixe/descarte.`, { type: "contract_search_exhausted", playerId: player.id, mode: "autoplay" });
+        }
         if (game.phase !== PHASE.DISCARD) return true; // hand emptied — round ended
       }
     }

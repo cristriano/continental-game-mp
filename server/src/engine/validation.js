@@ -1,15 +1,5 @@
 import { VALUE_RANK } from "../../../shared/constants.js";
-
-function combinations(arr,k) {
-  if (k === 0) return [[]];
-  if (arr.length < k || k < 0) return [];
-  if (k === arr.length) return [arr];
-  const [first, ...rest] = arr;
-  return [
-    ...combinations(rest,k-1).map(c => [first, ...c]),
-    ...combinations(rest,k),
-  ];
-}
+import { solveContract } from "./contractSearch.js";
 
 export function isValidTrio(cards) {
   // A trio must start with at least 3 cards, but after/while opening it may
@@ -132,40 +122,15 @@ export function validateContract(cards, round) {
   const { trios: tc, seqs: sc } = round;
   const minRequired = tc * 3 + sc * 4;
   if (!cards || cards.length < minRequired) return { valid:false, melds:[], reason:"Cartas insuficientes para o contrato." };
-  if (cards.length > 18) return { valid:false, melds:[], reason:"Selecione apenas as cartas do contrato." };
-  const types = [...Array(tc).fill("trio"), ...Array(sc).fill("seq")];
-  const minForRemaining = start => types.slice(start).reduce((sum,t)=>sum+(t==="trio"?3:4),0);
-  // SECURITY/DOS: node budget prevents combinatorial explosion from blocking
-  // the event loop. Measured: adversarial 18-card same-suit hand caused >300k
-  // combination evaluations without terminating (>2s frozen server). The budget
-  // aborts the search and returns invalid — a legitimate contract is found
-  // well within budget for normal hands (7-14 cards).
-  const NODE_BUDGET = 50000;
-  let nodes = 0;
-  function tryPartition(rem, gi, groups) {
-    if (++nodes > NODE_BUDGET) return null;
-    if (gi === types.length) return rem.length === 0 ? groups : null;
-    const type = types[gi];
-    const minSize = type === "trio" ? 3 : 4;
-    const max = type === "trio" ? rem.length - minForRemaining(gi+1) : rem.length - minForRemaining(gi+1);
-    if (max < minSize) return null;
-    const sizes = type === "trio"
-      ? Array.from({ length:max-2 },(_,i)=>i+3)
-      : Array.from({ length:max-3 },(_,i)=>i+4);
-    for (const sz of sizes) {
-      for (const combo of combinations(rem, sz)) {
-        if (++nodes > NODE_BUDGET) return null;
-        const valid = type === "trio" ? isValidTrio(combo) : isValidSequence(combo);
-        if (!valid) continue;
-        const rest = rem.filter(c => !combo.includes(c));
-        const r = tryPartition(rest, gi+1, [...groups, normalizeMeldGroup({ type, cards:combo })]);
-        if (r) return r;
-      }
-    }
-    return null;
+  // A8 (Phase 4, approved report): NO card cap — the shared search engine
+  // (contractSearch.js) bounds the work with a wall-clock deadline instead of
+  // the old 18-card rejection + silent NODE_BUDGET. Exhausting the deadline is
+  // LOUD (exhausted flag + distinct reason): meldCards maps it to
+  // ERR.CONTRACT_SEARCH_EXHAUSTED, never a silent "invalid".
+  const res = solveContract(cards, round, { mode: "exact" });
+  if (res.exhausted) {
+    return { valid:false, melds:[], reason:"A validação excedeu o tempo limite — tenta selecionar menos cartas.", exhausted:true, stats:res.stats };
   }
-  const result = tryPartition([...cards], 0, []);
-  return result ? { valid:true, melds:result, reason:"" } : { valid:false, melds:[], reason:"As cartas não formam o contrato desta mão." };
+  if (!res.valid) return { valid:false, melds:[], reason:"As cartas não formam o contrato desta mão." };
+  return { valid:true, melds:res.melds.map(normalizeMeldGroup), reason:"" };
 }
-
-export { combinations };
