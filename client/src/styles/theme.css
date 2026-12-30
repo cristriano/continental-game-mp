@@ -63,6 +63,7 @@
   /* --- Radii --- */
   --r-card: 6px;
   --r-chip: 10px;
+  --r-pill: 999px;
   --r-panel: 14px;
   --r-table: 22px;
 
