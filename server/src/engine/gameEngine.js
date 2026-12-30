@@ -22,7 +22,7 @@ export function setContraMode(mode) { contraMode = mode; }
 // animation parsing) and may carry a structured event (stable type + ids) for
 // consumers that migrate. `message` may be null to record an event without a
 // log line (e.g. contra passes, which were historically silent).
-function logEvent(game, message, event = null) {
+export function logEvent(game, message, event = null) {
   if (message) {
     game.log.unshift(message);
     if (game.log.length > MAX_LOG_ENTRIES) game.log.length = MAX_LOG_ENTRIES;
@@ -60,6 +60,8 @@ export function createEmptyGame(roomCode) {
     turnOrder: [...TURN_ORDER],
     starterSeatId: null, // A5: who starts the current round (K♥ flip on round 0, rotation after)
     openingFlip: null, // A5: round-0 flip sequence (public info) for the client animation
+    openingFlipPending: false, // A5 flip gate (Phase 4 bug fix, approved option A): round 0 does not progress until clients finish the flip animation
+    flipAcks: {}, // seatId -> true; server-side only (never broadcast)
     wentOutByRound: {}, // C2: roundIndex -> seatId that went out (null when the round ended by exhaustion)
     drawPile: [],
     discardPile: [],
@@ -109,6 +111,7 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     turnOrder: game.turnOrder,
     starterSeatId: game.starterSeatId ?? null, // A5
     openingFlip: game.openingFlip ?? null, // A5: public flip sequence for the client animation
+    openingFlipPending: !!game.openingFlipPending, // A5 flip gate: true while the game waits for the flip animation to finish on clients
     discardTop: game.discardPile[0] || null,
     discardCount: game.discardPile.length,
     log: game.log.slice(0, LOG_PUBLIC_CAP),
@@ -262,6 +265,16 @@ export function convertHumanToBot(game, seatId, { reason = "reconnect_grace" } =
     ? `${seat.name} foi substituído por um bot (3 tempos esgotados consecutivos).`
     : `${seat.name} foi substituído por um bot (ausência prolongado).`);
   return true;
+}
+
+// A5 flip gate (Phase 4 bug fix): clears the round-0 flip-pending state.
+// Called by the socket layer when every connected human acknowledged the flip
+// animation (opening_flip_done) or when the fallback timeout fires. Exported
+// for tests.
+export function clearOpeningFlipPending(game) {
+  game.openingFlipPending = false;
+  game.flipAcks = {};
+  return game;
 }
 
 // Phase 3 deadlock fix (user decision recorded in Phase 2): when a human
@@ -432,10 +445,20 @@ export function dealRound(game, roundIndex) {
   // TURN_ORDER, the same direction play runs (the client maps "next in turn
   // order" to the physically right neighbour), without inverting play.
   game.openingFlip = null;
+  game.openingFlipPending = false;
+  game.flipAcks = {};
   const starter = roundIndex === 0
     ? flipForKingOfHearts(game)
     : (game.starterSeatId ? nextTurn(game, game.starterSeatId) : game.turnOrder[0]);
   game.starterSeatId = starter;
+  // A5 flip gate (Phase 4 bug fix, user-approved option A): while the round-0
+  // flip animation plays on the clients, the game must NOT progress (no bots,
+  // no turn timers, no actions). The socket layer enforces the gate; the engine
+  // only records the pending state. Bot-only rooms (simulations) never pend.
+  if (roundIndex === 0 && game.openingFlip && game.players.some(p => p.type === "human")) {
+    game.openingFlipPending = true;
+    game.flipAcks = {};
+  }
   game.players.forEach(p => { p.cards = []; p.meldedGroups = []; p.hasDropped = false; });
   game.discardPile = [];
   const dealOne = () => {

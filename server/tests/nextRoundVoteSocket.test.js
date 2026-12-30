@@ -14,7 +14,9 @@ import { rigStarterToSeat1 } from "./helpers/dealRig.js";
 
 rigStarterToSeat1();
 
-const { registerGameSocket } = await import("../src/socket/gameSocket.js");
+const { registerGameSocket, setFlipGateForTests } = await import("../src/socket/gameSocket.js");
+// A5 flip gate (Phase 4 bug fix): legacy test — the gate is covered by flipGate.test.js.
+setFlipGateForTests(false);
 const { getRoom } = await import("../src/rooms/roomManager.js");
 const { PHASE } = await import("../../shared/constants.js");
 

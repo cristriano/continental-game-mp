@@ -45,6 +45,18 @@ export const CONTRA_MODE = "tap";
 // TURN_TIMEOUT_MS). On expiry the server auto-passes, as it already does.
 export const CONTRA_DECISION_MS = 10_000;
 
+// A5 opening flip (round 0) animation pacing — single source of truth for BOTH
+// sides: the client overlay (OpeningFlipOverlay.jsx) animates with these values
+// and the server uses them to compute the flip-pending fallback timeout
+// (gameSocket.js), so the two can never drift apart.
+export const FLIP_TIMING = {
+  LEAD_MS: 80,     // layout settle before the first flight
+  STEP_MS: 420,    // pacing per flipped card
+  FLIGHT_MS: 380,  // matches the .card-flight.flip CSS animation duration
+  FINAL_MS: 2600,  // pause on the King of Hearts before fading
+  FADE_MS: 600,    // fade-out of the landed cards
+};
+
 // Presentation-only helpers (used by the client UI).
 export const RED_SUITS = new Set(["♥","♦"]);
 export const SUIT_ORDER = {"♠":0,"♥":1,"♦":2,"♣":3};

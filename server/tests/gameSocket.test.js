@@ -11,7 +11,10 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { makeFakeIo, makeFakeSocket, emitEvent, fireEvent } from "./helpers/mockIo.js";
 
-const { registerGameSocket } = await import("../src/socket/gameSocket.js");
+const { registerGameSocket, setFlipGateForTests } = await import("../src/socket/gameSocket.js");
+// A5 flip gate (Phase 4 bug fix): these legacy tests drive actions immediately
+// after start_game; the gate itself is covered by flipGate.test.js.
+setFlipGateForTests(false);
 const { getRoom } = await import("../src/rooms/roomManager.js");
 const { PHASE } = await import("../../shared/constants.js");
 const { rigStarterToSeat1 } = await import("./helpers/dealRig.js");

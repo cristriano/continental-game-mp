@@ -1516,7 +1516,16 @@ export default function App() {
           onPass={() => action("passContra")}
         />
       )}
-      <OpeningFlipOverlay game={game} meId={viewerSeatId} />
+      <OpeningFlipOverlay
+        game={game}
+        meId={viewerSeatId}
+        onDone={(flipId) => {
+          // A5 flip gate (Phase 4 bug fix): the animation finished — tell the
+          // server so the game can start. Seated humans only (spectators never
+          // ack; the server validates anyway). Fire-and-forget: no ack UI.
+          if (viewerSeatId && code) socket.emit("opening_flip_done", { code, flipId }, () => {});
+        }}
+      />
       <RoundEndModalNew game={game} meId={viewerSeatId} onNextRound={() => action("nextRound")} />
       {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
       {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}

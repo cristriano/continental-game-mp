@@ -31,9 +31,11 @@ import {
   getContraMode,
   convertHumanToBot,
   normalizeActiveSeatPhase,
+  clearOpeningFlipPending,
+  logEvent,
 } from "../engine/gameEngine.js";
 
-import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS } from "../../../shared/constants.js";
+import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS, FLIP_TIMING } from "../../../shared/constants.js";
 import { registerCleanupTask } from "../cleanup.js";
 import { GameError, ERR, ackError } from "../errors.js";
 import {
@@ -60,6 +62,55 @@ function clearTurnTimer(roomCode) {
   turnTimers.delete(roomCode);
 }
 
+// A5 flip gate (Phase 4 bug fix, user-approved option A): while the round-0
+// King-of-Hearts flip animation is pending on the clients, the game must NOT
+// progress — no turn timers, no bot runs, no game actions. The gate clears
+// when every connected human seat acknowledges the animation finish
+// (opening_flip_done) or when the fallback timeout fires (disconnected or
+// backgrounded clients must never deadlock the room).
+// FLIP_GATE_ENABLED=0 disables the gate (local E2E workflows); production
+// default is enabled. setFlipGateForTests scopes the flag per test process.
+const FLIP_GATE_ENABLED = process.env.FLIP_GATE_ENABLED !== "0";
+let flipGateForTests = true;
+export function setFlipGateForTests(enabled) { flipGateForTests = !!enabled; }
+const isFlipPending = (game) => FLIP_GATE_ENABLED && flipGateForTests && !!game.openingFlipPending;
+
+// Fallback timeout for the flip gate. The delay mirrors the client animation
+// pacing (shared FLIP_TIMING — single source of truth) plus a margin; env
+// FLIP_FALLBACK_MARGIN_MS overrides the margin for tests.
+const FLIP_FALLBACK_MARGIN_MS = Number(process.env.FLIP_FALLBACK_MARGIN_MS) || 15000;
+const flipFallbackTimers = new Map(); // roomCode -> timeout
+
+function clearFlipFallback(roomCode) {
+  const timer = flipFallbackTimers.get(roomCode);
+  if (timer) clearTimeout(timer);
+  flipFallbackTimers.delete(roomCode);
+}
+
+// Reconciled on every state sync (from syncTurnTimer): arms the fallback once
+// per pending flip and clears it as soon as the gate clears. The timer fires
+// once and self-deletes; a reaped room is a no-op (getRoom returns undefined),
+// consistent with the existing per-room timer maps.
+function syncFlipFallback(io, roomCode, game) {
+  if (!isFlipPending(game)) { clearFlipFallback(roomCode); return; }
+  if (flipFallbackTimers.has(roomCode)) return; // already armed for this flip
+  const total = game.openingFlip?.cards?.length || 0;
+  const animMs = FLIP_TIMING.LEAD_MS + total * FLIP_TIMING.STEP_MS + FLIP_TIMING.FINAL_MS + FLIP_TIMING.FADE_MS;
+  const timer = setTimeout(() => {
+    flipFallbackTimers.delete(roomCode);
+    const g = getRoom(roomCode);
+    if (!g || !isFlipPending(g)) return;
+    clearFlipFallback(roomCode);
+    clearOpeningFlipPending(g);
+    logEvent(g, "Flip inicial concluído por timeout — o jogo começa.", { type: "opening_flip_timeout" });
+    syncTurnTimer(io, roomCode, g);
+    emitRoom(io, roomCode, g);
+    runBotsIfNeeded(io, roomCode).catch(() => {});
+  }, animMs + FLIP_FALLBACK_MARGIN_MS);
+  timer.unref?.();
+  flipFallbackTimers.set(roomCode, timer);
+}
+
 // Reconciles the running timer with the current game state. Mutates
 // game.turnEndsAt / game.turnTimeoutMs (broadcast to clients via the state
 // spread) and (re)arms the timeout. Callers emit the state afterwards.
@@ -67,6 +118,16 @@ function clearTurnTimer(roomCode) {
 // ring on that player's seat, bots included); only human windows are armed
 // with an auto-play timeout, since bots act on their own within a second.
 function syncTurnTimer(io, roomCode, game) {
+  // A5 flip gate: reconcile the fallback timeout on every sync, and while the
+  // flip is pending no turn timer arms (the countdown ring stays hidden).
+  syncFlipFallback(io, roomCode, game);
+  if (isFlipPending(game)) {
+    const prevPending = turnTimers.get(roomCode);
+    if (prevPending) clearTurnTimer(roomCode);
+    game.turnEndsAt = null;
+    game.turnTimeoutMs = null;
+    return;
+  }
   const current = game.players.find(p => p.id === game.turn);
   const inTurnPhase = !!current && current.type !== "empty" &&
     (game.phase === PHASE.DRAW || game.phase === PHASE.DISCARD ||
@@ -301,6 +362,7 @@ function emitDepartedRooms(io, changed) {
 async function runBotsIfNeeded(io, roomCode) {
   const game = getRoom(roomCode);
   if (!game || game.botRunning) return;
+  if (isFlipPending(game)) return; // A5 flip gate: bots never play during the flip animation
   game.botRunning = true;
   try {
     let safety = 0;
@@ -317,6 +379,7 @@ async function runBotsIfNeeded(io, roomCode) {
       // state while we waited — never play a stale move or emit a dead game.
       const fresh = getRoom(roomCode, { touch: false });
       if (fresh !== game) break; // room reaped or replaced under the same code
+      if (isFlipPending(game)) break; // A5 flip gate: a round-0 deal may have started while we slept
       if (game.turn !== expectedTurn || game.phase !== expectedPhase) continue; // state moved on — re-evaluate
       const stillCurrent = game.players.find(p => p.id === expectedTurn);
       if (!stillCurrent || stillCurrent.type !== "bot") continue; // seat changed hands — re-evaluate
@@ -519,6 +582,35 @@ export function registerGameSocket(io) {
       }
     });
 
+    // A5 flip gate (Phase 4 bug fix, approved option A): the client emits this
+    // when the opening-flip animation finishes. The game starts once EVERY
+    // connected human seat has acknowledged; the fallback timeout in
+    // syncFlipFallback covers disconnected or backgrounded clients.
+    socket.on("opening_flip_done", async ({ code, flipId } = {}, ack) => {
+      try {
+        validateRoomCode(code);
+        const game = getRoom(code);
+        if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
+        const player = game.players.find(p => p.socketId === socket.id && p.type === "human");
+        if (!player) throw new GameError(ERR.NOT_IN_ROOM, "Jogador não está na sala");
+        if (!isFlipPending(game)) throw new GameError(ERR.INVALID_PHASE, "O flip inicial já terminou");
+        if (game.openingFlip?.id !== flipId) throw new GameError(ERR.INVALID_CARDS, "Flip inválido");
+        game.flipAcks[player.id] = true;
+        const connectedHumans = game.players.filter(p => p.type === "human" && p.connected);
+        const allAcked = connectedHumans.length > 0 && connectedHumans.every(p => game.flipAcks[p.id]);
+        ack?.({ ok: true, pending: !allAcked });
+        if (allAcked) {
+          clearFlipFallback(game.roomCode);
+          clearOpeningFlipPending(game);
+          logEvent(game, "Flip inicial concluído — o jogo começa.", { type: "opening_flip_done" });
+          emitRoomSynced(io, game.roomCode, game);
+          await runBotsIfNeeded(io, game.roomCode);
+        }
+      } catch (e) {
+        ack?.(ackError(e));
+      }
+    });
+
     socket.on("action", async ({ code, type, payload } = {}, ack) => {
       let game;
       try {
@@ -532,6 +624,10 @@ export function registerGameSocket(io) {
           throw new GameError(ERR.NOT_IN_ROOM, "Jogador não está na sala");
         }
         touchRoomByCode(code);
+
+        // A5 flip gate: no game actions while the round-0 flip animation is
+        // pending — the game only starts after the flip finishes on clients.
+        if (isFlipPending(game)) throw new GameError(ERR.FLIP_PENDING, "A aguardar o flip inicial — o jogo começa já.");
 
         // C1: validate the payload shape BEFORE the engine touches state, so
         // malformed payloads fail with a structured INVALID_PAYLOAD error.

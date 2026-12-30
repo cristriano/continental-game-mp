@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PlayingCard } from "./PlayingCard.jsx";
 import { displayName } from "../cardUtils.js";
+import { FLIP_TIMING } from "../../../shared/constants.js";
 
 /**
  * OpeningFlipOverlay (A5, Phase 3) — animates the round-0 King-of-Hearts flip
@@ -16,8 +17,12 @@ import { displayName } from "../cardUtils.js";
  * then fade out (they returned to the deck server-side) and the round begins.
  *
  * Design constraints:
- * - Fully non-blocking (pointer-events: none everywhere): never intercepts
- *   table clicks, so E2E scripts and fast players are unaffected.
+ * - Fully non-blocking visually (pointer-events: none everywhere): never
+ *   intercepts table clicks, so E2E scripts and fast players are unaffected.
+ * - Phase 4 bug fix (approved option A): the server GATES the game start on
+ *   this animation — while the flip is pending, no bots play, no timers arm
+ *   and actions are rejected. When the animation finishes, the overlay calls
+ *   onDone(flipId) and App.jsx emits opening_flip_done so the game can start.
  * - Shown once per flip id (ref-guarded): state broadcasts during round 0 do
  *   not replay the animation; a new game deals a new flip id and replays.
  *   A page refresh remounts the component and replays once (known behaviour).
@@ -26,10 +31,9 @@ import { displayName } from "../cardUtils.js";
  * - Reuses the existing .card-flight CSS/keyframes for the flights.
  */
 
-const STEP_MS = 420;    // pacing per flipped card (kept from preview v1)
-const FLIGHT_MS = 380;  // matches .card-flight.flip animation duration
-const FINAL_MS = 2600;  // pause on the King of Hearts before fading
-const FADE_MS = 600;
+// Pacing constants live in shared/constants.js (FLIP_TIMING) so the server's
+// flip-gate fallback timeout (gameSocket.js) can never drift from the client.
+const { LEAD_MS, STEP_MS, FLIGHT_MS, FINAL_MS, FADE_MS } = FLIP_TIMING;
 const STACK_CAP = 4;    // max visual offset steps per seat pile
 
 const isKingOfHearts = (card) => card && card.value === "K" && card.suit === "♥";
@@ -38,7 +42,7 @@ function centerOf(rect) {
   return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
 }
 
-export function OpeningFlipOverlay({ game, meId }) {
+export function OpeningFlipOverlay({ game, meId, onDone }) {
   const flip = game?.openingFlip || null;
   const flipId = flip?.id || null;
   const [active, setActive] = useState(false);
@@ -48,6 +52,8 @@ export function OpeningFlipOverlay({ game, meId }) {
   const [done, setDone] = useState(false);
   const [fading, setFading] = useState(false);
   const shownRef = useRef(null);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
   const stackRef = useRef({});
   const timersRef = useRef([]);
 
@@ -107,15 +113,18 @@ export function OpeningFlipOverlay({ game, meId }) {
             setStep(i + 1);
             if (isKingOfHearts(entry.card)) setDone(true);
           }, FLIGHT_MS);
-        }, 80 + i * STEP_MS);
+        }, LEAD_MS + i * STEP_MS);
       });
 
-      later(() => setFading(true), 80 + total * STEP_MS + FINAL_MS);
+      later(() => setFading(true), LEAD_MS + total * STEP_MS + FINAL_MS);
       later(() => {
         setActive(false);
         setFlights([]);
         setLanded([]);
-      }, 80 + total * STEP_MS + FINAL_MS + FADE_MS);
+        // A5 flip gate: notify the server the animation finished (App.jsx
+        // emits opening_flip_done) so the game can start.
+        onDoneRef.current?.(flipId);
+      }, LEAD_MS + total * STEP_MS + FINAL_MS + FADE_MS);
     }, 60);
 
     return () => {

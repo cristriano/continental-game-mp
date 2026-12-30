@@ -140,7 +140,9 @@ describe("A2 — engine: bot starter enters the opening offer flow", () => {
 
 describe("A2 — socket: a bot starter opens the offer to the whole table", () => {
   test("bot starter opens the queue, the human is in it, and the bot auto-draws after everyone passes", async () => {
-    const { registerGameSocket } = await import("../src/socket/gameSocket.js");
+    const { registerGameSocket, setFlipGateForTests } = await import("../src/socket/gameSocket.js");
+    // A5 flip gate (Phase 4 bug fix): legacy test — the gate is covered by flipGate.test.js.
+    setFlipGateForTests(false);
     const { getRoom } = await import("../src/rooms/roomManager.js");
     const io = makeFakeIo();
     registerGameSocket(io);
