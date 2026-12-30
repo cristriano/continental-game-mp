@@ -592,6 +592,27 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .drag-ghost-cards .card { width: 58px; height: 86px; }
 }
 
+/* ============================================================
+   D9 (Fase 6) — TABLET PORTRAIT TIER — approved by the user.
+   Portrait tablets (ex.: 768x1024) previously fell through to the
+   base scale only (size-md 46x68, hand cards 52x76, avatar 42px),
+   undersized on a ~768px-wide canvas. Intermediate scale between
+   the phone base and the desktop tiers, mirroring the tablet
+   landscape values: size-md cards 58x86, hand 104px, avatar 44px.
+   Hand cards and the drag ghost follow the same size so the
+   grabbed card never visibly shrinks. Placed right after the
+   TABLET TIER so all tier blocks stay together; no later rule
+   targets these selectors and the other tiers are disjoint
+   (min-width 1000 / max-width 480 / landscape).
+   ============================================================ */
+@media (orientation: portrait) and (min-width: 601px) and (max-width: 999px) {
+  :root { --seat-avatar: 44px; }
+  .card.size-md { width: 58px; height: 86px; }
+  .hand { height: 104px; }
+  .hand-card .card { width: 58px; height: 86px; }
+  .drag-ghost-cards .card { width: 58px; height: 86px; }
+}
+
 /* ---------- Invite link toast (B5 V2: rotate action inside the copied toast) ---------- */
 .toast-link {
   position: fixed; top: calc(env(safe-area-inset-top, 0px) + 52px); left: 50%; transform: translateX(-50%);
