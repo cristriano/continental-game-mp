@@ -19,6 +19,7 @@ import { useSession } from "./hooks/useSession.js";
 import { useRoomList } from "./hooks/useRoomList.js";
 import { useSpectate } from "./hooks/useSpectate.js";
 import { useFlights } from "./hooks/useFlights.js";
+import { useAnimations } from "./hooks/useAnimations.js";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -64,12 +65,13 @@ export default function App() {
   // E1 extracao 4 (flights): mecanica de voos de cartas em useFlights.
   // getMe/getViewerSeatId sao lazy (avaliados so em handlers/efeitos, depois
   // do render) porque me/viewerSeatId sao derivados mais abaixo.
+  const flights = useFlights({ trackedTimeout, action, getMe: () => me, getViewerSeatId: () => viewerSeatId });
   const {
     deckPileRef, discardPileRef, handPanelRef, discardDropRef,
     cardFlights, hiddenCardIds, setHiddenCardIds, hideCards, unhideCards,
     startCardFlight, queueCardFlight, pileCardEl, getPlayerTargetEl, myMeldsEl,
     beginDiscardDrop, flyCardsToZone,
-  } = useFlights({ trackedTimeout, action, getMe: () => me, getViewerSeatId: () => viewerSeatId });
+  } = flights;
   const dragRef = useRef({ ids: [], source: null });
   const [dragOverIdx, setDragOverIdx] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
@@ -95,7 +97,6 @@ export default function App() {
   // renders without transitions (no slide-back artifact)
   const [handEpoch, setHandEpoch] = useState(0);
   const suppressNextClickRef = useRef(false);
-  const previousGameRef = useRef(null);
   // Turn timer: the server broadcasts turnEndsAt (server clock). The offset
   // between server and local clocks is re-estimated on every game_state so the
   // countdown stays correct even on devices with a wrong clock.
@@ -352,135 +353,9 @@ export default function App() {
   // E1 extracao 4 (flights): getPlayerTargetEl/pileCardEl/startCardFlight/
   // queueCardFlight vivem agora em hooks/useFlights.js.
 
-  function playerFromLogEntry(entry) {
-    if (!entry || !game?.players?.length) return null;
-    return game.players
-      .filter(p => p.type !== "empty")
-      .sort((a,b) => (b.name || "").length - (a.name || "").length)
-      .find(p => entry.startsWith(p.name || p.id));
-  }
-
-  function animateBotLogEntriesLegacy(current, previous) {
-    const previousFirst = previous.log?.[0];
-    const newEntries = [];
-    for (const entry of current.log || []) {
-      if (entry === previousFirst) break;
-      newEntries.push(entry);
-    }
-    if (!newEntries.length) return false;
-
-    let queued = false;
-    [...newEntries].reverse().forEach((entry, index) => {
-      const player = playerFromLogEntry(entry);
-      if (!player || player.type !== "bot") return;
-      const delay = index * 540;
-      if (entry.includes(" pegou ")) {
-        const fromEl = entry.includes(" do descarte") ? pileCardEl(discardPileRef) : pileCardEl(deckPileRef);
-        queueCardFlight({ back:true, fromEl, toEl:getPlayerTargetEl(player.id), direction:"draw" }, delay);
-        queued = true;
-      } else if (entry.includes(" descartou ")) {
-        queueCardFlight({ card: current.discardTop, back:false, fromEl:getPlayerTargetEl(player.id), toEl:pileCardEl(discardPileRef), direction:"discard" }, delay);
-        queued = true;
-      }
-    });
-    return queued;
-  }
-
-  // E2 dual-format: prefer structured events (monotonic seq + stable type)
-  // when the server sends them; fall back to parsing the PT log lines during
-  // the migration window (legacy servers or states without events).
-  function animateBotEventEntries(current, previous) {
-    const previousMaxSeq = previous.events?.[0]?.seq || 0;
-    const newEvents = (current.events || []).filter(e => (e.seq || 0) > previousMaxSeq);
-    if (!newEvents.length) return false;
-
-    let queued = false;
-    [...newEvents].reverse().forEach((event, index) => {
-      const player = current.players[event.playerId];
-      if (!player || player.type !== "bot") return;
-      const delay = index * 540;
-      if (event.type === "draw") {
-        const fromEl = event.source === "discard" ? pileCardEl(discardPileRef) : pileCardEl(deckPileRef);
-        queueCardFlight({ back:true, fromEl, toEl:getPlayerTargetEl(player.id), direction:"draw" }, delay);
-        queued = true;
-      } else if (event.type === "discard") {
-        queueCardFlight({ card: current.discardTop, back:false, fromEl:getPlayerTargetEl(player.id), toEl:pileCardEl(discardPileRef), direction:"discard" }, delay);
-        queued = true;
-      }
-    });
-    return queued;
-  }
-
-  function animateBotLogEntries(current, previous) {
-    if (current.events && current.events.length) return animateBotEventEntries(current, previous);
-    return animateBotLogEntriesLegacy(current, previous);
-  }
-
-  useEffect(() => {
-    if (!game?.players?.length) return;
-    const current = {
-      drawCount: game.drawCount ?? 0,
-      discardTopId: game.discardTop?.id || null,
-      discardTop: game.discardTop || null,
-      players: Object.fromEntries((game.players || []).map(p => [p.id, {
-        id: p.id,
-        type: p.type,
-        count: p.cardCount ?? p.cards?.length ?? 0,
-        cards: p.cards || [],
-      }])),
-      log: game.log || [],
-      events: game.events || [], // E2 dual-format
-    };
-    const previous = previousGameRef.current;
-    previousGameRef.current = current;
-    if (!previous || game.phase === PHASE.LOBBY) return;
-    const botLogAnimated = animateBotLogEntries(current, previous);
-
-    for (const player of game.players || []) {
-      const before = previous.players[player.id];
-      const after = current.players[player.id];
-      if (!before || !after) continue;
-      const delta = after.count - before.count;
-      if (delta === 1 && !(botLogAnimated && player.type === "bot")) {
-        const beforeIds = new Set(before.cards.map(c => c.id));
-        const addedCard = after.cards.find(c => !beforeIds.has(c.id));
-        const isMe = player.id === viewerSeatId;
-        // My drawn card lands on its own slot in the fan (not the panel
-        // center, which made middle cards jump) and stays hidden until the
-        // flight arrives, so the card never appears twice.
-        const cardEl = isMe && addedCard ? document.querySelector(`[data-card-id="${addedCard.id}"]`) : null;
-        if (isMe && addedCard) hideCards([addedCard.id]);
-        const sourceEl = current.discardTopId !== previous.discardTopId && previous.discardTopId
-          ? pileCardEl(discardPileRef)
-          : pileCardEl(deckPileRef);
-        startCardFlight({
-          card: isMe ? addedCard : null,
-          cardId: isMe && addedCard ? addedCard.id : null,
-          back: !isMe || !addedCard,
-          fromEl: sourceEl,
-          toEl: cardEl || getPlayerTargetEl(player.id),
-          direction: "draw",
-        });
-        break;
-      }
-      if (delta === -1 && !(botLogAnimated && player.type === "bot") && current.discardTopId && current.discardTopId !== previous.discardTopId) {
-        // My own drag-to-discard already flew the card from the drop point;
-        // don't replay a second flight out of the hand.
-        if (player.id === viewerSeatId && discardDropRef.current && Date.now() - discardDropRef.current.ts < 3000) {
-          discardDropRef.current = null;
-          continue;
-        }
-        startCardFlight({
-          card: current.discardTop,
-          back: false,
-          fromEl: getPlayerTargetEl(player.id),
-          toEl: pileCardEl(discardPileRef),
-          direction: "discard",
-        });
-        break;
-      }
-    }
-  }, [game, viewerSeatId]);
+  // E1 extracao 5 (animations): playerFromLogEntry/animateBot*/efeito de diff
+  // de estados vivem agora em hooks/useAnimations.js.
+  useAnimations({ game, viewerSeatId, flights });
 
   function toggleCard(id) {
     setSelected(prev => {
