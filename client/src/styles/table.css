@@ -120,7 +120,15 @@
   }
   .top-bar { grid-row: 1; grid-column: 1; padding: 3px 10px; }
   .top-bar .title { font-size: .9rem; }
-  .table-felt { grid-row: 2; grid-column: 1; padding: 4px 8px; min-height: 0; }
+  .table-felt {
+    grid-row: 2; grid-column: 1; padding: 4px 8px; min-height: 0;
+    /* D10 (Fase 6) — approved by the user: on wide-short landscape screens
+       (ex.: 844x390) the felt used to stretch edge to edge; cap its width
+       and center it instead. Seats, piles and meld zones are positioned
+       relative to the felt, so they move inward with it; the bottom overlay
+       (hand/actions) stays full-width with centered content. */
+    width: 100%; max-width: 720px; margin-inline: auto; justify-self: center;
+  }
   .table-wood-frame { border-radius: 16px; }
 
   .table-bottom {
