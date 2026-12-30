@@ -14,10 +14,10 @@ import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } 
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
 import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
-import { seatStore, globalStore } from "./storage.js";
 import { useTimeouts } from "./hooks/useTimeouts.js";
 import { useSession } from "./hooks/useSession.js";
 import { useRoomList } from "./hooks/useRoomList.js";
+import { useSpectate } from "./hooks/useSpectate.js";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -35,6 +35,7 @@ import "./styles/game.css";
 
 export default function App() {
   // E1 extracao 1 (session): identidade, ligacao socket e acoes de sala.
+  const session = useSession();
   const {
     name, setName, code, setCode, savedRoomCode, setSavedRoomCode,
     seatId, setSeatId, seatToken, setSeatToken,
@@ -42,12 +43,9 @@ export default function App() {
     joinPwFor, setJoinPwFor, activeRoomRef, reconnectAttemptedRef, voluntaryLeaveRef,
     ackHandler, emit, action, armPendingWatchdog,
     joinOrReconnect, joinRoomFromList, reconnectToRoom, createRoomWithPassword,
-  } = useSession();
+  } = session;
   const { trackedTimeout } = useTimeouts();
 
-  // User-approved UX for the AFK seat-takeover bug: set when the server emits
-  // "seat_taken_over" (seat converted to bot while this client was connected).
-  const [seatTakenOver, setSeatTakenOver] = useState(null);
   const [game, setGame] = useState(null);
   // E1 extracao 2 (room list): lista publica de salas em hooks/useRoomList.js.
   const { rooms, roomsLoading } = useRoomList(game);
@@ -57,6 +55,11 @@ export default function App() {
   const [linkToast, setLinkToast] = useState("");
   const [selected, setSelected] = useState(new Set());
   const [peekedCardId, setPeekedCardId] = useState(null);
+  // E1 extracao 3 (spectate): spectate/claim/seat-takeover em useSpectate.
+  const {
+    spectateRoom, unspectateRoom, claimSeat,
+    seatTakenOver, showSeatTakenOver, reclaimSeat, observeAsSpectator,
+  } = useSpectate({ session, game, setGame, setSelected });
   const dragRef = useRef({ ids: [], source: null });
   const [dragOverIdx, setDragOverIdx] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
@@ -147,16 +150,9 @@ export default function App() {
       });
       setGame(state);
     };
-    const onSeatTakenOver = ({ code: evCode, reason } = {}) => {
-      // Only react to the room this client is actually in.
-      if (String(evCode || "").toUpperCase() !== (activeRoomRef.current || "")) return;
-      setSeatTakenOver({ reason: reason || null });
-    };
     socket.on("game_state", onGame);
-    socket.on("seat_taken_over", onSeatTakenOver);
     return () => {
       socket.off("game_state", onGame);
-      socket.off("seat_taken_over", onSeatTakenOver);
     };
   }, []);
 
@@ -175,71 +171,8 @@ export default function App() {
   // joinOrReconnect/joinRoomFromList/reconnectToRoom/createRoomWithPassword/
   // action vivem agora em hooks/useSession.js.
 
-  // Spectate: join a room as a read-only observer (no seat, no hand cards).
-  // Persist the spectate password so claimSeat can forward it — without this,
-  // claiming a bot seat in a password-protected room always fails with
-  // "Sala protegida por password" and there is no password prompt in-game.
-  const spectatePasswordRef = useRef("");
-
-  const spectateRoom = (roomCode, password = "") => {
-    const wanted = String(roomCode || "").toUpperCase();
-    if (!wanted) { setError("Código da sala em falta."); return; }
-    voluntaryLeaveRef.current = true; // prevent auto-reconnect to old room
-    // Clear any stale seat credentials — spectating must not inherit a
-    // previous game's seat, otherwise the lobby shows "Voltar a entrar"
-    // for a seat the user does not hold.
-    seatStore.removeItem("continental_seatId");
-    seatStore.removeItem("continental_seatToken");
-    globalStore.removeItem("continental_roomCode");
-    setSeatId(null);
-    setSeatToken(null);
-    setSavedRoomCode("");
-    spectatePasswordRef.current = password;
-    setPendingAction(true);
-    armPendingWatchdog();
-    socket.emit("spectate_room", { code: wanted, password }, (res) => {
-      ackHandler(res);
-      if (res?.ok) {
-        activeRoomRef.current = wanted;
-        setCode(wanted);
-        if (typeof window !== "undefined") {
-          const url = new URL(window.location.href);
-          url.searchParams.set("room", wanted);
-          window.history.replaceState({}, "", url);
-        }
-      } else {
-        spectatePasswordRef.current = "";
-      }
-    });
-  };
-
-  const unspectateRoom = () => {
-    const leavingCode = (game?.roomCode || code || "").toUpperCase();
-    if (leavingCode) socket.emit("unspectate_room", { code: leavingCode }, () => {});
-    activeRoomRef.current = "";
-    setCode("");
-    setGame(null);
-    setSelected(new Set());
-    if (typeof window !== "undefined") window.history.replaceState({}, "", window.location.pathname);
-  };
-
-  // Claim a bot seat while spectating. Emits join_room with preferSeatId —
-  // the server replaces that specific bot and cleans up spectator status.
-  // Forwards the spectate password for password-protected rooms.
-  const claimSeat = (seatId) => {
-    const roomCode = (game?.roomCode || code || "").toUpperCase();
-    if (!roomCode) return;
-    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
-    setPendingAction(true);
-    armPendingWatchdog();
-    socket.emit("join_room", {
-      code: roomCode,
-      name,
-      password: spectatePasswordRef.current,
-      preferSeatId: seatId,
-    }, ackHandler);
-  };
-
+  // E1 extracao 3 (spectate): spectateRoom/unspectateRoom/claimSeat e
+  // spectatePasswordRef vivem agora em hooks/useSpectate.js.
   function leaveLocalRoom() {
     // Tell the server to drop this socket from the room (marks the seat
     // disconnected there) — without it the socket kept receiving the old
@@ -408,35 +341,6 @@ export default function App() {
   // caused phantom "Voltar a entrar" buttons and wrong Sair behavior.
   const viewerSeatId = game?.spectator ? null : (game?.viewerSeatId || seatId);
   const me = game?.players?.find(p => p.id === viewerSeatId);
-  // AFK seat-takeover fallback (user-approved modal): the server clears
-  // seat.socketId on conversion, so a still-connected ex-seated client receives
-  // viewer-less state (viewerSeatId null). If we hold a stored seatId for this
-  // room and are not spectating, show the same reclaim/observe modal even if
-  // the "seat_taken_over" event was missed. Lobby is excluded (no seat loss
-  // can happen there) and spectators never fall back to a stored seatId.
-  const seatLostFallback = !!game && !game.spectator && !game.viewerSeatId && !!seatId && game.phase !== PHASE.LOBBY;
-  const showSeatTakenOver = !!seatTakenOver || seatLostFallback;
-  // Reclaim via the stored seatToken (the server keeps it exactly so the
-  // original player can reclaim; reconnectHuman converts bot->human).
-  const reclaimSeat = () => new Promise((resolve) => {
-    const savedCode = (globalStore.getItem("continental_roomCode") || code || "").toUpperCase();
-    const savedSeatId = seatStore.getItem("continental_seatId") || seatId;
-    const savedToken = seatStore.getItem("continental_seatToken") || seatToken;
-    if (!savedCode || !savedSeatId || !savedToken) { resolve("Sem credenciais de lugar guardadas — usa F5 para voltar a entrar."); return; }
-    socket.emit("reconnect_room", { code: savedCode, seatId: savedSeatId, seatToken: savedToken, name: globalStore.getItem("continental_name") || name }, (res) => {
-      ackHandler(res);
-      if (res?.ok) { setSeatTakenOver(null); resolve(null); }
-      else resolve(res?.error || "Falha ao reclamar o lugar.");
-    });
-  });
-  const observeAsSpectator = () => new Promise((resolve) => {
-    const savedCode = (globalStore.getItem("continental_roomCode") || code || "").toUpperCase();
-    if (!savedCode) { resolve("Sem sala ativa."); return; }
-    socket.emit("spectate_room", { code: savedCode }, (res) => {
-      if (res?.ok) { setSeatTakenOver(null); resolve(null); }
-      else resolve(res?.error || "Falha ao entrar como espetador.");
-    });
-  });
   // B5 V2: only seated humans may rotate the invite token (the server enforces this too).
   const canRotateInvite = !!me && me.type === "human" && !game?.spectator;
   const round = ROUNDS[game?.roundIndex || 0];
