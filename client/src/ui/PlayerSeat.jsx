@@ -105,7 +105,6 @@ export function PlayerSeat({
           ))}
         </div>
       )}
-      {player.hasDropped && <span className="seat-drop">✓ abriu</span>}
       {onClaim && <span className="seat-claim-badge">Jogar</span>}
     </div>
   );

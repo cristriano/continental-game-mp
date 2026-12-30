@@ -220,12 +220,17 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 
   /* top player -> directly BELOW his seat, groups in a horizontal row */
   .melds-zone-top {
-    top: 46px; left: 50%; transform: translateX(-50%);
-    width: min(42%, 460px); max-height: 48px;
+    top: 42px; left: 50%; transform: translateX(-50%);
+    width: min(42%, 460px); max-height: 46px;
   }
   .melds-zone-top .melds-groups { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; }
   .melds-zone-top .card.size-xs { width: 22px; height: 30px; }
   .melds-zone-top .meld-cards .card { margin-left: -12px; }
+  /* Fase 7 bugfix: landscape groups are compacted (padding/gap/label only —
+     card sizes untouched) so a group fits the zone box instead of spilling
+     onto the piles' hint below. */
+  .melds-zone .meld-group { padding: 1px 3px; gap: 1px; }
+  .melds-zone-top .meld-label { font-size: 7px; }
 
   /* side players -> IN FRONT of their seat (toward the center), groups
      stacked VERTICALLY so they fit the narrow edge column */
@@ -247,15 +252,21 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
      corner instead of centered above my hand. bottom:100% keeps it out of
      the flow so the actions/hand never shift when I open. */
   .melds-zone-me-overlay {
-    display: flex; justify-content: center; max-height: 48px; padding: 0 8px 2px;
+    display: flex; justify-content: center; max-height: 44px; padding: 0 8px 2px;
     left: 0; right: 0; bottom: 100%;
   }
   .melds-zone-me-overlay .card.size-xs { width: 22px; height: 30px; }
   .melds-zone-me-overlay .meld-cards .card { margin-left: -12px; }
 
   /* piles: top-anchored under the top player's zone, with smaller cards so
-     the center column fits seat + melds + piles + my strip + actions + hand */
-  .center-piles { top: 104px; transform: translateX(-50%); gap: 6px; }
+     the center column fits seat + melds + piles + my strip + actions + hand.
+     Fase 7 bugfix (user report): on short landscape screens (<=~410px tall)
+     the my-melds strip (anchored to the bottom overlay) rose into the piles
+     (anchored to the felt top) and my open cards rendered on top of the
+     discard/deck. Re-tuned the column: top zone up, piles up with a compact
+     hint, strip slightly shorter — no card size changes. */
+  .center-piles { top: 90px; transform: translateX(-50%); gap: 4px; }
+  .center-piles .table-hint { font-size: 9px; padding: 2px 8px; }
   .center-piles .card.size-md { width: 36px; height: 52px; }
 
   /* the adjacent seat already shows the owner's name — the in-zone caption
@@ -762,3 +773,18 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 /* Create-room password popup (Fase 7, aprovado pelo utilizador): the lobby
    is not inside .game-root, so the overlay must be fixed to cover the viewport. */
 .modal-overlay.modal-fixed { position: fixed; }
+
+/* ============================================================
+   Fase 7 bugfix (user report) — landscape MUITO baixo (<=380px de
+   altura, ex.: 667x375): a coluna central não cabe mesmo com o
+   re-tuning acima, porque a faixa dos meus melds sobe com o overlay
+   de baixo. Neste sub-tier a mão desce um degrau (36x52) e o timer
+   encolhe, libertando ~18px para as pilhas e a faixa não colidirem.
+   No telemóvel do utilizador (735x393) e em 844x390 NÃO aplica.
+   ============================================================ */
+@media (orientation: landscape) and (max-height: 380px) {
+  .hand-card .card { width: 36px; height: 52px; }
+  .hand { height: 62px; }
+  :root { --timer-size: 40px; }
+  .melds-zone-me-overlay { max-height: 40px; }
+}
