@@ -12,10 +12,12 @@ dependências, riscos, referências de código e gates detalhados.
   aprovada: motor partilhado sem cap de 18 com orçamento loud — ver secção
   própria abaixo e `docs/Fase4-A8-relatorio.md`), **commitada e pushed**
   (`fb2b045` + `52500ff`) e **verificada em produção** (Vercel 200, Render
-  /health OK, E2E PWA/HOME/CONTRA-TAP ALL OK). **Fix do flip inicial (A5)
-  executado em 2026-12-30** (gate: o jogo só começa depois da animação do
-  flip — ver secção própria abaixo); **por commitar, à espera de autorização
-  do utilizador**. Fases 5–9 à espera de instrução explícita do utilizador.
+  /health OK, E2E PWA/HOME/CONTRA-TAP ALL OK). **Fixes do flip/AFK executados em
+  2026-12-30** (gate A5 + UI de turno + decisão B + 3 fixes flip/AFK — ver secções
+  abaixo), **todos commitados, pushed e verificados em produção** (`ee7c5da` +
+  `9270011` + `c0152eb` + `114bb4e` + `c53a0d6`). **Abordagem A do flip
+  (revelação progressiva) escopada em secção própria — por agendar, recomendado
+  após a Fase 5.** Fases 5–9 à espera de instrução explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
@@ -312,7 +314,7 @@ Reportado pelo utilizador com screenshot: durante o flip aparecia a pill «A agu
 
 ### Flip: sem counter no overlay e descarte inicial escondido (decisão B) — execução real (2026-12-30; por commitar à espera de autorização)
 
-Dois bugs reportados pelo utilizador com screenshots: (1) a carta do descarte inicial aparecia no centro durante o flip — só deve ser revelada depois da decisão do Rei de Copas; (2) o counter «Carta 22 de 64» revelava em que carta calhava o Rei (o total = posição do Rei na sequência). Utilizador escolheu **B agora + A depois** (decidir antes mas não mostrar; a abordagem A — revelação progressiva no servidor — fica para tarefa scoped separada).
+Dois bugs reportados pelo utilizador com screenshots: (1) a carta do descarte inicial aparecia no centro durante o flip — só deve ser revelada depois da decisão do Rei de Copas; (2) o counter «Carta 22 de 64» revelava em que carta calhava o Rei (o total = posição do Rei na sequência). Utilizador escolheu **B agora + A depois** (decidir antes mas não mostrar; a abordagem A — revelação progressiva — fica escopada em secção própria abaixo, por agendar).
 
 - **Implementação:** `publicGameStateFor` publica `discardTop: null` enquanto `openingFlipPending` é true (a carta só aparece no broadcast após o gate abrir; `discardCount` mantém-se público); overlay sem counter — caption fixa «A sair do baralho, uma a uma, até ao Rei de Copas» (estado `step` removido por ficar inutilizado). `spectator.test.js`: helper `inProgressGame()` limpa o pending (`clearOpeningFlipPending`) — um jogo «em curso» é pós-flip.
 - **Verificação executada:** suite **266/266**; build OK; E2E `flip-gate-test.cjs` reescrito com amostragem condicionada ao pending (cobre flips curtos de 1 carta) e asserções novas — **ALL OK em 4 corridas** (flips de 76/6/64/outros comprimentos): durante o pending `discardTop` null, slot do descarte vazio, caption sem counter; após o flip `discardTop` publicado e UI de turno de volta. Sonda de socket (`flip-dto-probe.cjs`) confirma o DTO nos dois modos: gate ativo → pending=true + discardTop=null + FLIP_PENDING; gate desativado → pending=false + discardTop publicado (inércia empiricamente verificada).
@@ -328,6 +330,26 @@ Reportados pelo utilizador com screenshots. Decisões tomadas via formulário: m
 - **Bug 3 — F5 repete o flip a meio do jogo:** `openingFlip` persiste no estado e o ref-guard reinicia no remount. Correção: o overlay (efeito + render) só existe enquanto `game.openingFlipPending` é true; refresh a meio do jogo já não reanima (refresh DURANTE o flip reanima uma vez, coberto pelo fallback do servidor).
 - **Verificação executada:** suite **266/266** (incl. asserções novas: mãos no DTO durante/após o pending em `flipGate.test.js`; evento `seat_taken_over` no teste C7 de `gameSocketTimers.test.js`); build OK; E2E `flip-gate-test.cjs` estendido **ALL OK** (durante o pending: cardCount 0 para todos, nem a própria mão publicada, zero `.hand-card` e zero backs nos stacks; após o flip: mão publicada e renderizada (DTO 7 = DOM 7); após F5: volta a entrar com a mão visível e o overlay NÃO reanima); NOVO E2E `afk-seat-test.cjs` **ALL OK** (cenário real: AFK → modal aos ~15 s com TURN_TIMEOUT_MS=4000 → «Reclamar lugar» → modal fecha e a mão volta, viewerSeatId restaurado); regressões: `flows-test` OK, `contra-tap` ALL OK a 650 ms.
 - **Pendências:** commit + push/deploy à espera de autorização.
+
+### Abordagem A — revelação progressiva do flip (ESCOPADA, por agendar; recomendado: sessão própria DEPOIS da Fase 5; variante recomendada A2)
+
+**Problema que resolve (o que a decisão B NÃO fecha):** enquanto o flip está pendente, o broadcast `game_state` contém a sequência completa do flip (`openingFlip.cards` com carta + lugar de cada carta) e o `starterSeatId` — visíveis via devtools/Network a qualquer jogador técnico, que sabe assim quando calha o Rei de Copas e quem começa antes da animação terminar. A decisão B escondeu apenas o que é MOSTRADO na UI (counter removido; mãos e descarte escondidos no DTO durante o pending). Fecha-lo a sério exige que cartas futuras nunca sejam enviadas.
+
+**Variante A1 — servidor revela carta a carta (push):** separar `dealRound` em fase de flip + fase de deal; timer por carta no servidor (~420 ms, até ~66 s com o baralho de 158); estado de flip por sala com reconnect a meio; overlay do cliente reescrito para ser dirigido por eventos; gate redesenhado; testes sensíveis a tempo. **Estimativa 2–4 dias, risco médio-alto** (mexe no dealRound e nos timers do servidor).
+
+**Variante A2 — cliente pede carta a carta (pull) — RECOMENDADA:** novo evento `flip_next` { code, flipId }; estado por sala com cursor do flip + lista de cartas já reveladas (para reconnect/refresh a meio); o servidor NUNCA envia cartas futuras — cada resposta traz apenas a próxima carta + seatId; quando sai o K♥ define o starter e termina o flip; o pacing continua no cliente (STEP_MS), como hoje. **Estimativa 1,5–3 dias, risco médio.**
+
+**Scope detalhado da A2 (recomendada):**
+- Servidor: `flip_next` + cursor/lista de reveladas por sala; `openingFlip` deixa de publicar a sequência completa antecipadamente (passa a conter só as reveladas, ou deixa de existir no DTO); `starterSeatId` só é publicado quando o Rei sai; deal mantém-se atómico com o gating do DTO já aprovado (mãos/descarte só no broadcast em que o gate abre) — NÃO restruturar o dealRound (isso é A1).
+- Cliente: overlay dirigido por respostas (cada `flip_next` anima um voo); refresh a meio do flip pede as reveladas e continua do cursor (comportamento a decidir na sessão); spectators veem as reveladas progressivamente (sem ack).
+- Gate: `opening_flip_done` + fallback revistos (o servidor sabe quantas cartas faltam mas não quando o cliente termina de animar) — manter ack+fallback ou passar a server-driven: decidir na sessão.
+- Testes: sonda socket + E2E que provam que NENHUM broadcast durante o flip contém cartas futuras nem `starterSeatId`; suite adaptada; `flip-gate-test.cjs` reescrito para o modelo pull.
+
+**Gate de saída proposto para a sessão A:** zero cartas futuras em qualquer broadcast durante o flip (verificável por sonda socket + E2E); `starterSeatId` só após o Rei; suite verde; E2E verde local e em produção.
+
+**Decisões a tomar quando agendar:** pacing (cliente vs servidor); comportamento de refresh/reconnect a meio do flip; semântica do fallback; se `openingFlip` deixa de existir no DTO; tratamento de spectators; deal atómico com gating (recomendado) vs deal adiado (A1).
+
+**Recomendação de agendamento:** sessão própria DEPOIS da Fase 5, com gate próprio — não misturar com a Fase 5 (gate já definido) nem fazer agora (experiência visível já correta; vazamento só via devtools). Alternativa de agendamento: Fase 9 (segurança final e release), pelo tema. Relação com a Fase 5: a A2 mantém o deal atómico e a semântica do gate, pelo que o trabalho de bots não precisa de rework.
 
 ### Restrições que não podem ser perdidas
 
