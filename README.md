@@ -62,11 +62,12 @@ cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd test
 cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run build
 ```
 
-Baseline mais recente (2026-12-29): **240 testes do servidor passaram
-(240/240)** — 168 após a Fase 0, 188 após a Fase 1 (B1–B6/B8, C1/C4, E2/E3/E8/E9),
+Baseline mais recente (2026-12-30): **304 testes do servidor passaram
+(304/304)** — 168 após a Fase 0, 188 após a Fase 1 (B1–B6/B8, C1/C4, E2/E3/E8/E9),
 209 após a Fase 2 (A3/C6/C7/C8 — deck e fluxo de turno), 240 após a Fase 3
-(A1/A2/A4/A5/A6/C2, A7 e deadlock phase=BOT — regras centrais; gate apresentado,
-sem commit)
+(A1/A2/A4/A5/A6/C2, A7 e deadlock phase=BOT — regras centrais), 266 após os
+fixes do flip/AFK (gate A5 + follow-ups), 304 após a Fase 5 (A9–A14, G3,
+F1 expandido, F6-L1 — Bot AI e dificuldade; gate apresentado, sem commit)
 — e o build do cliente foi concluído; **18/18 checks PWA** contra
 `vite preview` local (corrido na Fase 3 porque o cliente foi alterado), sem deploy. Scripts E2E e Puppeteer estão em
 `D:\Pessoal\tools\browser`; correr em foreground com timeout. Nota: os rate

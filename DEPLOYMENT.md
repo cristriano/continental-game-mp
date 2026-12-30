@@ -73,16 +73,18 @@ cd server && npm install && npm run dev
 # Terminal 2 — frontend (Vite, usually :5173)
 cd client && npm install && npm run dev
 
-# Engine tests (240 tests at the last verified baseline, 2026-12-29; node:test)
+# Engine tests (304 tests at the last verified baseline, 2026-12-30; node:test)
 cd server && npm test
 
 # Client production build
 cd client && npm run build
 ```
 
-The count was 240 passed / 0 failed at the last verification (2026-12-29, after
-the Phase 3 suites A1/A2/A4/A5/A6/C2/A7/deadlock were added; the Phase 2 baseline
-was 209, the Phase 1 baseline was 188, the Phase 0 baseline was 168, the
+The count was 304 passed / 0 failed at the last verification (2026-12-30, after
+the Phase 5 suites — bot RNG, bot difficulty, expanded F1 bot AI and the
+rewritten simulation/soak suites — were added; the flip/AFK-fix baseline was
+266, the Phase 3 baseline was 240, the Phase 2 baseline was 209, the Phase 1
+baseline was 188, the Phase 0 baseline was 168, the
 pre-handoff baseline was 56). Update this count as test suites are added.
 
 The Vite dev server allows imports from `../shared` via `client/vite.config.js`

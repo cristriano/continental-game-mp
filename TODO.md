@@ -15,9 +15,14 @@ dependências, riscos, referências de código e gates detalhados.
   /health OK, E2E PWA/HOME/CONTRA-TAP ALL OK). **Fixes do flip/AFK executados em
   2026-12-30** (gate A5 + UI de turno + decisão B + 3 fixes flip/AFK — ver secções
   abaixo), **todos commitados, pushed e verificados em produção** (`ee7c5da` +
-  `9270011` + `c0152eb` + `114bb4e` + `c53a0d6`). **Abordagem A do flip
+  `9270011` + `c0152eb` + `114bb4e` + `c53a0d6`). **Fase 5 (Bot AI e
+  dificuldade: A9–A14, G3, F1 expandido, F6-L1) executada em 2026-12-30** —
+  design aprovado 4/4, suite 304/304, F6 com números reais, E2E verdes — ver
+  secção própria abaixo e `IMPLEMENTATION_PLAN.md` §2.13; **por commitar à
+  espera de autorização** (commit de implementação + commit de docs separado +
+  push da preview `preview-dificuldade.html`). **Abordagem A do flip
   (revelação progressiva) escopada em secção própria — por agendar, recomendado
-  após a Fase 5.** Fases 5–9 à espera de instrução explícita do utilizador.
+  após a Fase 5.** Fases 6–9 à espera de instrução explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
@@ -330,6 +335,16 @@ Reportados pelo utilizador com screenshots. Decisões tomadas via formulário: m
 - **Bug 3 — F5 repete o flip a meio do jogo:** `openingFlip` persiste no estado e o ref-guard reinicia no remount. Correção: o overlay (efeito + render) só existe enquanto `game.openingFlipPending` é true; refresh a meio do jogo já não reanima (refresh DURANTE o flip reanima uma vez, coberto pelo fallback do servidor).
 - **Verificação executada:** suite **266/266** (incl. asserções novas: mãos no DTO durante/após o pending em `flipGate.test.js`; evento `seat_taken_over` no teste C7 de `gameSocketTimers.test.js`); build OK; E2E `flip-gate-test.cjs` estendido **ALL OK** (durante o pending: cardCount 0 para todos, nem a própria mão publicada, zero `.hand-card` e zero backs nos stacks; após o flip: mão publicada e renderizada (DTO 7 = DOM 7); após F5: volta a entrar com a mão visível e o overlay NÃO reanima); NOVO E2E `afk-seat-test.cjs` **ALL OK** (cenário real: AFK → modal aos ~15 s com TURN_TIMEOUT_MS=4000 → «Reclamar lugar» → modal fecha e a mão volta, viewerSeatId restaurado); regressões: `flows-test` OK, `contra-tap` ALL OK a 650 ms.
 - **Pendências:** commit + push/deploy à espera de autorização.
+
+### Fase 5 — Bot AI e dificuldade (A9–A14, G3, F1 expandido, F6-L1) — execução real (2026-12-30; por commitar à espera de autorização)
+
+Missão do `NEXT_SESSION_PROMPT.md` da Fase 5, executada após baseline (266 testes + build + soak `F6_SOAK_GAMES=100`: 679 rondas, 97 game_ends, 93151 passos, 0 stalls não registados, 3 seeds conhecidas saltadas).
+
+- **Design aprovado pelo utilizador (4/4, antes de código de produção):** G3 seletor de dificuldade no lobby (padrão Medium, todos os bots da sala no mesmo nível, persistido no estado da sala + DTO); A9/A10 bots minimizam pontos da mão (ordem `points` no `contractSearch`, joker=50); A14 RNG com seed por sala — Easy 100% aleatório, Medium ~15%, Hard ~5%; A11 jitter Easy 300–700 ms / Medium 500–1000 ms / Hard 700–1400 ms, com `BOT_DELAY_MS` a fazer override em testes.
+- **F6-L1 — mecanismo refinado com dados (aprovado pelo utilizador):** a guarda por contador de turnos sem progresso (N=80) foi rejeitada pelos dados — rondas normais atingem 74–384 turnos sem progresso, logo falsos positivos massivos (easy N=80: 124/700 rondas terminadas prematuramente); revertida na totalidade. Aprovada a **guarda por repetição de assinatura (K=30)**: assinatura do estado do bot amostrada após CADA ação de bot (gateada por mudança de `eventSeq`); 30 repetições → `endRoundByFewestPoints` + evento `cycle_end` (env `BOT_CYCLE_REPEAT_LIMIT`). Amostragem turn-only rejeitada (seed hard 126704 evadia-a em fase CONTRA). Medições pré-guarda (para o relatório): cablagem aprovada sem guarda = easy 61/100, medium 8/100 (23/300 a n=300), hard 14/100 stalls; baseline pós-A8 ≈ 6% (ordem default 18/300 vs points 23/300, Fisher p≈0,42 — não significativo); todos os stalls eram ciclos de decisão com pilhas de compra NÃO vazias; zero stalls por exhaustão (A3 mantém-se).
+- **Verificação executada:** suite **304/304** (38 testes novos: `botRng.test.js`, `botDifficulty.test.js`, F1 expandido em `botAI.test.js`, `simulation.test.js` reescrito); build OK. Soak 100 jogos/nível com o código final: easy 0 stalls/100 gameEnds/84 cycleGuardEnds em 700 rondas, medium 0/100/8, hard 0/100/15; 0 contractExhaustions. Seeds históricas (134623, 174218, 475140, 126704) completam nos 3 níveis. Torneios 100 jogos (lugares 1,2=A / 3,4=B; determinísticos): Easy vs Medium rondas 21–679, campeonatos 0–100, pontos 813,2 vs 179,2, 5 cycleGuardEnds/700 rondas; Medium vs Hard 358–342, campeonatos 52–48, pontos 325,9 vs 322,2, 12 cycleGuardEnds; Easy vs Hard 24–676, campeonatos 0–100, pontos 825,5 vs 184,0, 4 cycleGuardEnds; todos 100/100 gameEnds, 0 stalls. Performance: p95 de decisão 0,43/0,49/0,44 ms (easy/medium/hard) vs deadline de 100 ms; zero `contract_search_exhausted`.
+- **E2E:** NOVO `difficulty-select-test.cjs` 11/11 ALL OK; `flip-gate-test.cjs` ALL OK (27 PASS, gate ativo); `flows-test.cjs` 8/8 OK com `FLIP_GATE_ENABLED=0` (falhas anteriores = erro de recipe com gate ativo — a animação aleatória de 3–38 s bloqueia as esperas iniciais do script; não é regressão); `contra-tap-test.cjs` ALL OK a 650 ms; `afk-seat-test.cjs` ALL OK. Nota honesta: 1 flake da suite (303/304) observada uma vez sob carga, não reproduzida.
+- **Pendências:** commit da implementação (paths explícitos; nunca adicionar os 3 PDFs) + commit de docs separado + push da preview `https://continental-game-mp.vercel.app/preview-dificuldade.html` para aprovação visual do seletor — TUDO à espera de autorização explícita. Não avançar para a Fase 6 sem instrução explícita; quando o utilizador mandar avançar, preparar o prompt da Fase 6 (commit de docs separado). Não implementada a abordagem A do flip; sem chat; sem alterações D1/B7/B9; sem reimplementação do gate do flip nem limpeza de timer-maps.
 
 ### Abordagem A — revelação progressiva do flip (ESCOPADA, por agendar; recomendado: sessão própria DEPOIS da Fase 5; variante recomendada A2)
 
