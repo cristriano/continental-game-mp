@@ -99,6 +99,26 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [game ? game.roomCode : "lobby"]);
+  // Fase 7 v2 — quando as barras do browser recolhem/expandem (visualViewport
+  // muda de altura), limita o scroll a 24px: a mesa fica enquadrada sem a
+  // faixa grande abaixo da mao. Scroll programático não reexpande as barras
+  // (confirmado pelo utilizador). Só no modo browser-chrome landscape.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    let t = 0;
+    const onResize = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const mq = window.matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 500px)");
+        if (mq.matches && document.documentElement.classList.contains("browser-chrome") && window.scrollY > 24) {
+          window.scrollTo(0, 24);
+        }
+      }, 250);
+    };
+    vv.addEventListener("resize", onResize);
+    return () => { clearTimeout(t); vv.removeEventListener("resize", onResize); };
+  }, []);
   // E1 extracao 4 (flights): mecanica de voos de cartas em useFlights.
   // getMe/getViewerSeatId sao lazy (avaliados so em handlers/efeitos, depois
   // do render) porque me/viewerSeatId sao derivados mais abaixo.
