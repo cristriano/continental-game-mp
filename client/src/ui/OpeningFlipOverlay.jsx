@@ -23,9 +23,11 @@ import { FLIP_TIMING } from "../../../shared/constants.js";
  *   this animation — while the flip is pending, no bots play, no timers arm
  *   and actions are rejected. When the animation finishes, the overlay calls
  *   onDone(flipId) and App.jsx emits opening_flip_done so the game can start.
- * - Shown once per flip id (ref-guarded): state broadcasts during round 0 do
- *   not replay the animation; a new game deals a new flip id and replays.
- *   A page refresh remounts the component and replays once (known behaviour).
+ * - Shown once per flip id (ref-guarded) AND only while the server reports
+ *   the flip as pending (openingFlipPending): state broadcasts during round 0
+ *   do not replay the animation, a new game deals a new flip id and replays,
+ *   and a page refresh mid-game does NOT replay (user-reported bug) — a
+ *   refresh DURING the flip replays once, covered by the server fallback.
  * - Backward compatible: with an older server (no openingFlip field) it
  *   renders nothing.
  * - Reuses the existing .card-flight CSS/keyframes for the flights.
@@ -57,7 +59,11 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
   const timersRef = useRef([]);
 
   useEffect(() => {
-    if (!flipId || !flip || shownRef.current === flipId) return;
+    // User-reported bug (F5 mid-game replayed the whole flip): the overlay must
+    // exist ONLY while the flip is actually pending on the server. openingFlip
+    // stays in the game state forever after round 0, so gating on the flip id
+    // alone replays the animation on every remount (page refresh).
+    if (!flipId || !flip || !game?.openingFlipPending || shownRef.current === flipId) return;
     shownRef.current = flipId;
     const cards = flip.cards || [];
     const total = cards.length;
@@ -130,7 +136,7 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
     };
   }, [flipId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!flip || !active) return null;
+  if (!flip || !active || !game?.openingFlipPending) return null;
 
   const starter = (game.players || []).find((p) => p.id === flip.starterSeatId);
 

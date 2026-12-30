@@ -20,7 +20,7 @@ const { getRoom } = await import("../src/rooms/roomManager.js");
 const { PHASE } = await import("../../shared/constants.js");
 const {
   createEmptyGame, addHuman, addBot, dealRound, publicGameStateFor,
-  setDealShuffleForTests,
+  setDealShuffleForTests, clearOpeningFlipPending,
 } = await import("../src/engine/gameEngine.js");
 
 let sockCounter = 0;
@@ -83,6 +83,18 @@ describe("A5 flip gate — engine state", () => {
     // is pending — only after the King of Hearts decision.
     assert.equal(pub.discardTop, null, "opening discard hidden while the flip is pending");
     assert.equal(pub.discardCount, 1, "discard count stays public (no card identity leaked)");
+    // User decision (follow-up to "B"): no hand cards are published while the
+    // flip is pending — not even the viewer's own (players only "receive"
+    // their hands when the gate opens).
+    assert.ok(pub.players.every(p => p.cardCount === 0 && p.cards.length === 0),
+      "no hand cards published while the flip is pending");
+    // Once the gate clears, hands are published in the next broadcast.
+    clearOpeningFlipPending(g);
+    const pubAfter = publicGameStateFor(g, "sock-h");
+    assert.equal(pubAfter.openingFlipPending, false);
+    assert.ok(pubAfter.players.every(p => p.cardCount === 7), "card counts published once the gate clears");
+    assert.equal(pubAfter.players.find(p => p.id === pubAfter.viewerSeatId).cards.length, 7,
+      "viewer hand published once the gate clears");
     // Later rounds never pend.
     dealRound(g, 1);
     assert.equal(g.openingFlipPending, false);

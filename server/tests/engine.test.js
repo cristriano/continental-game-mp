@@ -10,6 +10,7 @@ import {
   createEmptyGame, addHuman, addBot, publicGameStateFor,
   requestStartGame, drawDeck, drawDiscard, discardCard, nextRound, reconnectHuman, passContra,
   autoPlayTurn, buyContra, setContraMode, convertHumanToBot, meldCards, reorderHand,
+  clearOpeningFlipPending,
 } from "../src/engine/gameEngine.js";
 import { rigStarterToSeat1 } from "./helpers/dealRig.js";
 
@@ -441,6 +442,9 @@ describe("gameEngine — public state hides other players' cards", () => {
     addBot(game); addBot(game); // full table required to start
     requestStartGame(game, a.id);
     requestStartGame(game, b.id);
+    // A5 flip gate: this test asserts post-flip DTO privacy — clear the
+    // round-0 pending state (in real games the gate clears before play).
+    clearOpeningFlipPending(game);
 
     const stateForA = publicGameStateFor(game, "socket-a");
     const aliceView = stateForA.players.find(p => p.id === a.id);

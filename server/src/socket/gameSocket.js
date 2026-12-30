@@ -197,8 +197,16 @@ async function onTurnTimeout(io, roomCode, expectedTurn) {
   const strikes = (game.turnTimeoutStrikes?.[expectedTurn] || 0) + 1;
   if (!game.turnTimeoutStrikes) game.turnTimeoutStrikes = {};
   game.turnTimeoutStrikes[expectedTurn] = strikes;
+  // Capture before convertHumanToBot clears seat.socketId.
+  const takenOverSocketId = current?.socketId || null;
   if (strikes >= 3 && convertHumanToBot(game, expectedTurn, { reason: "timeout_strikes" })) {
     delete game.turnTimeoutStrikes[expectedTurn];
+    // User-reported bug (AFK hand vanished silently): notify the still-connected
+    // socket whose seat was taken over so the client shows a reclaim/observe
+    // modal instead of rendering an empty hand with no explanation.
+    if (takenOverSocketId) {
+      io.to(takenOverSocketId).emit("seat_taken_over", { code: roomCode, seatId: expectedTurn, reason: "timeout_strikes" });
+    }
     syncTurnTimer(io, roomCode, game);
     emitRoom(io, roomCode, game);
     await runBotsIfNeeded(io, roomCode);
@@ -254,7 +262,13 @@ function scheduleBotTakeover(io, roomCode, game, seatId) {
     const s = g.players.find(p => p.id === seatId);
     // Only convert if still human and still disconnected.
     if (!s || s.type !== "human" || s.connected) return;
+    const takenOverSocketId = s.socketId || null; // capture before conversion clears it
     if (convertHumanToBot(g, seatId)) {
+      // Normally a no-op here (this path follows a disconnect), but kept for
+      // completeness so every conversion notifies the affected socket.
+      if (takenOverSocketId) {
+        io.to(takenOverSocketId).emit("seat_taken_over", { code: roomCode, seatId, reason: "reconnect_grace" });
+      }
       syncTurnTimer(io, roomCode, g);
       emitRoom(io, roomCode, g);
       runBotsIfNeeded(io, roomCode).catch(() => {});

@@ -12,6 +12,7 @@ import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
 import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } from "./ui/GameModals.jsx";
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
+import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -77,6 +78,9 @@ export default function App() {
   useEffect(() => { activeRoomRef.current = (code || "").toUpperCase(); }, [code]);
   const [seatId, setSeatId] = useState(() => seatStore.getItem("continental_seatId") || null);
   const [seatToken, setSeatToken] = useState(() => seatStore.getItem("continental_seatToken") || null);
+  // User-approved UX for the AFK seat-takeover bug: set when the server emits
+  // "seat_taken_over" (seat converted to bot while this client was connected).
+  const [seatTakenOver, setSeatTakenOver] = useState(null);
   // E8: invite-link mismatch cleanup (storage writes) moved out of the render
   // body into this mount effect, declared BEFORE the socket effect below so
   // tryReconnect (which reads storage) still sees the cleaned state in the
@@ -245,10 +249,16 @@ export default function App() {
       });
       setGame(state);
     };
+    const onSeatTakenOver = ({ code: evCode, reason } = {}) => {
+      // Only react to the room this client is actually in.
+      if (String(evCode || "").toUpperCase() !== (activeRoomRef.current || "")) return;
+      setSeatTakenOver({ reason: reason || null });
+    };
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on("connect_error", onConnectError);
     socket.on("game_state", onGame);
+    socket.on("seat_taken_over", onSeatTakenOver);
 
     // Important: Vite/React can mount after Socket.IO has already connected,
     // so the "connect" event may not fire again. Try once immediately too.
@@ -259,6 +269,7 @@ export default function App() {
       socket.off("disconnect", onDisconnect);
       socket.off("connect_error", onConnectError);
       socket.off("game_state", onGame);
+      socket.off("seat_taken_over", onSeatTakenOver);
     };
   }, []);
 
@@ -674,6 +685,35 @@ export default function App() {
   // caused phantom "Voltar a entrar" buttons and wrong Sair behavior.
   const viewerSeatId = game?.spectator ? null : (game?.viewerSeatId || seatId);
   const me = game?.players?.find(p => p.id === viewerSeatId);
+  // AFK seat-takeover fallback (user-approved modal): the server clears
+  // seat.socketId on conversion, so a still-connected ex-seated client receives
+  // viewer-less state (viewerSeatId null). If we hold a stored seatId for this
+  // room and are not spectating, show the same reclaim/observe modal even if
+  // the "seat_taken_over" event was missed. Lobby is excluded (no seat loss
+  // can happen there) and spectators never fall back to a stored seatId.
+  const seatLostFallback = !!game && !game.spectator && !game.viewerSeatId && !!seatId && game.phase !== PHASE.LOBBY;
+  const showSeatTakenOver = !!seatTakenOver || seatLostFallback;
+  // Reclaim via the stored seatToken (the server keeps it exactly so the
+  // original player can reclaim; reconnectHuman converts bot->human).
+  const reclaimSeat = () => new Promise((resolve) => {
+    const savedCode = (globalStore.getItem("continental_roomCode") || code || "").toUpperCase();
+    const savedSeatId = seatStore.getItem("continental_seatId") || seatId;
+    const savedToken = seatStore.getItem("continental_seatToken") || seatToken;
+    if (!savedCode || !savedSeatId || !savedToken) { resolve("Sem credenciais de lugar guardadas — usa F5 para voltar a entrar."); return; }
+    socket.emit("reconnect_room", { code: savedCode, seatId: savedSeatId, seatToken: savedToken, name: globalStore.getItem("continental_name") || name }, (res) => {
+      ackHandler(res);
+      if (res?.ok) { setSeatTakenOver(null); resolve(null); }
+      else resolve(res?.error || "Falha ao reclamar o lugar.");
+    });
+  });
+  const observeAsSpectator = () => new Promise((resolve) => {
+    const savedCode = (globalStore.getItem("continental_roomCode") || code || "").toUpperCase();
+    if (!savedCode) { resolve("Sem sala ativa."); return; }
+    socket.emit("spectate_room", { code: savedCode }, (res) => {
+      if (res?.ok) { setSeatTakenOver(null); resolve(null); }
+      else resolve(res?.error || "Falha ao entrar como espetador.");
+    });
+  });
   // B5 V2: only seated humans may rotate the invite token (the server enforces this too).
   const canRotateInvite = !!me && me.type === "human" && !game?.spectator;
   const round = ROUNDS[game?.roundIndex || 0];
@@ -698,9 +738,9 @@ export default function App() {
       return next.size === prev.size ? prev : next;
     });
   }, [game]);
-  const canDraw = isMyTurn && !flipPending && game?.phase === PHASE.DRAW;
-  const canDiscard = isMyTurn && !flipPending && game?.phase === PHASE.DISCARD;
-  const canContra = isMyTurn && !flipPending && game?.phase === PHASE.CONTRA && game?.contra?.cardId;
+  const canDraw = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.DRAW;
+  const canDiscard = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.DISCARD;
+  const canContra = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.CONTRA && game?.contra?.cardId;
   const contraCard = game?.contra?.card;
   // Tap-mode contra (CONTRA_MODE "tap"): no modal — the decider taps the pile
   // card to buy or the deck / «Passo» button to pass. The «+ multa» note shows
@@ -1535,6 +1575,13 @@ export default function App() {
           if (viewerSeatId && code) socket.emit("opening_flip_done", { code, flipId }, () => {});
         }}
       />
+      {showSeatTakenOver && (
+        <SeatTakenOverModal
+          reason={seatTakenOver?.reason || null}
+          onReclaim={reclaimSeat}
+          onObserve={observeAsSpectator}
+        />
+      )}
       <RoundEndModalNew game={game} meId={viewerSeatId} onNextRound={() => action("nextRound")} />
       {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
       {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}

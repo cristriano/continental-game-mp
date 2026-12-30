@@ -101,7 +101,7 @@ describe("F3 — gameSocket timers", () => {
   }, { timeout: 15000 });
 
   test("C7: third consecutive timeout converts the seat to a bot, which plays the pending window; seatToken reclaims it", async () => {
-    const { newSocket } = setup();
+    const { io, newSocket } = setup();
     const { host, code, seatId, seatToken } = await startedRoom(newSocket);
     const game = getRoom(code);
     // Redeal round 6 (13 cards, 3 sequences): bots are very unlikely to open
@@ -142,6 +142,13 @@ describe("F3 — gameSocket timers", () => {
       assert.equal(seat().seatToken, seatToken, "seatToken kept for reclaim");
       assert.ok(game.log.some(m => m.includes("3 tempos esgotados consecutivos")), "conversion logged");
       assert.equal(strikes(), 0, "counter cleared on conversion");
+      // User-approved UX for the AFK hand-disappearing bug: the still-connected
+      // socket must be notified so the client can show the reclaim/observe modal.
+      const notice = io._emitted.find(e => e.event === "seat_taken_over" && e.socketId === host.id);
+      assert.ok(notice, "seat_taken_over emitted to the still-connected socket");
+      assert.equal(notice.payload.reason, "timeout_strikes");
+      assert.equal(notice.payload.seatId, seatId);
+      assert.equal(notice.payload.code, code);
       // The 3rd window converted WITHOUT auto-play: only the first two windows
       // may show the auto-play log line. (Guard against log truncation so the
       // count is exact.)

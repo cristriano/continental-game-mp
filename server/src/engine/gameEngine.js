@@ -99,6 +99,11 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
   // Log is capped to the last 30 entries (was 200) — the client only needs
   // recent entries for flight animations and the Log panel.
   const LOG_PUBLIC_CAP = 30;
+  // A5 flip gate (user decisions "B" + follow-up): while the round-0 flip is
+  // pending, clients must not see the round's cards yet — neither the opening
+  // discard nor any hand (not even their own, not even via devtools). All of
+  // it is published in the first broadcast once the gate clears.
+  const flipPending = !!game.openingFlipPending;
   const contraWithCard = game.contra ? {
     ...game.contra,
     card: game.discardPile.find(c => c.id === game.contra.cardId) || null,
@@ -111,11 +116,11 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     turnOrder: game.turnOrder,
     starterSeatId: game.starterSeatId ?? null, // A5
     openingFlip: game.openingFlip ?? null, // A5: public flip sequence for the client animation
-    openingFlipPending: !!game.openingFlipPending, // A5 flip gate: true while the game waits for the flip animation to finish on clients
+    openingFlipPending: flipPending, // A5 flip gate: true while the game waits for the flip animation to finish on clients
     // A5 flip gate follow-up (user decision "B"): the opening discard is NOT
     // published while the round-0 flip is pending — it is only revealed after
     // the King of Hearts decision (the first broadcast once the gate clears).
-    discardTop: game.openingFlipPending ? null : (game.discardPile[0] || null),
+    discardTop: flipPending ? null : (game.discardPile[0] || null),
     discardCount: game.discardPile.length,
     log: game.log.slice(0, LOG_PUBLIC_CAP),
     events: (game.events || []).slice(0, LOG_PUBLIC_CAP), // E2 dual-format
@@ -138,8 +143,11 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
       connected: p.connected,
       meldedGroups: p.meldedGroups,
       hasDropped: p.hasDropped,
-      cards: !spectator && p.socketId === socketId ? p.cards : [],
-      cardCount: p.cards.length,
+      // User decision (follow-up to "B"): no hand cards are published while
+      // the flip is pending — hands are only "dealt" to clients when the gate
+      // opens (same broadcast that reveals the opening discard).
+      cards: !flipPending && !spectator && p.socketId === socketId ? p.cards : [],
+      cardCount: flipPending ? 0 : p.cards.length,
     })),
     drawPile: [],
     drawCount: game.drawPile.length,
