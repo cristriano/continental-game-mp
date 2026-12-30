@@ -28,8 +28,8 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
   a fase seguinte: prepara o `NEXT_SESSION_PROMPT.md` da fase seguinte (prompt
   autónomo para a sessão nova) com commit de docs separado (padrão dos commits
   `ad448e3` e `5bd0360`). A implementação só começa na sessão seguinte, com esse
-  prompt. Estado atual: Fases 0–2 concluídas e pushed; o prompt da Fase 3 está
-  preparado em `NEXT_SESSION_PROMPT.md`.
+  prompt. Estado atual: Fases 0–3 concluídas e pushed (Fase 3 = `e912bc5`); o
+  prompt da Fase 4 está preparado em `NEXT_SESSION_PROMPT.md`.
 - **Prompt de arranque da sessão seguinte (regra do utilizador, 2026-12-29):**
   sempre que preparas o `NEXT_SESSION_PROMPT.md` de uma fase, envia também ao
   utilizador um prompt pronto a colar na sessão nova, **em mensagem própria e

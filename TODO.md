@@ -6,16 +6,17 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 `IMPLEMENTATION_PLAN.md` contém o backlog completo A1–G8, decisões rejeitadas,
 dependências, riscos, referências de código e gates detalhados.
 
-- **Estado:** Fases 0, 1 e 2 executadas e commitadas em 2026-12-29 (ver secções
-  abaixo); trigger B5 V2 na UI em produção (`3be43b1`). **Fase 3 executada em
-  2026-12-29 (gate apresentado, sem commit/deploy — ver secção abaixo)**;
-  Fases 4–9 por iniciar, à espera de instrução explícita do utilizador.
+- **Estado:** Fases 0, 1, 2 e 3 executadas, commitadas e pushed (Fase 3 =
+  `e912bc5`, 2026-12-30; ver secções abaixo); trigger B5 V2 na UI em produção
+  (`3be43b1`). **Fase 4 por iniciar** — prompt preparado em
+  `NEXT_SESSION_PROMPT.md`; Fases 5–9 à espera de instrução explícita do
+  utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
   respetivo gate; não avançar para a Fase 1 sem nova instrução explícita.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 3 executado**
-  (2026-12-29); o prompt da Fase 4 prepara-se quando o utilizador mandar avançar
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 4 preparado**
+  (2026-12-30); o prompt da Fase 5 prepara-se quando o utilizador mandar avançar
   (regra de transição).
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
@@ -216,7 +217,7 @@ dependências, riscos, referências de código e gates detalhados.
   push; Render `/health` OK em 2 verificações espaçadas). Este commit de docs
   regista o push. Fase 3 só com nova instrução explícita.
 
-### Fase 3 — execução real (2026-12-29; gate apresentado, sem commit/deploy)
+### Fase 3 — execução real (2026-12-29/30; commit final `e912bc5` pushed e produção verificada)
 
 Detalhe completo em `IMPLEMENTATION_PLAN.md` secção 2.10. Resumo:
 
