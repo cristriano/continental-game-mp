@@ -11,6 +11,7 @@ import { Hand } from "./ui/Hand.jsx";
 import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
 import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } from "./ui/GameModals.jsx";
+import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -1515,6 +1516,7 @@ export default function App() {
           onPass={() => action("passContra")}
         />
       )}
+      <OpeningFlipOverlay game={game} meId={viewerSeatId} />
       <RoundEndModalNew game={game} meId={viewerSeatId} onNextRound={() => action("nextRound")} />
       {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
       {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}

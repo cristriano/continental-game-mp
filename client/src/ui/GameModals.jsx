@@ -104,19 +104,38 @@ export function RoundEndModalNew({ game, meId, onNextRound }) {
   if (!game || ![PHASE.ROUND_END, PHASE.GAME_END].includes(game.phase)) return null;
   const roundScores = game.scores?.[game.roundIndex] || [];
   const totals = totalsByPlayer(game);
-  const ranking = rankingForGame(game);
   const isGameEnd = game.phase === PHASE.GAME_END || game.roundIndex >= ROUNDS.length - 1;
   const winnerMsg = game.log?.[0] || "Mão encerrada.";
   const humanSeats = (game.players || []).filter((p) => p.type === "human");
-  const newGameReady = game.ready?.newGame || {};
-  const readyCount = humanSeats.filter((p) => newGameReady[p.id]).length;
+
+  // A6 (Phase 3): the next round needs the unanimous vote of every human seat
+  // (bots are auto-ready); GAME_END keeps the new-game vote. Both ballots come
+  // from game.ready — an older server sends no nextRound ballot, which simply
+  // reads as zero votes (backward compatible).
+  const ballot = isGameEnd ? (game.ready?.newGame || {}) : (game.ready?.nextRound || {});
+  const readyCount = humanSeats.filter((p) => ballot[p.id]).length;
   const readyNeeded = Math.max(1, humanSeats.length);
-  const meReady = !!newGameReady[meId];
+  const meReady = !!ballot[meId];
+
+  // C2 (Phase 3): at GAME_END prefer the server-authoritative finalRanking
+  // (mixed tie-break cascade + shared victory); fall back to the local
+  // computation when the server does not send one (older server).
+  const serverRanking = Array.isArray(game.finalRanking) && game.finalRanking.length ? game.finalRanking : null;
+  const rankingRows = serverRanking
+    ? serverRanking.map((r) => ({ key: r.playerId, player: { id: r.playerId, name: r.name }, total: r.total, position: r.position, tied: !!r.tied }))
+    : rankingForGame(game).map((r, i) => ({ key: r.player.id, player: r.player, total: r.total, position: i + 1, tied: false }));
+  const champions = rankingRows.filter((r) => r.position === 1);
+  const title = isGameEnd
+    ? (champions.length > 1
+        ? `🏆 Vitória partilhada entre ${champions.map((r) => displayName(r.player, meId)).join(" e ")}!`
+        : `🏆 ${displayName(champions[0]?.player, meId)} venceu o jogo!`)
+    : winnerMsg;
+
   return (
     <div className="modal-overlay">
       <div className="modal-panel">
         <div className="modal-sub">{isGameEnd ? "JOGO ENCERRADO" : `${ROUNDS[game.roundIndex]?.label} ENCERRADA`}</div>
-        <div className="modal-title">{isGameEnd ? `🏆 ${displayName(ranking[0]?.player, meId)} venceu o jogo!` : winnerMsg}</div>
+        <div className="modal-title">{title}</div>
 
         {!isGameEnd && (
           <div className="score-rows">
@@ -131,9 +150,9 @@ export function RoundEndModalNew({ game, meId, onNextRound }) {
 
         {isGameEnd && (
           <div className="score-rows">
-            {ranking.map((r, pos) => (
-              <div className={`score-row ${pos === 0 ? "champion" : ""}`} key={r.player.id}>
-                <span>{pos === 0 ? "🏆" : `${pos + 1}.`} {displayName(r.player, meId)}</span>
+            {rankingRows.map((r) => (
+              <div className={`score-row ${r.position === 1 ? "champion" : ""}`} key={r.key}>
+                <span>{r.position === 1 ? "🏆" : `${r.position}.`} {displayName(r.player, meId)}{r.tied ? " (empate)" : ""}</span>
                 <strong>{r.total} pts</strong>
               </div>
             ))}
@@ -148,11 +167,11 @@ export function RoundEndModalNew({ game, meId, onNextRound }) {
           </div>
         )}
 
-        {isGameEnd && (
-          <div className="modal-ready">Prontos para novo jogo: <b>{readyCount}/{readyNeeded}</b></div>
-        )}
-        <button className="btn accent full" disabled={isGameEnd && meReady} onClick={onNextRound}>
-          {isGameEnd ? (meReady ? "A aguardar jogadores..." : "Novo Jogo") : "→ Próxima Mão"}
+        <div className="modal-ready">
+          {isGameEnd ? "Prontos para novo jogo" : "Prontos para a próxima mão"}: <b>{readyCount}/{readyNeeded}</b>
+        </div>
+        <button className="btn accent full" disabled={meReady} onClick={onNextRound}>
+          {meReady ? "A aguardar jogadores..." : (isGameEnd ? "Novo Jogo" : "→ Próxima Mão")}
         </button>
       </div>
     </div>

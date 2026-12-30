@@ -605,3 +605,25 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   background: linear-gradient(180deg, var(--metal-1), var(--metal-3)); color: #02181a;
   font: 900 11px 'Segoe UI', system-ui, sans-serif; cursor: pointer;
 }
+
+/* ---------- Opening flip overlay (A5, Phase 3: King of Hearts decider) ---------- */
+/* Non-blocking by design: pointer-events none so it never intercepts table */
+/* clicks (E2E scripts and fast players are unaffected); auto-dismisses. */
+.flip-overlay {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%);
+  z-index: 1300; pointer-events: none; max-width: 94vw; padding: 8px 14px; border-radius: 12px;
+  background: rgba(3,21,26,.92); border: 1px solid var(--metal-3); color: var(--text-0);
+  box-shadow: 0 6px 20px rgba(0,0,0,.55); text-align: center;
+}
+.flip-overlay-title {
+  font-size: var(--fs-label); font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  opacity: .85; margin-bottom: 6px;
+}
+.flip-overlay-body {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+  font-size: var(--fs-body); min-height: 48px;
+}
+.flip-overlay-seat { font-size: var(--fs-body); }
+.flip-overlay-progress { font-size: var(--fs-label); opacity: .6; font-variant-numeric: tabular-nums; }
+.flip-overlay-final { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-body); }
+.flip-overlay .card.flip-king { outline: 2px solid gold; outline-offset: 2px; border-radius: 6px; }
