@@ -651,5 +651,12 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   border: 1px solid var(--metal-frame);
   background: var(--wood-v); color: var(--text-1);
   box-shadow: 0 2px 5px rgba(0,0,0,.5);
+  /* Dark native popup: without this Chrome/Windows opens the dropdown in a
+     light theme and the inherited light text becomes unreadable. */
+  color-scheme: dark;
+}
+.bot-difficulty-select option {
+  /* Popups ignore gradients — solid wood tone + primary text. */
+  background: var(--wood-1); color: var(--text-0);
 }
 .bot-difficulty-select:disabled { opacity: .5; }
