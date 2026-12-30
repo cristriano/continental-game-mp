@@ -817,3 +817,40 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 @media (pointer: coarse) {
   .input { font-size: 16px; }
 }
+
+/* ============================================================
+   Fase 7 — "arrastar para recolher as barras" (estilo Torofun) em
+   browser mobile landscape (<=500px de altura, pointer coarse) e apenas
+   quando NÃO é PWA standalone (html.browser-chrome, definido em main.jsx):
+   no iOS/iPadOS não existe API de fullscreen e o Safari só recolhe as
+   barras em páginas scrolláveis quando o utilizador arrasta. A página
+   ganha um excedente scrollável de 80px abaixo do jogo; a top-bar fica
+   sticky (overflow: clip no game-root, que não cria scroll container,
+   para não a aprisionar) e a felt compensa a altura da top-bar via
+   --topbar-h (ResizeObserver na App) — geometria a scrollY=0 idêntica
+   à anterior. Como a mesa usa 100dvh, estica sozinha quando as barras
+   recolhem. Os drags das cartas já têm touch-action: none (table.css).
+   ============================================================ */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+  html.browser-chrome body {
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain;
+  }
+  html.browser-chrome body::after {
+    content: ""; display: block; height: 80px; background: var(--felt-3);
+  }
+  html.browser-chrome .game-root {
+    grid-template-rows: minmax(0, 1fr);
+    overflow: visible; /* fallback para browsers sem overflow: clip */
+    overflow: clip; /* clip não cria scroll container — o sticky fica livre */
+  }
+  html.browser-chrome .top-bar {
+    grid-row: 1; grid-column: 1; align-self: start;
+    position: sticky; top: 0; z-index: 30;
+  }
+  html.browser-chrome .table-felt {
+    grid-row: 1; grid-column: 1;
+    padding-top: calc(var(--topbar-h, 44px) + 4px);
+  }
+  html.browser-chrome .table-bottom { grid-row: 1; grid-column: 1; }
+  html.browser-chrome .card, html.browser-chrome .meld-group { touch-action: none; }
+}

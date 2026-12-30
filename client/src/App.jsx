@@ -84,6 +84,21 @@ export default function App() {
       p.catch(() => setFsToast("Ecrã inteiro indisponível neste modo — no telemóvel, abre no browser."));
     }
   }
+  // Fase 7 — modo browser-chrome (scroll estilo Torofun em landscape mobile):
+  // publica a altura da top-bar em --topbar-h (a felt compensa-a para começar
+  // abaixo da top-bar sticky) e repõe o scroll ao mudar de ecrã/sala.
+  useEffect(() => {
+    const el = document.querySelector(".top-bar");
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--topbar-h", el.offsetHeight + "px");
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [game ? game.roomCode : "lobby"]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [game ? game.roomCode : "lobby"]);
   // E1 extracao 4 (flights): mecanica de voos de cartas em useFlights.
   // getMe/getViewerSeatId sao lazy (avaliados so em handlers/efeitos, depois
   // do render) porque me/viewerSeatId sao derivados mais abaixo.
