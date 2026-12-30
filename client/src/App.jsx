@@ -14,6 +14,9 @@ import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } 
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
 import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
+import { seatStore, globalStore } from "./storage.js";
+import { useTimeouts } from "./hooks/useTimeouts.js";
+import { useSession } from "./hooks/useSession.js";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -23,93 +26,35 @@ import "./styles/game.css";
 // reconnect, drag, actions, card-flight animations) with the rebuild
 // presentation (Torofun-dark "Azul Petróleo"). Replaced the old green UI;
 // the old frontend lives on in git history and the backup-frontend-atual branch.
-
-function getSeatStorage() {
-  // Seat identity must be per-tab/window. localStorage is shared between tabs,
-  // which made two browser windows reconnect as the same player and allowed
-  // one click to satisfy readiness. sessionStorage survives refresh but is
-  // isolated per tab, which is exactly what we need.
-  if (typeof window === "undefined") {
-    return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-  }
-  return window.sessionStorage;
-}
-
-function getGlobalStorage() {
-  if (typeof window === "undefined") {
-    return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-  }
-  return window.localStorage;
-}
-const seatStore = getSeatStorage();
-const globalStore = getGlobalStorage();
+//
+// E1 (Fase 6): a sessao/ligacao/acoes de sala vive em hooks/useSession.js e os
+// timeouts rastreados em hooks/useTimeouts.js; os restantes dominios (room
+// list, spectate, flights, animations, selectors, drag) saem em extracoes
+// seguintes, pela ordem aprovada.
 
 export default function App() {
-  // E8: storage reads happen in lazy initializers (once on mount), never in
-  // the render body. The invite-link mismatch cleanup (storage WRITES) lives
-  // in a mount effect declared below, before the socket effect.
-  const [name, setName] = useState(() => globalStore.getItem("continental_name") || "");
-  const [code, setCode] = useState(() => {
-    if (typeof window === "undefined") return globalStore.getItem("continental_roomCode") || "";
-    const params = new URLSearchParams(window.location.search);
-    const fromQuery = (params.get("room") || params.get("code") || "").toUpperCase();
-    const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
-    return (fromQuery || savedCode || "").toUpperCase();
-  });
-  // Mirror of the saved room code for the lobby "Voltar a entrar" affordance:
-  // unlike `code`, it survives leaving a room (storage kept the old value).
-  const [savedRoomCode, setSavedRoomCode] = useState(() => (globalStore.getItem("continental_roomCode") || "").toUpperCase());
-  // Invite token from the URL (?convite=...): joining with it bypasses the
-  // room password. Cleared after a successful join.
-  const [inviteToken, setInviteToken] = useState(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("convite") || "";
-  });
+  // E1 extracao 1 (session): identidade, ligacao socket e acoes de sala.
+  const {
+    name, setName, code, setCode, savedRoomCode, setSavedRoomCode,
+    seatId, setSeatId, seatToken, setSeatToken,
+    connected, error, setError, pendingAction, setPendingAction,
+    joinPwFor, setJoinPwFor, activeRoomRef, reconnectAttemptedRef, voluntaryLeaveRef,
+    ackHandler, emit, action, armPendingWatchdog,
+    joinOrReconnect, joinRoomFromList, reconnectToRoom, createRoomWithPassword,
+  } = useSession();
+  const { trackedTimeout } = useTimeouts();
+
   // Public room list for the homepage (polled while no game is active).
   const [rooms, setRooms] = useState([]);
   const [roomsLoading, setRoomsLoading] = useState(true);
-  // Code of a join rejected for missing/wrong password — the homepage opens a
-  // password prompt for exactly this room.
-  const [joinPwFor, setJoinPwFor] = useState("");
-  // Guards against cross-room game_state: only the active room's states are
-  // accepted (the server also enforces one room per socket, but a stale
-  // broadcast must never repaint this client with another room's game — that
-  // caused "Invalid phase"/"Invalid card order" action rejections).
-  const activeRoomRef = useRef((code || "").toUpperCase());
-  useEffect(() => { activeRoomRef.current = (code || "").toUpperCase(); }, [code]);
-  const [seatId, setSeatId] = useState(() => seatStore.getItem("continental_seatId") || null);
-  const [seatToken, setSeatToken] = useState(() => seatStore.getItem("continental_seatToken") || null);
   // User-approved UX for the AFK seat-takeover bug: set when the server emits
   // "seat_taken_over" (seat converted to bot while this client was connected).
   const [seatTakenOver, setSeatTakenOver] = useState(null);
-  // E8: invite-link mismatch cleanup (storage writes) moved out of the render
-  // body into this mount effect, declared BEFORE the socket effect below so
-  // tryReconnect (which reads storage) still sees the cleaned state in the
-  // same commit. Invite links may point to a different room than the last
-  // saved session on this device; in that case we must NOT try to reconnect
-  // with the old seat token, otherwise the server correctly returns
-  // "Reconnect failed" before the user can join the invited room.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const fromQuery = (params.get("room") || params.get("code") || "").toUpperCase();
-    const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
-    if (fromQuery && savedCode && fromQuery !== savedCode) {
-      seatStore.removeItem("continental_seatId");
-      seatStore.removeItem("continental_seatToken");
-      globalStore.setItem("continental_roomCode", fromQuery);
-      setSeatId(null);
-      setSeatToken(null);
-      setSavedRoomCode(fromQuery);
-    }
-  }, []);
   const [game, setGame] = useState(null);
   const [showBoard, setShowBoard] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
-  const [error, setError] = useState("");
   const [linkToast, setLinkToast] = useState("");
-  const [connected, setConnected] = useState(() => socket.connected);
   const [selected, setSelected] = useState(new Set());
   const [peekedCardId, setPeekedCardId] = useState(null);
   const dragRef = useRef({ ids: [], source: null });
@@ -147,39 +92,16 @@ export default function App() {
   // renders without transitions (no slide-back artifact)
   const [handEpoch, setHandEpoch] = useState(0);
   const suppressNextClickRef = useRef(false);
-  const [pendingAction, setPendingAction] = useState(false);
-  // Watchdog: if an ack is lost (e.g. the socket hiccups during a screen
-  // rotation), pendingAction would stay true forever and brick every action
-  // button. Auto-clear it after 10s so the UI never locks up.
-  const pendingWatchdogRef = useRef(null);
-  const armPendingWatchdog = () => {
-    clearTimeout(pendingWatchdogRef.current);
-    pendingWatchdogRef.current = setTimeout(() => setPendingAction(false), 10000);
-  };
-  useEffect(() => () => clearTimeout(pendingWatchdogRef.current), []);
-  // Clear ALL tracked timeouts on unmount (flight timers, copy-link, drops, etc.)
+  // Clear the flight-queue timers on unmount (allTimeoutsRef vive em useTimeouts).
   useEffect(() => () => {
-    for (const id of allTimeoutsRef.current) clearTimeout(id);
-    allTimeoutsRef.current.clear();
     for (const id of flightQueueTimersRef.current) clearTimeout(id);
     flightQueueTimersRef.current = [];
   }, []);
-  const reconnectAttemptedRef = useRef(false);
-  const voluntaryLeaveRef = useRef(false);
   const deckPileRef = useRef(null);
   const discardPileRef = useRef(null);
   const handPanelRef = useRef(null);
   const previousGameRef = useRef(null);
   const flightQueueTimersRef = useRef([]);
-  // PERFORMANCE/ROBUSTNESS: track ALL setTimeout IDs so they can be cleared
-  // on unmount. Previously 6 timers were untracked — setState-after-unmount
-  // risk and timers leaking across component lifecycles.
-  const allTimeoutsRef = useRef(new Set());
-  const trackedTimeout = (fn, ms) => {
-    const id = setTimeout(() => { allTimeoutsRef.current.delete(id); fn(); }, ms);
-    allTimeoutsRef.current.add(id);
-    return id;
-  };
   // Concurrent card flights (one element each) so simultaneous plays by
   // different players never cancel each other mid-air.
   const [cardFlights, setCardFlights] = useState([]);
@@ -191,35 +113,10 @@ export default function App() {
   // 1s and on every game_state broadcast. Countdown now lives in useCountdown
   // hook, used only by Timer consumers (PlayerSeat, hand timer).
 
-  useEffect(() => { globalStore.setItem("continental_name", name || ""); }, [name]);
+  // E1 extracao 1 (session): storage sync, invite-mismatch cleanup e
+  // connect/disconnect/connect_error + tryReconnect vivem em useSession.
+  // Aqui ficam apenas os handlers de estado de jogo.
   useEffect(() => {
-    if (code) {
-      globalStore.setItem("continental_roomCode", code);
-      setSavedRoomCode(String(code).toUpperCase());
-    }
-  }, [code]);
-  useEffect(() => { if (seatId) seatStore.setItem("continental_seatId", seatId); }, [seatId]);
-  useEffect(() => { if (seatToken) seatStore.setItem("continental_seatToken", seatToken); }, [seatToken]);
-  useEffect(() => {
-    const tryReconnect = () => {
-      if (voluntaryLeaveRef.current) return; // explicit Sair — don't auto-rejoin
-      const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
-      const savedSeatId = seatStore.getItem("continental_seatId");
-      const savedToken = seatStore.getItem("continental_seatToken");
-      if (!savedCode || !savedSeatId || !savedToken || reconnectAttemptedRef.current) return;
-      reconnectAttemptedRef.current = true;
-      setCode(savedCode);
-      setPendingAction(true);
-      socket.emit("reconnect_room", { code: savedCode, seatId: savedSeatId, seatToken: savedToken, name: globalStore.getItem("continental_name") || name }, ackHandler);
-    };
-
-    const onConnect = () => {
-      setConnected(true);
-      setError("");
-      tryReconnect();
-    };
-    const onDisconnect = () => setConnected(false);
-    const onConnectError = (err) => { setConnected(false); setError(`Cannot connect to server: ${err.message}`); };
     const onGame = (state) => {
       if (state.roomCode && String(state.roomCode).toUpperCase() !== (activeRoomRef.current || "")) return;
       if (state.serverNow) clockOffsetRef.current = state.serverNow - Date.now();
@@ -255,20 +152,9 @@ export default function App() {
       if (String(evCode || "").toUpperCase() !== (activeRoomRef.current || "")) return;
       setSeatTakenOver({ reason: reason || null });
     };
-    socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
-    socket.on("connect_error", onConnectError);
     socket.on("game_state", onGame);
     socket.on("seat_taken_over", onSeatTakenOver);
-
-    // Important: Vite/React can mount after Socket.IO has already connected,
-    // so the "connect" event may not fire again. Try once immediately too.
-    if (socket.connected) onConnect();
-
     return () => {
-      socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
-      socket.off("connect_error", onConnectError);
       socket.off("game_state", onGame);
       socket.off("seat_taken_over", onSeatTakenOver);
     };
@@ -306,152 +192,9 @@ export default function App() {
   // Timer consumer via useCountdown hook. The App root no longer re-renders
   // every second.
 
-  function saveSession(nextCode, nextSeatId, nextSeatToken) {
-    if (nextCode) {
-      globalStore.setItem("continental_roomCode", String(nextCode).toUpperCase());
-      setSavedRoomCode(String(nextCode).toUpperCase());
-    }
-    if (nextSeatId) seatStore.setItem("continental_seatId", String(nextSeatId));
-    if (nextSeatToken) seatStore.setItem("continental_seatToken", String(nextSeatToken));
-  }
-
-  function ackHandler(res) {
-    clearTimeout(pendingWatchdogRef.current);
-    setPendingAction(false);
-    if (!res?.ok) {
-      const msg = res?.error || "Unknown error";
-      setError(msg);
-      const lowerMsg = String(msg).toLowerCase();
-      // E3 dual-format: prefer the structured error code; keep the legacy
-      // EN+PT string match as fallback while frontend and backend deploy
-      // independently (either wording can arrive during the transition).
-      const errCode = res?.code || "";
-      const isReconnectFailure = errCode === "RECONNECT_FAILED" || errCode === "SEAT_CONNECTED_ELSEWHERE" ||
-        (!errCode && (lowerMsg.includes("reconnect") || lowerMsg.includes("reconex") ||
-          lowerMsg.includes("seat already") || lowerMsg.includes("já ligado")));
-      if (isReconnectFailure) {
-        seatStore.removeItem("continental_seatId");
-        seatStore.removeItem("continental_seatToken");
-        setSeatId(null);
-        setSeatToken(null);
-        reconnectAttemptedRef.current = false;
-      }
-      return;
-    }
-    setError("");
-    voluntaryLeaveRef.current = false; // successful join/reconnect clears the flag
-
-    // Persist immediately inside the ack. Relying only on useEffect/state can lose
-    // the seat token if the user refreshes right after creating/joining a room.
-    if (res.code || res.seatId || res.seatToken) {
-      const nextCode = res.code || code;
-      if (nextCode) activeRoomRef.current = String(nextCode).toUpperCase();
-      const nextSeatId = res.seatId || seatId;
-      const nextSeatToken = res.seatToken || seatToken;
-      saveSession(nextCode, nextSeatId, nextSeatToken);
-      if (nextCode) setCode(nextCode);
-      if (nextSeatId) setSeatId(nextSeatId);
-      if (nextSeatToken) setSeatToken(nextSeatToken);
-      if (nextCode && typeof window !== "undefined") {
-        const url = new URL(window.location.href);
-        url.searchParams.set("room", String(nextCode).toUpperCase());
-        window.history.replaceState({}, "", url.toString());
-      }
-    }
-  }
-  const emit = (event, payload) => {
-    setPendingAction(true);
-    armPendingWatchdog();
-    socket.emit(event, payload, ackHandler);
-  };
-
-  // Join emits carry the attempted code so a password rejection can open the
-  // password prompt for exactly that room; a success clears the invite token.
-  const emitJoin = (payload, attemptedCode) => {
-    setPendingAction(true);
-    armPendingWatchdog();
-    socket.emit("join_room", payload, (res) => {
-      ackHandler(res);
-      // E3 dual-format: structured code first, legacy string match as fallback.
-      const pwCode = res?.code === "WRONG_PASSWORD" || res?.code === "PASSWORD_REQUIRED";
-      if (!res?.ok && (pwCode || (!res?.code && /password/i.test(res?.error || "")))) setJoinPwFor(attemptedCode);
-      if (res?.ok) {
-        setJoinPwFor("");
-        setInviteToken("");
-        if (typeof window !== "undefined") {
-          const url = new URL(window.location.href);
-          url.searchParams.delete("convite");
-          window.history.replaceState({}, "", url.toString());
-        }
-      }
-    });
-  };
-
-  const prepareJoin = () => {
-    // The Join button must mean "join as a new player". Auto-reconnect is
-    // already attempted on page load for refreshes. Reusing a saved seat token
-    // here caused two tabs/windows in the same browser to reconnect as the
-    // same seat, so the room had only one human and Start Game did not wait.
-    seatStore.removeItem("continental_seatId");
-    seatStore.removeItem("continental_seatToken");
-    setSeatId(null);
-    setSeatToken(null);
-    reconnectAttemptedRef.current = false;
-  };
-
-  const joinOrReconnect = (password = "") => {
-    const wantedCode = (code || "").toUpperCase();
-    if (!wantedCode) { setError("Escreve o código da sala."); return; }
-    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
-    prepareJoin();
-    emitJoin({ code: wantedCode, name, password, inviteToken }, wantedCode);
-  };
-
-  const joinRoomFromList = (roomCode, password = "") => {
-    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
-    const wanted = String(roomCode || "").toUpperCase();
-    prepareJoin();
-    setCode(wanted);
-    activeRoomRef.current = wanted;
-    emitJoin({ code: wanted, name, password }, wanted);
-  };
-
-  // Rejoin a room the user previously left (within the reconnect grace
-  // period, or reclaiming a bot-converted seat). Uses the saved seat
-  // credentials instead of creating a fresh join.
-  const reconnectToRoom = (roomCode) => {
-    const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
-    const savedSeatId = seatStore.getItem("continental_seatId");
-    const savedToken = seatStore.getItem("continental_seatToken");
-    const wanted = String(roomCode || "").toUpperCase();
-    if (!savedSeatId || !savedToken || savedCode !== wanted) {
-      setError("Sem credenciais guardadas para esta sala.");
-      return;
-    }
-    voluntaryLeaveRef.current = false;
-    reconnectAttemptedRef.current = true;
-    setCode(wanted);
-    activeRoomRef.current = wanted;
-    setPendingAction(true);
-    armPendingWatchdog();
-    socket.emit("reconnect_room", {
-      code: wanted,
-      seatId: savedSeatId,
-      seatToken: savedToken,
-      name: globalStore.getItem("continental_name") || name,
-    }, ackHandler);
-  };
-
-  const createRoomWithPassword = (password = "") => {
-    if (!name.trim()) { setError("Escreve o teu nome primeiro."); return; }
-    emit("create_room", { name, password });
-  };
-  const action = (type, payload = {}) => {
-    if (pendingAction && type !== "reorderHand") return;
-    setPendingAction(true);
-    armPendingWatchdog();
-    socket.emit("action", { code, type, payload }, ackHandler);
-  };
+  // E1 extracao 1 (session): saveSession/ackHandler/emit/emitJoin/prepareJoin/
+  // joinOrReconnect/joinRoomFromList/reconnectToRoom/createRoomWithPassword/
+  // action vivem agora em hooks/useSession.js.
 
   // Spectate: join a room as a read-only observer (no seat, no hand cards).
   // Persist the spectate password so claimSeat can forward it — without this,
