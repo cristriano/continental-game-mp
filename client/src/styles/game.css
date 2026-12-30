@@ -351,12 +351,12 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 
 /* Keep the actions row height stable across orientations too (see the
    min-height note above). These live here, after the base rule, because
-   game.css loads last — media queries in table.css would lose the cascade. */
+   game.css loads last — media queries in table.css would lose the cascade.
+   Gate follow-up (Fase 6, approved): the desktop 56px block that lived here
+   was dead code — always overridden by DESKTOP BIG (100px, same query, later
+   in the file); the tablet tier applies 52px for 1000-1399px. Removed. */
 @media (orientation: landscape) and (max-height: 500px) {
   .hand-actions { min-height: 42px; }
-}
-@media (min-width: 1000px) and (min-height: 501px) {
-  .hand-actions { min-height: 56px; }
 }
 
 /* ============================================================
