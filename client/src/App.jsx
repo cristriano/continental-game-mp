@@ -61,15 +61,28 @@ export default function App() {
   // esconde as barras do browser e liberta ~110px de altura em landscape,
   // que é o que faz a mesa caber com cartas legíveis em ecrãs baixos.
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const fullscreenEnabled = typeof document !== "undefined" && !!document.fullscreenEnabled;
+  const [fsToast, setFsToast] = useState("");
+  // Fase 7 bugfix: em PWA standalone no Android document.fullscreenEnabled
+  // pode ser false embora a API exista — o botão ⛶ desaparecia no mobile
+  // (user report). Gate pela existência da API; se o sistema recusar o
+  // pedido, avisa por toast em vez de falhar em silêncio.
+  const fsSupported = typeof document !== "undefined" && typeof document.documentElement?.requestFullscreen === "function";
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
+  useEffect(() => {
+    if (!fsToast) return;
+    const t = setTimeout(() => setFsToast(""), 5000);
+    return () => clearTimeout(t);
+  }, [fsToast]);
   function toggleFullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen?.().catch(() => {});
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    const p = document.documentElement.requestFullscreen?.();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => setFsToast("Ecrã inteiro indisponível neste modo — no telemóvel, abre no browser."));
+    }
   }
   // E1 extracao 4 (flights): mecanica de voos de cartas em useFlights.
   // getMe/getViewerSeatId sao lazy (avaliados so em handlers/efeitos, depois
@@ -410,17 +423,17 @@ export default function App() {
           {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
           {!inLobby && <button className="btn" onClick={() => setShowRules(v => !v)}>Regras</button>}
           <button className="btn" onClick={copyInviteLink}>Link</button>
-          {fullscreenEnabled && (
+          {fsSupported && (
             <button
-              className="btn ghost"
+              className="btn ghost fs-btn"
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? "Sair de ecrã inteiro" : "Ecrã inteiro"}
               aria-pressed={isFullscreen}
               title={isFullscreen ? "Sair de ecrã inteiro" : "Ecrã inteiro"}
             >
-              <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
                 {isFullscreen ? (
-                  <path d="M5 1v4H1 M9 5h4V1 M13 9v4H9 M5 13H1V9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                  <path d="M5 1v4H1 M9 1v4h4 M13 9H9v4 M5 13V9H1" fill="none" stroke="currentColor" strokeWidth="1.6" />
                 ) : (
                   <path d="M1 5V1h4 M9 1h4v4 M13 9v4h-4 M5 13H1V9" fill="none" stroke="currentColor" strokeWidth="1.6" />
                 )}
@@ -441,6 +454,11 @@ export default function App() {
           {linkToast === "copied" && canRotateInvite && (
             <button type="button" className="toast-action" onClick={rotateInvite}>Gerar novo link</button>
           )}
+        </div>
+      )}
+      {fsToast && (
+        <div className="toast-link" role="status">
+          <span>{fsToast}</span>
         </div>
       )}
 

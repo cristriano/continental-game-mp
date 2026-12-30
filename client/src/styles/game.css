@@ -796,3 +796,24 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .hand-count-timer { flex-direction: row; align-items: center; gap: 4px; }
   .hand-timer { --timer-size: 32px; }
 }
+
+/* ============================================================
+   Fase 7 bugfix (user report, ronda 15fa57a):
+   - Popup «Criar sala»: o overlay é position:fixed (fora de fluxo) mas,
+     como último filho de .lobby-screen, roubava o margin-bottom:auto do
+     painel via :last-child — o lobby todo era empurrado para baixo ao
+     abrir o popup. O painel passa a ter margin-bottom:auto próprio.
+   - Botão ⛶: svg com display:block e botão com tamanho estável (o ícone
+     de sair de fullscreen estava assimétrico — path corrigido no JSX).
+   - Inputs a 16px em pointer:coarse: --fs-body é .8rem (12.8px) e o
+     browser mobile dava zoom ao focar um input.
+   ============================================================ */
+.lobby-screen > .lobby-panel { margin-bottom: auto; flex-shrink: 0; }
+.top-bar .actions .fs-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 32px; padding-inline: 6px;
+}
+.top-bar .actions .fs-btn svg { display: block; flex-shrink: 0; }
+@media (pointer: coarse) {
+  .input { font-size: 16px; }
+}

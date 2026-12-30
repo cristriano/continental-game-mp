@@ -1,5 +1,15 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { PHASE } from "../../../shared/constants.js";
+
+/* Focus inicial apenas em pointer:fine (desktop). Em telemóvel o autoFocus
+   abria o teclado automaticamente e fazia zoom na página (user report Fase 7). */
+function FineFocusInput(props) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) ref.current?.focus();
+  }, []);
+  return <input ref={ref} {...props} />;
+}
 
 /**
  * NewLobby — entry screen, layout D (approved): compact action rows on top
@@ -111,13 +121,12 @@ export function NewLobby({
         </div>
         {joinPwFor && (
           <div className="lobby-toprow">
-            <input
+            <FineFocusInput
               className="input"
               type="password"
               value={codePw}
               onChange={(e) => setCodePw(e.target.value)}
               placeholder={`Password da sala ${joinPwFor}`}
-              autoFocus
               onKeyDown={(e) => { if (e.key === "Enter") joinRoom(codePw); }}
             />
             <button className="btn accent" onClick={() => joinRoom(codePw)} disabled={!connected}>
@@ -167,11 +176,10 @@ export function NewLobby({
                 )}
                 {pwRoom === r.code && (
                   <div className="lobby-pwprompt">
-                    <input
+                    <FineFocusInput
                       className="input"
                       type="password"
                       value={pwValue}
-                      autoFocus
                       onChange={(e) => setPwValue(e.target.value)}
                       placeholder={pwMode === "spectate" ? "Password para ver o jogo" : "Password da sala"}
                       onKeyDown={(e) => { if (e.key === "Enter") handlePwSubmit(); }}
@@ -203,11 +211,10 @@ export function NewLobby({
           >
             <div className="modal-title" id="createPwTitle">Password da sala</div>
             <p className="lobby-hint" style={{ margin: 0 }}>Opcional — deixa vazio para sala sem password</p>
-            <input
+            <FineFocusInput
               className="input"
               type="password"
               value={createPwValue}
-              autoFocus
               onChange={(e) => setCreatePwValue(e.target.value)}
               placeholder="Password (opcional)"
               maxLength={40}
