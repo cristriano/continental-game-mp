@@ -45,9 +45,9 @@ const BIT = (i) => 1n << BigInt(i);
 const CHECK_EVERY_NODES = 64;
 const CHECK_EVERY_STEPS = 512;
 
-export function solveContract(cards, round, { mode = "exact" } = {}) {
+export function solveContract(cards, round, { mode = "exact", order = "default" } = {}) {
   const started = performance.now();
-  const stats = { nodes: 0, elapsedMs: 0, memoSize: 0, mode };
+  const stats = { nodes: 0, elapsedMs: 0, memoSize: 0, mode, order };
   const finish = (out) => {
     stats.elapsedMs = +(performance.now() - started).toFixed(2);
     return { ...out, stats };
@@ -214,16 +214,22 @@ export function solveContract(cards, round, { mode = "exact" } = {}) {
   }
 
   // ---------- mode "subset": any subset satisfying the contract ----------
-  // Candidate DESCRIPTORS are built upfront and ordered like the old bot
-  // heuristic (smaller groups first, then lower point cost), but concrete card
+  // Candidate DESCRIPTORS are built upfront and ordered, but concrete card
   // choices are enumerated LAZILY at apply time. Copy variants of the same
   // rank+suit have identical value, so descriptor points are exact; lazy
   // enumeration means duplicate-heavy inflated hands cannot explode memory or
   // time upfront (the old upfront generation exhausted the deadline on a
   // 30-card same-suit hand where the old bot answered in 0.6 ms).
+  //
+  // order "default" (unchanged): smaller groups first, then lower point cost —
+  // the pre-Phase-5 bot/auto-play semantics.
+  // order "points" (A9/A10, Phase 5 approved): highest HAND-POINT value first
+  // (joker counts 50, its hand value) — the first solution found greedily moves
+  // the most points out of the hand into melds, which minimizes the points left
+  // in hand at scoring. Same deadline, same loud exhaustion.
 
   const descCache = {};
-  function buildDescriptors(type) {
+  function buildDescriptors(type, order) {
     const desc = [];
     if (type === "trio") {
       for (const [value, idxs] of byValue) {
@@ -233,7 +239,7 @@ export function solveContract(cards, round, { mode = "exact" } = {}) {
         for (let size = 3; size <= R + J; size++) {
           for (let j = Math.max(0, size - R); j <= Math.min(J, size - 1); j++) {
             const realCount = size - j;
-            desc.push({ kind: "trio", value, realCount, jokerCount: j, size, points: realCount * vp + j * 35 });
+            desc.push({ kind: "trio", value, realCount, jokerCount: j, size, points: realCount * vp + j * 35, handPoints: realCount * vp + j * 50 });
           }
         }
       }
@@ -247,20 +253,22 @@ export function solveContract(cards, round, { mode = "exact" } = {}) {
               tick();
               let missing = 0;
               let pts = 0;
+              let handPts = 0;
               let reals = 0;
               for (let r = start; r <= end; r++) {
                 const o = bySuitRank.get(suit + "|" + m + "|" + r) || [];
                 if (!o.length) missing++;
-                else { reals += o.length; pts += score(o[0]); } // any copy: same value, same points
+                else { reals += o.length; pts += score(o[0]); handPts += cardPoints(cards[o[0]]); } // any copy: same value, same points
               }
               if (reals === 0 || missing > jokerIdx.length) continue;
-              desc.push({ kind: "seq", suit, mode: m, start, end, size: end - start + 1, points: pts + missing * 35 });
+              desc.push({ kind: "seq", suit, mode: m, start, end, size: end - start + 1, jokerCount: missing, points: pts + missing * 35, handPoints: handPts + missing * 50 });
             }
           }
         }
       }
     }
-    desc.sort((a, b) => (a.size - b.size) || (a.points - b.points));
+    if (order === "points") desc.sort((a, b) => (b.handPoints - a.handPoints) || (a.size - b.size));
+    else desc.sort((a, b) => (a.size - b.size) || (a.points - b.points));
     return desc;
   }
 
@@ -303,8 +311,9 @@ export function solveContract(cards, round, { mode = "exact" } = {}) {
     const key = typesLeft.trio + "t" + typesLeft.seq + "s|" + mask.toString(36);
     if (memoSubset.has(key)) return null;
     const type = typesLeft.trio > 0 ? "trio" : "seq";
-    if (!descCache[type]) descCache[type] = buildDescriptors(type);
-    for (const desc of descCache[type]) {
+    const cacheKey = type + "|" + order;
+    if (!descCache[cacheKey]) descCache[cacheKey] = buildDescriptors(type, order);
+    for (const desc of descCache[cacheKey]) {
       const gen = type === "trio" ? trioVariants(desc, mask) : seqVariantsAt(desc, mask);
       for (const cand of gen) {
         let add = 0n;

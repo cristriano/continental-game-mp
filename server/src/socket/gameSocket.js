@@ -33,8 +33,11 @@ import {
   normalizeActiveSeatPhase,
   clearOpeningFlipPending,
   setOpeningFlipGateEnabled,
+  setBotDifficulty,
   logEvent,
 } from "../engine/gameEngine.js";
+
+import { botStepDelayMs } from "../engine/botRng.js";
 
 import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS, FLIP_TIMING } from "../../../shared/constants.js";
 import { registerCleanupTask } from "../cleanup.js";
@@ -393,8 +396,15 @@ async function runBotsIfNeeded(io, roomCode) {
       if (![PHASE.BOT, PHASE.DRAW, PHASE.DISCARD, PHASE.CONTRA].includes(game.phase)) break;
       const expectedTurn = game.turn;
       const expectedPhase = game.phase;
-      // BOT_DELAY_MS lets tests speed bots up; production keeps the 650ms default.
-      await new Promise(resolve => setTimeout(resolve, Number(process.env.BOT_DELAY_MS) || 650));
+      // A11 (Phase 5, approved): BOT_DELAY_MS env overrides everything in
+      // tests; production uses the per-level jitter ranges (Easy 300-700 ms,
+      // Medium 500-1000 ms, Hard 700-1400 ms, contract-opening window at the
+      // top of the range) drawn from the game's seeded timing stream.
+      const envDelay = Number(process.env.BOT_DELAY_MS);
+      const delay = Number.isFinite(envDelay) && envDelay > 0
+        ? envDelay
+        : botStepDelayMs(game, current, game.phase);
+      await new Promise(resolve => setTimeout(resolve, delay));
       // C8: revalidate after the await. A concurrent human action (seat
       // claim, reconnect reclaim) or a room reap/swap may have changed the
       // state while we waited — never play a stale move or emit a dead game.
@@ -561,6 +571,25 @@ export function registerGameSocket(io) {
         if (game.phase !== PHASE.LOBBY) throw new GameError(ERR.INVALID_PHASE, "Só podes adicionar bots antes de o jogo começar");
         addBotToRoom(code);
         ack?.({ ok:true });
+        emitRoomSynced(io, game.roomCode, game);
+      } catch (e) {
+        ack?.(ackError(e));
+      }
+    });
+
+    // G3 (Phase 5, approved): lobby selector for the room's bot difficulty.
+    // One level for all bots of the room, persisted on the room state and
+    // broadcast in the DTO (botDifficulty). Same rate bucket as add_bot.
+    socket.on("set_bot_difficulty", ({ code, level } = {}, ack) => {
+      try {
+        if (!rateLimit(`bot:${ip()}`, RL_BOT, 60_000)) throw new GameError(ERR.RATE_LIMITED, "Demasiadas mudanças de dificuldade — abranda um pouco");
+        validateRoomCode(code);
+        const game = getRoom(code);
+        if (!game) throw new GameError(ERR.ROOM_NOT_FOUND, "Sala não encontrada");
+        const player = game.players.find(p => p.socketId === socket.id);
+        if (!player) throw new GameError(ERR.NOT_IN_ROOM, "Jogador não está na sala");
+        setBotDifficulty(game, player.id, level);
+        ack?.({ ok:true, level: game.botDifficulty });
         emitRoomSynced(io, game.roomCode, game);
       } catch (e) {
         ack?.(ackError(e));

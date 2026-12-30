@@ -18,6 +18,7 @@ export default defineConfig({
         index: fileURLToPath(new URL("./index.html", import.meta.url)),
         preview: fileURLToPath(new URL("./preview.html", import.meta.url)),
         previewD1: fileURLToPath(new URL("./preview-d1.html", import.meta.url)),
+        previewDificuldade: fileURLToPath(new URL("./preview-dificuldade.html", import.meta.url)),
       },
     },
   },

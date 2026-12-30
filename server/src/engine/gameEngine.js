@@ -1,15 +1,55 @@
 import { nanoid } from "nanoid";
-import { ROUNDS, PHASE, TURN_ORDER, CONTRA_MODE } from "../../../shared/constants.js";
+import { ROUNDS, PHASE, TURN_ORDER, CONTRA_MODE, BOT_DIFFICULTIES, BOT_DIFFICULTY_DEFAULT, BOT_DIFFICULTY_LABELS } from "../../../shared/constants.js";
 import { contraNeedsPenalty } from "../../../shared/rules.js";
 import { buildDeck, shuffle } from "./deck.js";
 import { validateContract, canAddCardToMeld, normalizeMeldGroup } from "./validation.js";
 import { cardPoints } from "./scoring.js";
-import { chooseDrawSource, chooseBestDiscard, shouldBotBuyContra, tryAutoPlaceOnMelds, findContractMelds } from "./botAI.js";
+import { chooseDrawSource, chooseBestDiscard, shouldBotBuyContra, tryAutoPlaceOnMelds, findContractMelds, buildOpponentModel } from "./botAI.js";
+import { getBotLevel, makeBotRng, nextBotRandom } from "./botRng.js";
 import { GameError, ERR } from "../errors.js";
 import { safeEqual } from "../security.js";
 
 const MAX_LOG_ENTRIES = 200;
 const MAX_EVENT_ENTRIES = 50;
+
+// F6-L1 cycle guard (Phase 5, user-approved mechanism after measurement):
+// bot decision cycles repeat the same count-level state signature forever
+// (cards rotate through the discard with frozen counts), while NORMAL rounds
+// — even long churn — keep changing signatures (measured: normal no-progress
+// streaks reach 140+ turns, so a turn counter false-positives; signature
+// repeats had ZERO false positives across thousands of normal rounds in the
+// F6 harness since Phase 0). After each bot turn the wrapper below counts
+// repetitions of the current signature within the round; at
+// BOT_CYCLE_REPEAT_LIMIT repetitions (default 30) the round ends SCORED with
+// the same rule as deck exhaustion (fewest hand points, turn-order tie-break
+// from the starter, nobody went out). Env override + test hook mirroring
+// setContractSearchDeadlineForTests.
+const ENV_CYCLE_REPEAT_LIMIT = Number(process.env.BOT_CYCLE_REPEAT_LIMIT);
+const envCycleRepeatLimit = Number.isFinite(ENV_CYCLE_REPEAT_LIMIT) && ENV_CYCLE_REPEAT_LIMIT > 0 ? ENV_CYCLE_REPEAT_LIMIT : 30;
+let cycleRepeatLimit = envCycleRepeatLimit;
+export function setBotCycleRepeatLimitForTests(n) {
+  cycleRepeatLimit = Number.isFinite(n) && n > 0 ? n : envCycleRepeatLimit;
+}
+export function getBotCycleRepeatLimit() { return cycleRepeatLimit; }
+
+// Bound the per-round signature map so a very long round cannot grow memory
+// without limit. When full, only already-seen signatures keep counting (a
+// cycle's signature is seen early and often, so detection is unaffected).
+const SIG_MAP_CAP = 8192;
+
+// Count-level state signature — the same formula the F6 simulation harness
+// has used since Phase 0 (phase, turn, hand counts + dropped flag + meld
+// sizes per seat, pile lengths, contra queue). Card identities are
+// deliberately excluded: a cycle at the count level is a livelock regardless
+// of which physical cards rotate.
+function botStateSignature(game) {
+  return [
+    game.phase, game.turn,
+    game.players.map(p => `${p.cards.length}:${p.hasDropped ? 1 : 0}:${(p.meldedGroups || []).map(g => g.cards.length).join(".")}`).join("|"),
+    game.drawPile.length, game.discardPile.length,
+    game.contra ? game.contra.queue.join(".") : "-",
+  ].join("#");
+}
 
 // Contra UI mode lives in a single flag (shared/constants.js) so the pop-up
 // can be re-enabled with a one-line change. The engine keeps both behaviours;
@@ -74,6 +114,19 @@ export function createEmptyGame(roomCode) {
     finalRanking: null,
     ready: freshReady(),
     turnTimeoutStrikes: {}, // C7: consecutive turn-timeout failures per human seat (reset when the human acts)
+    // G3 (Phase 5, approved): one difficulty level for all bots of the room,
+    // chosen in the lobby (set_bot_difficulty), default Medium. botSeed seeds
+    // the A14 RNG streams (crypto-random per room in production; fixed in
+    // tests/simulations). The RNG states are plain numbers on the game object
+    // and never leave the server (DTO whitelist).
+    botDifficulty: BOT_DIFFICULTY_DEFAULT,
+    botSeed: null,
+    botRngState: null,
+    botTimingRngState: null,
+    // F6-L1 cycle guard (Phase 5): per-round map of state-signature
+    // repetition counts (see botStateSignature) and its entry count.
+    botSigCounts: {},
+    botSigCount: 0,
     players: [makeSeat("seat1"), makeSeat("seat2"), makeSeat("seat3"), makeSeat("seat4")],
     spectators: new Set(), // socketIds of non-playing observers
   };
@@ -131,6 +184,7 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     ready: game.ready,
     turnEndsAt: game.turnEndsAt ?? null,
     turnTimeoutMs: game.turnTimeoutMs ?? null,
+    botDifficulty: game.botDifficulty || BOT_DIFFICULTY_DEFAULT, // G3: lobby selector state
     inviteToken: spectator ? undefined : game.inviteToken,
     serverNow: Date.now(),
     viewerSeatId: viewer?.id || null,
@@ -215,6 +269,19 @@ export function addBot(game) {
   if (!seat) throw new GameError(ERR.ROOM_FULL, "Sala cheia");
   seat.type = "bot"; seat.name = `Bot ${seat.id.replace("seat","")}`; seat.connected = true;
   return seat;
+}
+
+// G3 (Phase 5, approved): the lobby selector sets ONE difficulty for all bots
+// of the room. Lobby only, seated humans only, one of the shared levels.
+// Persisted on the room state and exposed in the DTO (botDifficulty).
+export function setBotDifficulty(game, playerId, level) {
+  if (game.phase !== PHASE.LOBBY) throw new GameError(ERR.INVALID_PHASE, "A dificuldade só pode ser mudada antes de o jogo começar");
+  const player = getPlayer(game, playerId);
+  if (player.type !== "human") throw new GameError(ERR.HUMANS_ONLY, "Só os humanos podem mudar a dificuldade");
+  if (!BOT_DIFFICULTIES.includes(level)) throw new GameError(ERR.INVALID_PAYLOAD, "Nível de dificuldade inválido");
+  game.botDifficulty = level;
+  logEvent(game, `${player.name} definiu a dificuldade dos bots para ${BOT_DIFFICULTY_LABELS[level]}.`, { type: "bot_difficulty", level });
+  return game;
 }
 
 export function removePlayer(game, socketId, { freeSeat = false } = {}) {
@@ -465,6 +532,8 @@ export function dealRound(game, roundIndex) {
   game.openingFlip = null;
   game.openingFlipPending = false;
   game.flipAcks = {};
+  game.botSigCounts = {}; // F6-L1 cycle guard: per-round signature counts
+  game.botSigCount = 0;
   const starter = roundIndex === 0
     ? flipForKingOfHearts(game)
     : (game.starterSeatId ? nextTurn(game, game.starterSeatId) : game.turnOrder[0]);
@@ -548,11 +617,13 @@ export function drawFromDeck(game, playerId) {
 // is scored. Per the approved decision, the hand is won by the player with
 // the fewest points in hand (ties broken by turn order) — nobody went out,
 // so this mirrors the usual rummy rule for an exhausted stock.
-function endRoundByExhaustion(game) {
+// Shared scored ending for rounds that end WITHOUT anybody going out (deck
+// exhaustion A3, no-progress guard F6-L1): the hand is won by the player with
+// the fewest points in hand, ties broken by turn order from the round starter
+// (A5); nobody went out, so wentOut is recorded as null for the C2 tie-break.
+function endRoundByFewestPoints(game, message, event) {
   let winnerId = null;
   let bestPoints = Infinity;
-  // A5: the turn-order tie-break is derived from the round's starting player
-  // (game.starterSeatId) instead of assuming a fixed seat1.
   const order = game.starterSeatId ? rotatedOrder(game, game.starterSeatId) : game.turnOrder;
   for (const seatId of order) {
     const p = getPlayer(game, seatId);
@@ -560,10 +631,15 @@ function endRoundByExhaustion(game) {
     const points = p.cards.reduce((sum, c) => sum + cardPoints(c), 0);
     if (points < bestPoints) { bestPoints = points; winnerId = p.id; }
   }
-  logEvent(game, "Baralho esgotado sem cartas suficientes — a mão termina e é pontuada.", { type: "deck_exhaustion" });
-  // Nobody went out on exhaustion — recorded as null for the C2 tie-break.
+  logEvent(game, message, event);
   if (winnerId) return endRound(game, winnerId, { wentOut: false });
   return game;
+}
+
+function endRoundByExhaustion(game) {
+  return endRoundByFewestPoints(game,
+    "Baralho esgotado sem cartas suficientes — a mão termina e é pontuada.",
+    { type: "deck_exhaustion" });
 }
 
 function drawDeckDirect(game, playerId) {
@@ -823,14 +899,48 @@ function cardFitsAnyPublicMeld(game, card) {
   return false;
 }
 
+// F1 expanded (Phase 5): would a penalty card be available for a contra buy
+// right now? The penalty is drawn AFTER the contra card leaves the discard
+// pile, so availability = deck non-empty OR the A3 reshuffle can still provide
+// a card (more than one card would remain in the pile after the buy; the
+// reshuffle keeps the top and recycles the rest). Bots never buy with a
+// penalty when this is false — the buy would only end the round scored via
+// exhaustion (the A3 rule itself stays intact for every draw path).
+export function penaltyCardAvailable(game) {
+  if (game.drawPile.length > 0) return true;
+  const remainingAfterBuy = game.discardPile.length - 1; // the contra card leaves the pile
+  return remainingAfterBuy > 1;
+}
+
 export function playBotContraDecision(game, botId) {
   const bot = getPlayer(game, botId);
   if (game.phase !== PHASE.CONTRA || game.turn !== botId || bot.type !== "bot") return game;
+  const seqBefore = game.eventSeq || 0;
+  const result = playBotContraDecisionInner(game, botId);
+  if ((game.eventSeq || 0) !== seqBefore) sampleCycleSignature(game);
+  return result;
+}
 
+function playBotContraDecisionInner(game, botId) {
+  const bot = getPlayer(game, botId);
+  if (game.phase !== PHASE.CONTRA || game.turn !== botId || bot.type !== "bot") return game;
+
+  const level = getBotLevel(game, bot);
   const card = game.discardPile.find(c => c.id === game.contra?.cardId);
   const discardedBy = game.contra?.discardedBy;
   const needsPenalty = contraNeedsPenalty(botId, discardedBy);
   const canBuy = canBuyContra(game, botId, discardedBy);
+
+  // Legality guard (all levels): never buy with a penalty when no penalty card
+  // is available even after the A3 reshuffle. Free pickups are always allowed.
+  if (canBuy && needsPenalty && !penaltyCardAvailable(game)) return passContra(game, botId);
+
+  if (level === "easy") {
+    // G3 Easy (approved): random legal decision — buy or pass with equal
+    // probability, drawn from the game's seeded RNG stream (A14).
+    if (canBuy && nextBotRandom(game) < 0.5) return buyContra(game, botId);
+    return passContra(game, botId);
+  }
 
   // Important rule for bots that already opened/melded:
   // they cannot buy contra with pena, but they SHOULD take the normal previous
@@ -849,10 +959,121 @@ export function playBotContraDecision(game, botId) {
   return passContra(game, botId);
 }
 
+// G3 Easy (approved): a uniformly random LEGAL plan per turn, drawn from the
+// game's seeded RNG stream (A14). Legality is by construction — plans and
+// cards are enumerated from the bot's real hand and the current table state,
+// so an Easy bot can never play a card it does not hold, never open an invalid
+// contract and never buy a contra it cannot legally pay for. The A2 opening
+// offer flow is preserved exactly (take the initial card or draw from the deck
+// and open the contra queue).
+function playBotTurnEasy(game, bot) {
+  const round = ROUNDS[game.roundIndex];
+  const rng = makeBotRng(game);
+  const botId = bot.id;
+  if (game.phase === PHASE.BOT || game.phase === PHASE.DRAW) {
+    const takeDiscard = game.discardPile.length > 0 && rng() < 0.5;
+    if (game.initialDiscardOfferPending && game.discardPile[0]) {
+      if (takeDiscard) {
+        game.initialDiscardOfferPending = false;
+        const card = game.discardPile.shift();
+        bot.cards.push(card);
+        logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`, { type: "draw", source: "discard", playerId: botId, cardId: card.id });
+      } else {
+        game.initialDiscardOfferPending = false;
+        return startInitialDiscardOffers(game, game.discardPile[0], botId, "drawDeck");
+      }
+    } else if (takeDiscard) {
+      const card = game.discardPile.shift();
+      bot.cards.push(card);
+      logEvent(game, `${bot.name} pegou ${label(card)} do descarte.`, { type: "draw", source: "discard", playerId: botId, cardId: card.id });
+    } else {
+      // A3/C6: single draw path — reshuffle on an empty deck; total exhaustion
+      // ends the round scored (no silent skip).
+      const card = drawFromDeck(game, botId);
+      if (!card) return game;
+      logEvent(game, `${bot.name} pegou do baralho.`, { type: "draw", source: "deck", playerId: botId, cardId: card.id });
+    }
+  }
+  // Discard window: enumerate the legal plans and pick one uniformly.
+  const plans = [];
+  if (!bot.hasDropped) {
+    const result = findContractMelds(bot.cards, round);
+    if (result.valid) plans.push({ open: result.melds });
+  }
+  if (bot.hasDropped && bot.cards.some(c => cardFitsAnyPublicMeld(game, c))) plans.push({ placeAll: true });
+  plans.push({}); // plain discard is always legal
+  const plan = plans[Math.floor(rng() * plans.length)];
+  if (plan.open) {
+    const used = new Set(plan.open.flatMap(g => g.cards.map(c => c.id)));
+    bot.cards = bot.cards.filter(c => !used.has(c.id));
+    bot.meldedGroups = plan.open.map(normalizeMeldGroup);
+    bot.hasDropped = true;
+    logEvent(game, `${bot.name} abriu.`, { type: "meld", playerId: botId, groups: plan.open.length });
+    if (bot.cards.length === 0) return endRound(game, botId); // A4: out without final discard
+  }
+  if (plan.placeAll) {
+    game = tryAutoPlaceOnMelds(game, botId);
+    if (bot.hasDropped && bot.cards.length === 0) return endRound(game, botId);
+  }
+  if (bot.cards.length === 0) return game; // defensive; unreachable after the checks above
+  const discard = bot.cards[Math.floor(rng() * bot.cards.length)];
+  bot.cards = bot.cards.filter(c => c.id !== discard.id);
+  game.discardPile.unshift(discard);
+  logEvent(game, `${bot.name} descartou ${label(discard)}.`, { type: "discard", playerId: botId, cardId: discard.id });
+  if (bot.hasDropped && bot.cards.length === 0) return endRound(game, botId);
+  return startContraOffers(game, discard, botId);
+}
+
+// F6-L1 cycle guard wrapper (Phase 5, user-approved mechanism): after each bot
+// ACTION (full turn or contra decision — cycles can repeat in CONTRA phase, so
+// both are sampled), count repetitions of the current count-level state
+// signature within the round. At the approved limit the round ends SCORED with
+// the same rule as deck exhaustion (fewest hand points, turn-order tie-break
+// from the starter, nobody went out) — bot decision cycles can no longer run
+// forever. Only actions that actually changed the game are sampled (no-op
+// calls never feed the counter), and the map resets every deal.
+// Returns the (possibly mutated) game; ends the round when the limit hits.
+function sampleCycleSignature(game) {
+  if (game.phase === PHASE.ROUND_END || game.phase === PHASE.GAME_END) return game;
+  const sig = botStateSignature(game);
+  const counts = game.botSigCounts || (game.botSigCounts = {});
+  let seen = counts[sig];
+  if (seen === undefined) {
+    if ((game.botSigCount || 0) >= SIG_MAP_CAP) return game; // map full: only known signatures keep counting
+    seen = 0;
+    game.botSigCount = (game.botSigCount || 0) + 1;
+  }
+  seen += 1;
+  counts[sig] = seen;
+  if (seen >= cycleRepeatLimit) {
+    return endRoundByFewestPoints(game,
+      `Ronda terminada por ciclo de decisões de bots: a mesma situação repetiu-se ${seen} vezes sem progresso — a mão é pontuada.`,
+      { type: "cycle_end", repeats: seen });
+  }
+  return game;
+}
+
 export function playBotTurn(game, botId) {
   const bot = getPlayer(game, botId);
   if (bot.type !== "bot") return game;
+  const seqBefore = game.eventSeq || 0;
+  const result = playBotTurnInner(game, botId);
+  if ((game.eventSeq || 0) !== seqBefore) sampleCycleSignature(game);
+  return result;
+}
+
+function playBotTurnInner(game, botId) {
+  const bot = getPlayer(game, botId);
+  if (bot.type !== "bot") return game;
+  const level = getBotLevel(game, bot);
+  if (level === "easy") return playBotTurnEasy(game, bot);
   const round = ROUNDS[game.roundIndex];
+  // A14: every random decision draws from the game's seeded RNG stream.
+  const rng = makeBotRng(game);
+  // A12 (Hard only): opponent model built from public information.
+  const model = level === "hard" ? buildOpponentModel(game, botId) : null;
+  // A14 (approved): Medium breaks ties randomly with p=0.15, Hard with p=0.05.
+  const tieProbability = level === "hard" ? 0.05 : 0.15;
   if (game.phase === PHASE.BOT || game.phase === PHASE.DRAW) {
     const source = chooseDrawSource(bot.cards, game.discardPile[0], round);
     if (game.initialDiscardOfferPending && game.discardPile[0]) {
@@ -884,7 +1105,11 @@ export function playBotTurn(game, botId) {
     }
   }
   if (!bot.hasDropped) {
-    const result = findContractMelds(bot.cards, round);
+    // A9/A10 (approved): open the contract that moves the most points out of
+    // the hand — highest-value melds first, jokers spent when they reduce the
+    // points left in hand (descriptor order "points" in the shared engine,
+    // same 100 ms deadline and loud exhaustion as every other path).
+    const result = findContractMelds(bot.cards, round, { order: "points" });
     if (result.exhausted) {
       logEvent(game, `${bot.name} excedeu o tempo limite a procurar contrato — não abre nesta volta.`, { type: "contract_search_exhausted", playerId: bot.id, mode: "bot" });
     }
@@ -898,7 +1123,7 @@ export function playBotTurn(game, botId) {
   }
   game = tryAutoPlaceOnMelds(game, botId);
   if (bot.hasDropped && bot.cards.length === 0) return endRound(game, botId);
-  const discard = chooseBestDiscard(bot.cards, round);
+  const discard = chooseBestDiscard(bot.cards, round, { rng, tieProbability, model });
   if (!discard) return game;
   bot.cards = bot.cards.filter(c => c.id !== discard.id);
   game.discardPile.unshift(discard);

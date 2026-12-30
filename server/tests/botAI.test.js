@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import {
   evaluateCardUtility, chooseDrawSource, chooseBestDiscard,
   findContractMelds, shouldBotBuyContra, tryAutoPlaceOnMelds,
+  buildOpponentModel,
 } from "../src/engine/botAI.js";
 import {
   createEmptyGame, addBot, playBotTurn, playBotContraDecision, dealRound,
@@ -282,5 +283,168 @@ describe("F1 — botAI: full bot turns through the engine", () => {
     playBotContraDecision(game, bot.id);
     assert.equal(game.log.length, logBefore);
     assert.equal(game.turn, game.players[1].id);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// F1 expanded (Phase 5) — A9/A10 opening policy, A14 tie-break randomness,
+// A12 opponent model, A13 joker priority. All with fixed seeds (reproducible).
+// ---------------------------------------------------------------------------
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const handPoints = (cards) => cards.reduce((s, c) => s + (c.isJoker ? 50 : (({ A: 20, K: 10, Q: 10, J: 10 }[c.value] ?? parseInt(c.value, 10)) || 0)), 0);
+
+describe("F1 expanded — A9/A10: opening minimizes the points left in hand", () => {
+  const hand = [
+    card("K", "♠", "k1"), card("K", "♥", "k2"), card("K", "♦", "k3"),
+    card("2", "♣", "t1"), card("2", "♦", "t2"), card("2", "♥", "t3"),
+    card("9", "♠", "n1"), card("9", "♥", "n2"), card("9", "♦", "n3"),
+    joker("J1"), card("5", "♣", "x1"),
+  ];
+
+  test("points order moves at least as many hand points as the default order", () => {
+    const pts = findContractMelds(hand, ROUNDS[0], { order: "points" });
+    const def = findContractMelds(hand, ROUNDS[0], { order: "default" });
+    assert.equal(pts.valid, true);
+    assert.equal(def.valid, true);
+    const movedPts = pts.melds.flatMap(g => g.cards);
+    const movedDef = def.melds.flatMap(g => g.cards);
+    const remainingPts = handPoints(hand.filter(c => !movedPts.some(m => m.id === c.id)));
+    const remainingDef = handPoints(hand.filter(c => !movedDef.some(m => m.id === c.id)));
+    assert.ok(remainingPts <= remainingDef,
+      `points order leaves ${remainingPts} pts vs default ${remainingDef} pts`);
+  });
+
+  test("A10: points order spends the joker when it reduces hand points", () => {
+    const pts = findContractMelds(hand, ROUNDS[0], { order: "points" });
+    const usedIds = new Set(pts.melds.flatMap(g => g.cards.map(c => c.id)));
+    assert.ok(usedIds.has("J1"), "the joker (50 pts in hand) is spent in the contract");
+  });
+
+  test("default order keeps the pre-Phase-5 semantics (smaller/cheaper first)", () => {
+    const def = findContractMelds(hand, ROUNDS[0], { order: "default" });
+    const first = def.melds[0];
+    const firstPts = handPoints(first.cards);
+    assert.ok(firstPts <= 30, `default order opens the cheaper trio first (got ${firstPts} pts)`);
+  });
+
+  test("both orders stay deterministic (performance is covered in botDifficulty.test.js)", () => {
+    for (const order of ["default", "points"]) {
+      const a = findContractMelds(hand, ROUNDS[0], { order });
+      const b = findContractMelds(hand, ROUNDS[0], { order });
+      assert.deepEqual(a.melds.map(m => m.cards.map(c => c.id)), b.melds.map(m => m.cards.map(c => c.id)));
+    }
+  });
+});
+
+describe("F1 expanded — A14: tie-break randomness is seeded and reproducible", () => {
+  test("with p=1 the discard choice varies across seeds; with p=0 it is deterministic", () => {
+    // Three 2s of different suits have IDENTICAL utility in round 0 (same
+    // value bonus, same point penalty) — a real tie at the minimum.
+    const hand = [card("2", "♣", "a"), card("2", "♦", "b"), card("2", "♥", "c")];
+    const round = ROUNDS[0];
+    const utilities = hand.map(c => evaluateCardUtility(c, hand, round));
+    assert.equal(new Set(utilities).size, 1, "test hand must be a true utility tie");
+    const deterministic = new Set();
+    for (let seed = 1; seed <= 10; seed++) {
+      deterministic.add(chooseBestDiscard(hand, round, { rng: mulberry32(seed), tieProbability: 0 }).id);
+    }
+    assert.equal(deterministic.size, 1, "p=0 -> always the same card regardless of seed");
+    const randomised = new Set();
+    for (let seed = 1; seed <= 40; seed++) {
+      randomised.add(chooseBestDiscard(hand, round, { rng: mulberry32(seed), tieProbability: 1 }).id);
+    }
+    assert.ok(randomised.size > 1, "p=1 -> ties broken differently across seeds");
+  });
+
+  test("same seed -> same tie-break decision (reproducibility)", () => {
+    const hand = [card("2", "♣", "a"), card("2", "♦", "b"), card("2", "♥", "c")];
+    const round = ROUNDS[0];
+    const pick = (seed) => chooseBestDiscard(hand, round, { rng: mulberry32(seed), tieProbability: 1 }).id;
+    assert.equal(pick(77), pick(77));
+  });
+
+  test("no rng and no model keeps the exact pre-Phase-5 behavior", () => {
+    const hand = [card("5", "♠", "a"), card("5", "♥", "b"), card("5", "♦", "c"), card("2", "♣", "d")];
+    assert.equal(chooseBestDiscard(hand, ROUNDS[0]).id, "d");
+    assert.equal(chooseBestDiscard(hand, ROUNDS[0], {}).id, "d");
+  });
+});
+
+describe("F1 expanded — A12: opponent model from public information only", () => {
+  function gameWithEvents() {
+    const game = createEmptyGame("MODEL1");
+    addBot(game); addBot(game); addBot(game); addBot(game);
+    const [p1, p2, p3, p4] = game.players;
+    p2.hasDropped = true;
+    p2.meldedGroups = [{ type: "trio", cards: [card("5", "♠", "m1"), card("5", "♥", "m2"), card("5", "♦", "m3")] }];
+    p2.cards = [card("9", "♣", "h1"), card("K", "♦", "h2")]; // 2 cards, dropped -> close to out
+    p3.cards = [card("A", "♠", "h3")];
+    // Structured events: p3 picked the 7♥ from the discard, p4 discarded the 7♥.
+    game.events = [
+      { seq: 2, type: "draw", source: "discard", playerId: p3.id, cardId: "c7h" },
+      { seq: 1, type: "discard", playerId: p4.id, cardId: "c7h" },
+    ];
+    game.discardPile = [card("7", "♥", "c7h")];
+    return { game, p1, p2, p3, p4 };
+  }
+
+  test("model captures dropped state, card counts, melds and recent pickups", () => {
+    const { game, p1, p2, p3 } = gameWithEvents();
+    const model = buildOpponentModel(game, p1.id);
+    assert.equal(model.length, 3, "only opponents, never the bot itself");
+    const m2 = model.find(m => m.seatId === p2.id);
+    assert.equal(m2.hasDropped, true);
+    assert.equal(m2.cardCount, 2);
+    assert.ok(m2.meldValues.has("5"));
+    const m3 = model.find(m => m.seatId === p3.id);
+    assert.ok(m3.pickupValues.has("7"), "recent discard pickup recorded by value");
+    assert.ok(m3.pickupSuits.has("♥"));
+  });
+
+  test("Hard discard avoidance: cards opponents collect rank as worse discards", () => {
+    const { game, p1 } = gameWithEvents();
+    const model = buildOpponentModel(game, p1.id);
+    // Bot hand: a 7 (opponent just picked up 7♥) vs an unrelated 2.
+    const hand = [card("7", "♠", "w1"), card("2", "♣", "w2"), card("9", "♦", "w3")];
+    const round = ROUNDS[0];
+    const plain = chooseBestDiscard(hand, round);
+    const modeled = chooseBestDiscard(hand, round, { model, rng: mulberry32(1), tieProbability: 0 });
+    assert.notEqual(modeled.id, "w1", "the 7 the opponent collects is not discarded when avoidable");
+    assert.ok(plain && modeled, "both paths return a legal card from the hand");
+    assert.ok(hand.some(c => c.id === modeled.id));
+  });
+
+  test("model uses no private information (only public state + events)", () => {
+    const { game, p1 } = gameWithEvents();
+    const model = buildOpponentModel(game, p1.id);
+    for (const m of model) {
+      assert.deepEqual(Object.keys(m).sort(), ["cardCount", "discardValues", "hasDropped", "meldSuits", "meldValues", "pickupSuits", "pickupValues", "seatId"].sort());
+    }
+  });
+});
+
+describe("F1 expanded — A13: joker priority in contra (Medium/Hard heuristic)", () => {
+  test("joker is bought even with penalty; useless card with penalty is declined", () => {
+    const hand = [card("5", "♠", "a"), card("9", "♦", "b")];
+    assert.equal(shouldBotBuyContra(hand, joker("J9"), ROUNDS[0], true), true, "joker always, even paid");
+    assert.equal(shouldBotBuyContra(hand, card("2", "♣", "low"), ROUNDS[0], true), false, "useless paid card declined");
+  });
+
+  test("a card that completes the contract is bought even with penalty", () => {
+    const hand = [
+      card("5", "♠", "a"), card("5", "♥", "b"), card("5", "♦", "c"),
+      card("9", "♠", "d"), card("9", "♥", "e"),
+    ];
+    assert.equal(shouldBotBuyContra(hand, card("9", "♦", "f"), ROUNDS[0], true), true);
   });
 });

@@ -1,4 +1,5 @@
 import { customAlphabet } from "nanoid";
+import { randomInt } from "node:crypto";
 import { createEmptyGame, addHuman, addBot, removePlayer, reconnectHuman } from "../engine/gameEngine.js";
 import { registerCleanupTask } from "../cleanup.js";
 import { GameError, ERR } from "../errors.js";
@@ -71,6 +72,11 @@ export function createRoom(socketId, name, password = "") {
   // B3: passwords are stored only as a scrypt salt:hash — never plaintext.
   game.passwordHash = password ? hashPassword(String(password)) : "";
   game.inviteToken = makeInviteToken();
+  // A14 (Phase 5): every room gets a crypto-random bot seed so production bot
+  // trajectories are unpredictable across rooms; tests/simulations set
+  // game.botSeed directly for full reproducibility. Server-side only (DTO
+  // whitelist never exposes it).
+  game.botSeed = randomInt(0, 2 ** 31);
   touchRoom(game);
   rooms.set(code, game);
   const seat = addHuman(game, socketId, name);

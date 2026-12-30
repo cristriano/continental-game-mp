@@ -60,3 +60,11 @@ export const FLIP_TIMING = {
 // Presentation-only helpers (used by the client UI).
 export const RED_SUITS = new Set(["♥","♦"]);
 export const SUIT_ORDER = {"♠":0,"♥":1,"♦":2,"♣":3};
+
+// G3 (Phase 5, user-approved design): bot difficulty levels. The room stores
+// one level for all its bots (game.botDifficulty, default MEDIUM); the lobby
+// selector emits set_bot_difficulty. Labels are PT-PT and shared so client and
+// server never drift.
+export const BOT_DIFFICULTIES = ["easy", "medium", "hard"];
+export const BOT_DIFFICULTY_DEFAULT = "medium";
+export const BOT_DIFFICULTY_LABELS = { easy: "Fácil", medium: "Médio", hard: "Difícil" };

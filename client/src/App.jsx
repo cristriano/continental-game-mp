@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket, SOCKET_URL } from "./socket";
-import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE, PHASE } from "../../shared/constants.js";
+import { ROUNDS, TURN_ORDER, VALUE_RANK, SUIT_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE, PHASE, BOT_DIFFICULTY_DEFAULT } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
 import { PlayingCard } from "./ui/PlayingCard.jsx";
@@ -13,6 +13,7 @@ import { NewLobby } from "./ui/NewLobby.jsx";
 import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } from "./ui/GameModals.jsx";
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
+import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -1380,6 +1381,7 @@ export default function App() {
           {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
           {!inLobby && <button className="btn" onClick={() => setShowRules(v => !v)}>Regras</button>}
           <button className="btn" onClick={copyInviteLink}>Link</button>
+          {inLobby && !game?.spectator && <BotDifficultySelect value={game?.botDifficulty || BOT_DIFFICULTY_DEFAULT} disabled={pendingAction} onChange={(level) => emit("set_bot_difficulty", { code, level })} />}
           {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Adicionar bot</button>}
           {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
           <button className="btn ghost" onClick={game?.spectator ? unspectateRoom : leaveLocalRoom}>Sair</button>

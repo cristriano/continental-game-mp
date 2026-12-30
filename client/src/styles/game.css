@@ -637,3 +637,19 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   100% { scale: 1; opacity: 1; }
 }
 .flip-landed.king .card { outline: 2px solid gold; outline-offset: 2px; border-radius: 6px; }
+
+/* G3 (Phase 5): lobby bot-difficulty selector — top-bar, next to «Adicionar bot».
+   Styled to match .btn (table.css): wood background, metal frame, text-1. */
+.bot-difficulty { display: inline-flex; align-items: center; gap: 6px; }
+.bot-difficulty-label {
+  font-size: var(--fs-label); font-weight: 900; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--text-2);
+}
+.bot-difficulty-select {
+  font-family: inherit; font-size: var(--fs-label); font-weight: 900;
+  padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--metal-frame);
+  background: var(--wood-v); color: var(--text-1);
+  box-shadow: 0 2px 5px rgba(0,0,0,.5);
+}
+.bot-difficulty-select:disabled { opacity: .5; }
