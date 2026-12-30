@@ -639,24 +639,43 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .flip-landed.king .card { outline: 2px solid gold; outline-offset: 2px; border-radius: 6px; }
 
 /* G3 (Phase 5): lobby bot-difficulty selector — top-bar, next to «Adicionar bot».
-   Styled to match .btn (table.css): wood background, metal frame, text-1. */
-.bot-difficulty { display: inline-flex; align-items: center; gap: 6px; }
+   Custom dropdown themed like .btn (user feedback on the published preview:
+   the native select popup rendered in the OS light theme, unreadable here). */
+.bot-difficulty { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 .bot-difficulty-label {
   font-size: var(--fs-label); font-weight: 900; letter-spacing: .04em;
   text-transform: uppercase; color: var(--text-2);
 }
-.bot-difficulty-select {
+.bot-difficulty-trigger {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
   font-family: inherit; font-size: var(--fs-label); font-weight: 900;
-  padding: 6px 8px; border-radius: 8px;
+  padding: 6px 10px; border-radius: 8px;
   border: 1px solid var(--metal-frame);
   background: var(--wood-v); color: var(--text-1);
   box-shadow: 0 2px 5px rgba(0,0,0,.5);
-  /* Dark native popup: without this Chrome/Windows opens the dropdown in a
-     light theme and the inherited light text becomes unreadable. */
-  color-scheme: dark;
 }
-.bot-difficulty-select option {
-  /* Popups ignore gradients — solid wood tone + primary text. */
-  background: var(--wood-1); color: var(--text-0);
+.bot-difficulty-trigger:hover:not(:disabled) { border-color: var(--metal-2); color: var(--text-0); }
+.bot-difficulty-trigger:disabled { opacity: .5; cursor: default; }
+.bot-difficulty-chevron {
+  width: 0; height: 0;
+  border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-top: 6px solid var(--text-1);
 }
-.bot-difficulty-select:disabled { opacity: .5; }
+.bot-difficulty-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 60;
+  margin: 0; padding: 4px; list-style: none; min-width: 132px;
+  background: var(--wood-v);
+  border: 1px solid var(--metal-frame); border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.6);
+}
+.bot-difficulty-option {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  font-family: inherit; font-size: var(--fs-label); font-weight: 900;
+  padding: 6px 10px; border-radius: 6px;
+  background: transparent; border: 1px solid transparent; color: var(--text-1);
+}
+.bot-difficulty-option:hover { background: var(--metal-4); color: var(--text-0); }
+.bot-difficulty-option.selected {
+  border-color: var(--metal-frame); color: var(--text-gold);
+  background: rgba(125,212,216,.08);
+}
