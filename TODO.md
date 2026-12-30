@@ -8,11 +8,14 @@ dependências, riscos, referências de código e gates detalhados.
 
 - **Estado:** Fases 0, 1, 2 e 3 executadas, commitadas e pushed (Fase 3 =
   `e912bc5`, 2026-12-30; ver secções abaixo); trigger B5 V2 na UI em produção
-  (`3be43b1`). **Fase 4 executado em 2026-12-30** (spike A8 + implementação
+  (`3be43b1`). **Fase 4 executada em 2026-12-30** (spike A8 + implementação
   aprovada: motor partilhado sem cap de 18 com orçamento loud — ver secção
-  própria abaixo e `docs/Fase4-A8-relatorio.md`); **commits pendentes de
-  autorização separada, sem push/deploy**. Fases 5–9 à espera de instrução
-  explícita do utilizador.
+  própria abaixo e `docs/Fase4-A8-relatorio.md`), **commitada e pushed**
+  (`fb2b045` + `52500ff`) e **verificada em produção** (Vercel 200, Render
+  /health OK, E2E PWA/HOME/CONTRA-TAP ALL OK). **Fix do flip inicial (A5)
+  executado em 2026-12-30** (gate: o jogo só começa depois da animação do
+  flip — ver secção própria abaixo); **por commitar, à espera de autorização
+  do utilizador**. Fases 5–9 à espera de instrução explícita do utilizador.
 - **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
   misturar com commits da Fase 0 e perguntar se deve ter commit separado.
 - **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
@@ -279,7 +282,7 @@ Detalhe completo em `IMPLEMENTATION_PLAN.md` secção 2.10. Resumo:
   criado com autorização** (servidor + testes + docs + fix RL_* + remoção da
   página de preview); push final pendente de nova autorização.
 
-### Fase 4 — execução real (2026-12-30; spike + implementação aprovada e verificada, commits pendentes de autorização)
+### Fase 4 — execução real (2026-12-30; spike + implementação aprovada, commitada `fb2b045` + `52500ff`, pushed e verificada em produção)
 
 Detalhe completo em `docs/Fase4-A8-relatorio.md` e `IMPLEMENTATION_PLAN.md` secção 2.11. Resumo:
 
@@ -288,7 +291,17 @@ Detalhe completo em `docs/Fase4-A8-relatorio.md` e `IMPLEMENTATION_PLAN.md` sec�
 - **Implementação:** novo `server/src/engine/contractSearch.js` (modos exact/subset, BigInt, memo com cap 50 000, deadline wall-clock 100 ms com interrupção imediata e exhaustão LOUD — `ERR.CONTRACT_SEARCH_EXHAUSTED` + telemetria `contract_search_exhausted`); cap de 18 removido de `validation.js` e `gameEngine.js` (guarda do auto-play); `combinations`/`NODE_BUDGET` e as funções de candidatos do bot removidas; geração de candidatos do modo subset é lazy (corrige a explosão upfront em mãos inflacionadas same-suit).
 - **Verificação executada:** suite **259/259**; build do cliente OK; soak 100 jogos **0 stalls não registados**; E2E `flows-test.cjs` verde em 2 corridas; benchmarks pós-motor: pior p95 realista 37,4 ms (< 50 ms → worker NÃO implementada, condição não atingida), contratos >18 válidos em <1,4 ms p95, patológicas abortam loud a ~100 ms (antes 5,6–6,4 s).
 - **F6-L1 re-caracterizado pós-A8:** 3 seeds persistem com valores idênticos (134623, 174218, 475140), 6 deixar de estalar por trajetória (não correção), soak sem seeds novas — taxa 3/100; scope continua Fase 5 (A11/A14). `KNOWN_LIVELOCK_SEEDS` atualizado.
-- **Pendências:** commits (implementação + docs separado) à espera de autorização; sem push/deploy; Fase 5 só com instrução explícita (prompt a preparar na altura).
+- **Pendências:** nenhuma na Fase 4 — commits feitos e pushed com autorização do utilizador (`fb2b045` implementação + `52500ff` docs) e deploy verificado em produção (Vercel HTTP 200, Render /health OK, E2E `pwa-test.cjs`/`home-test.cjs`/`contra-tap-test.cjs` ALL OK). Fase 5 só com instrução explícita (prompt a preparar na altura).
+
+### Fix do flip inicial (A5) — execução real (2026-12-30; implementado e verificado, por commitar à espera de autorização)
+
+Bug reportado pelo utilizador com screenshot: durante a animação do flip da ronda 0 os bots já jogavam, abriam-se janelas de contra («+ multa»/«Passo») e o timer humano corria. Expectativa do utilizador: «o jogo só começa depois de se decidir quem é o primeiro».
+
+- **Causa raiz:** o servidor faz o flip atomicamente dentro de `dealRound` e inicia o jogo de imediato (fase DRAW, turno no starter); a animação no cliente (`OpeningFlipOverlay`) dura ~14–38 s conforme o nº de cartas viradas, e durante essa janela `runBotsIfNeeded` jogava os bots, abriam-se contras e `syncTurnTimer` armava o timer.
+- **Opção aprovada (A, pelo utilizador):** gate no servidor — o jogo só progride depois de **todos os humanos ligados** confirmarem `opening_flip_done` (emitido pelo cliente no fim da animação), com **fallback por timeout** (animação + 15 s, `FLIP_FALLBACK_MARGIN_MS`) para clientes desligados/em background nunca deadlockarem a sala. Opção B (só timer no servidor) rejeitada pelo utilizador.
+- **Implementação:** `openingFlipPending` + `flipAcks` no motor (só ronda 0 com humanos; salas só de bots nunca pendem); `ERR.FLIP_PENDING` rejeita ações durante o pending; `runBotsIfNeeded` e `syncTurnTimer` param durante o pending (sem timer, sem bots, sem contras — a oferta inicial A2 é toda acionada por ações, fica congelada); handler `opening_flip_done` (valida sala/lugar humano/flipId, ack de todos os humanos ligados, telemetria `opening_flip_done`/`opening_flip_timeout`); `FLIP_TIMING` em `shared/constants.js` como fonte única de pacing (cliente + fallback do servidor); overlay emite o ack via `onDone`; `FLIP_GATE_ENABLED=0` desativa o gate (workflows E2E locais); revalidação anti-race dentro do loop de bots (padrão C8).
+- **Verificação executada:** suite **266/266** em 3 corridas completas (7 testes novos em `server/tests/flipGate.test.js`: estado pending no motor/DTO, rejeição FLIP_PENDING sem timer, bots parados até ack, ack de todos os humanos, ack duplicado/tardio rejeitado, spectator rejeitado, fallback loud por timeout); build do cliente OK; E2E dedicado `D:\Pessoal\tools\browser\flip-gate-test.cjs` **ALL OK 2x com o gate ativo** (overlay aparece; durante o pending: sem timer, sem contra, bots com 7 cartas e pilha com 1; ação direta por socket rejeitada `FLIP_PENDING`; gate abre por **ack 1 ms após o overlay** — não pelo fallback de 15 s; jogo arranca e evento registado); regressões com `FLIP_GATE_ENABLED=0`: `flows-test.cjs` OK e `contra-tap-test.cjs` ALL OK em 3 corridas (1 flake na 1.ª corrida, não reproduzido; caminho com gate desativado verificado inerte no código).
+- **Pendências:** commit (fix + docs) e push/deploy **à espera de autorização explícita do utilizador**. Fase 5 só com instrução explícita.
 
 ### Restrições que não podem ser perdidas
 
