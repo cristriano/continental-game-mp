@@ -29,6 +29,8 @@ body { overflow: auto !important; background: #010809; }
 .d1-isolated figcaption { margin-top: 6px; color: #5a8a90; font-size: 11px; }
 .d1-footer { margin-top: 16px; color: #5a8a90; font-size: 11px; text-align: center; }
 .d1-error { padding: 20px; color: #f87171; background: #1a0a0a; white-space: pre-wrap; }
+.d1-force { display: flex; align-items: center; gap: 8px; max-width: 760px; margin: 10px auto 0; color: #b8d4d8; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.d1-force input { width: 20px; height: 20px; accent-color: #7fd4d8; flex-shrink: 0; }
 
 /* ---------- Proposta A (tablet/desktop — direção já aprovada) ----------
    Nos modos V1/V2/V3, FORA dos tiers de telemóvel, a face mostra a
@@ -128,3 +130,37 @@ body { overflow: auto !important; background: #010809; }
   .d1-preview.mode-V3 .card.face .corner.bottom { align-items: flex-start; }
   .d1-preview.mode-V3 .card.face .corner.bottom::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 11px; line-height: 1; }
 }
+
+/* ---------- Force mode (SÓ preview) ----------
+   Aplica as variantes mobile em QUALQUER ecrã, para avaliação em
+   dispositivos fora dos tiers de telemóvel (onde os modos V1/V2/V3
+   cairiam todos na proposta A e ficariam iguais). Não existe na produção:
+   lá as variantes ativam-se apenas pelas media queries acima. */
+.d1-preview.force-mobile.mode-V1 .card.face .pip { display: none; }
+.d1-preview.force-mobile.mode-V1 .card.face .corner.bottom::after { content: none; }
+.d1-preview.force-mobile.mode-V1 .card.face .corner.top::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 12px; line-height: 1; }
+
+.d1-preview.force-mobile.mode-V2 .card.face {
+  background:
+    linear-gradient(rgba(159,216,220,.12), rgba(159,216,220,.12)) left / 14px 100% no-repeat,
+    linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+}
+.d1-preview.force-mobile.mode-V2 .card.face.red {
+  background:
+    linear-gradient(rgba(220,80,80,.14), rgba(220,80,80,.14)) left / 14px 100% no-repeat,
+    linear-gradient(160deg, var(--card-face-0), var(--card-face-1));
+}
+.d1-preview.force-mobile.mode-V2 .card.face .pip { display: none; }
+.d1-preview.force-mobile.mode-V2 .card.face .corner.top::after,
+.d1-preview.force-mobile.mode-V2 .card.face .corner.bottom::after { content: none; }
+.d1-preview.force-mobile.mode-V2 .card.face::after {
+  content: attr(data-suit);
+  position: absolute; left: 0; top: 0; bottom: 0; width: 14px;
+  display: grid; place-items: center;
+  font-size: 14px; line-height: 1;
+}
+
+.d1-preview.force-mobile.mode-V3 .card.face .pip { display: none; }
+.d1-preview.force-mobile.mode-V3 .card.face .corner.top::after { content: none; }
+.d1-preview.force-mobile.mode-V3 .card.face .corner.bottom { align-items: flex-start; }
+.d1-preview.force-mobile.mode-V3 .card.face .corner.bottom::after { content: attr(data-suit); display: block; margin-top: 1px; font-size: 12px; line-height: 1; }

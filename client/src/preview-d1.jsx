@@ -85,14 +85,17 @@ const MODES = {
   },
 };
 
-function tierLabel(w, h) {
+function tierLabel() {
+  // Espelha EXATAMENTE as media queries das variantes em preview-d1.css.
+  if (window.matchMedia("(orientation: portrait) and (max-width: 480px)").matches) return "telemóvel portrait (variante ativa)";
+  if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches) return "telemóvel landscape (variante ativa)";
+  const w = window.innerWidth;
+  const h = window.innerHeight;
   const portrait = h >= w;
-  if (portrait && w <= 480) return "telemóvel portrait (variante ativa)";
-  if (!portrait && h <= 500) return "telemóvel landscape (variante ativa)";
   if (w >= 1400) return "desktop big — proposta A";
   if (w >= 1000) return "tablet/desktop — proposta A";
   if (portrait && w >= 601 && w <= 999) return "tablet portrait D9 — proposta A";
-  return "base — proposta A";
+  return "fora dos tiers de telemóvel — proposta A em todos os modos";
 }
 
 // Isolated card whose face/corners get data-suit for the preview CSS
@@ -120,6 +123,7 @@ function D1Preview() {
   const [mode, setMode] = useState("V1");
   const [caseId, setCaseId] = useState("initial");
   const [selectedId, setSelectedId] = useState(null);
+  const [forceMobile, setForceMobile] = useState(false);
   const [info, setInfo] = useState({ w: 0, h: 0, tier: "", strip: null });
   const handZoneRef = useRef(null);
   const currentCase = CASES[caseId];
@@ -147,11 +151,11 @@ function D1Preview() {
         setInfo((prev) => ({
           w: window.innerWidth,
           h: window.innerHeight,
-          tier: tierLabel(window.innerWidth, window.innerHeight),
+          tier: tierLabel(),
           strip: strip === null ? prev.strip : strip,
         }));
       } else {
-        setInfo((prev) => ({ ...prev, w: window.innerWidth, h: window.innerHeight, tier: tierLabel(window.innerWidth, window.innerHeight) }));
+        setInfo((prev) => ({ ...prev, w: window.innerWidth, h: window.innerHeight, tier: tierLabel() }));
       }
     };
     const measure = () => {
@@ -171,20 +175,22 @@ function D1Preview() {
       window.removeEventListener("resize", measure);
       window.removeEventListener("orientationchange", measure);
     };
-  }, [cards, mode, caseId]);
+  }, [cards, mode, caseId, forceMobile]);
 
   const mid = cards[Math.floor(cards.length / 2)];
 
   return (
-    <main className={`d1-preview mode-${mode}`}>
+    <main className={`d1-preview mode-${mode}${forceMobile ? " force-mobile" : ""}`}>
       <header className="d1-header">
         <h1>D1 — Naipe nas cartas: variantes mobile V1/V2/V3</h1>
         <p>
           Escolhe a variante e o caso real, e toca nas cartas do leque.
           Nos tiers de telemóvel (portrait até 480 px, landscape até 500 px de altura)
-          aplica-se a variante; em tablet/desktop vê-se a proposta A aprovada
-          (rank + naipe nos dois cantos + pip central). Exatamente um indicador
-          de naipe por faixa visível.
+          aplica-se a variante; em tablet/desktop vê-se a proposta A aprobada
+          (rank + naipe nos dois cantos + pip central) — nesse caso os modos
+          V1/V2/V3 ficam iguais entre si. Se o teu ecrã estiver fora desses
+          tiers, ativa «Forçar variante mobile» para veres as variantes.
+          Exatamente um indicador de naipe por faixa visível.
         </p>
       </header>
 
@@ -200,9 +206,13 @@ function D1Preview() {
           <button key={id} type="button" className={caseId === id ? "active" : ""} onClick={() => { setCaseId(id); setSelectedId(null); }}>{c.label}</button>
         ))}
       </section>
+      <label className="d1-force">
+        <input type="checkbox" checked={forceMobile} onChange={(e) => setForceMobile(e.target.checked)} />
+        Forçar variante mobile neste ecrã (preview apenas; a produção usa sempre as media queries)
+      </label>
 
       <p className="d1-readout">
-        Ecrã {info.w}×{info.h} · {info.tier} · faixa visível medida: {info.strip === null ? "a medir…" : `${info.strip} px`}
+        Ecrã {info.w}×{info.h} · {info.tier}{forceMobile ? " · VARIANTE FORÇADA" : ""} · faixa visível medida: {info.strip === null ? "a medir…" : `${info.strip} px`}
       </p>
 
       <section className="d1-panel">
