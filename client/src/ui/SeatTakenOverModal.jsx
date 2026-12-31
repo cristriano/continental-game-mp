@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 /**
  * SeatTakenOverModal — user-approved UX for the AFK seat-takeover bug.
@@ -20,6 +21,9 @@ import { useState } from "react";
 export function SeatTakenOverModal({ reason, onReclaim, onObserve }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // D5: escolha forçada (sem onClose) — focus trap ativo, Escape não fecha.
+  const panelRef = useRef(null);
+  useDialogA11y(panelRef, undefined);
 
   const run = async (fn) => {
     setBusy(true);
@@ -37,7 +41,7 @@ export function SeatTakenOverModal({ reason, onReclaim, onObserve }) {
 
   return (
     <div className="modal-overlay" data-testid="seat-taken-over-modal">
-      <div className="modal-panel">
+      <div className="modal-panel" ref={panelRef} role="dialog" aria-modal="true" aria-label="O teu lugar foi tomado por um bot">
         <div className="modal-title">O teu lugar foi tomado por um bot</div>
         <p style={{ margin: "0 0 4px" }}>{reasonText}</p>
         <p style={{ margin: "0 0 12px", opacity: 0.8 }}>

@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { ROUNDS, CONTRA_MODE, PHASE } from "../../../shared/constants.js";
 import { displayName, totalsByPlayer, rankingForGame } from "../cardUtils.js";
 import { PlayingCard } from "./PlayingCard.jsx";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 /**
  * Game modals in the rebuild style: contra decision, round/game end,
@@ -11,9 +13,12 @@ import { PlayingCard } from "./PlayingCard.jsx";
 export function ContraModal({ card, needsPenalty, blocked, onBuy, onPass }) {
   // Layout: proposta 4 aprovada — título, carta em destaque, multa, botão
   // "Pegar" grande a toda a largura e "Passar" discreto por baixo.
+  // D5: decisão forçada (sem onClose) — focus trap ativo, Escape não fecha.
+  const panelRef = useRef(null);
+  useDialogA11y(panelRef, undefined);
   return (
     <div className="modal-overlay">
-      <div className="modal-panel contra-panel">
+      <div className="modal-panel contra-panel" ref={panelRef} role="dialog" aria-modal="true" aria-label="Queres a carta?">
         <div className="modal-title">Queres a carta?</div>
         <div className="contra-card">
           <PlayingCard card={card} size="lg" />
@@ -29,11 +34,14 @@ export function ContraModal({ card, needsPenalty, blocked, onBuy, onPass }) {
 }
 
 export function RulesModal({ onClose }) {
+  // D5: Escape fecha, focus trap, foco devolvido a quem abriu.
+  const panelRef = useRef(null);
+  useDialogA11y(panelRef, onClose);
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-panel rules-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-panel rules-panel" ref={panelRef} role="dialog" aria-modal="true" aria-label="Regras do Jogo" onClick={(e) => e.stopPropagation()}>
         <div className="modal-title">Regras do Jogo</div>
-        <div className="rules-body">
+        <div className="rules-body" tabIndex={0}>
           <section>
             <h3>Objetivo</h3>
             <p>O jogo tem <b>7 mãos</b>. No final, vence quem tiver <b>menos pontos</b> acumulados.</p>
@@ -101,7 +109,12 @@ export function RulesModal({ onClose }) {
 }
 
 export function RoundEndModalNew({ game, meId, onNextRound }) {
-  if (!game || ![PHASE.ROUND_END, PHASE.GAME_END].includes(game.phase)) return null;
+  // D5: hooks antes do early return (regras de hooks); modal de voto forçado
+  // (sem onClose) — focus trap ativo, Escape não fecha.
+  const panelRef = useRef(null);
+  const open = !!game && [PHASE.ROUND_END, PHASE.GAME_END].includes(game.phase);
+  useDialogA11y(panelRef, undefined, open);
+  if (!open) return null;
   const roundScores = game.scores?.[game.roundIndex] || [];
   const totals = totalsByPlayer(game);
   const isGameEnd = game.phase === PHASE.GAME_END || game.roundIndex >= ROUNDS.length - 1;
@@ -133,7 +146,7 @@ export function RoundEndModalNew({ game, meId, onNextRound }) {
 
   return (
     <div className="modal-overlay">
-      <div className="modal-panel">
+      <div className="modal-panel" ref={panelRef} role="dialog" aria-modal="true" aria-label={isGameEnd ? "Jogo encerrado" : "Mão encerrada"}>
         <div className="modal-sub">{isGameEnd ? "JOGO ENCERRADO" : `${ROUNDS[game.roundIndex]?.label} ENCERRADA`}</div>
         <div className="modal-title">{title}</div>
 
@@ -179,12 +192,16 @@ export function RoundEndModalNew({ game, meId, onNextRound }) {
 }
 
 export function ScoreboardModal({ game, meId, onClose }) {
-  if (!game) return null;
+  // D5: hooks antes do early return; Escape fecha e devolve o foco.
+  const panelRef = useRef(null);
+  const open = !!game;
+  useDialogA11y(panelRef, onClose, open);
+  if (!open) return null;
   const activeRounds = game.scores || [];
   const players = (game.players || []).filter((p) => p.type !== "empty");
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-panel" ref={panelRef} role="dialog" aria-modal="true" aria-label="Pontuações" onClick={(e) => e.stopPropagation()}>
         <div className="modal-sub">PONTOS</div>
         <div className="score-table-wrap">
           <table className="score-table">
@@ -224,9 +241,12 @@ export function ScoreboardModal({ game, meId, onClose }) {
 }
 
 export function LogPanel({ log = [], onClose }) {
+  // D5: Escape fecha, focus trap, foco devolvido a quem abriu.
+  const panelRef = useRef(null);
+  useDialogA11y(panelRef, onClose);
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-panel" ref={panelRef} role="dialog" aria-modal="true" aria-label="Log da rodada" onClick={(e) => e.stopPropagation()}>
         <div className="modal-sub">LOG DA RODADA</div>
         <div className="log-list">
           {log.map((l, i) => (
@@ -235,6 +255,35 @@ export function LogPanel({ log = [], onClose }) {
           {!log.length && <div className="log-item">Sem eventos ainda.</div>}
         </div>
         <button className="btn full" onClick={onClose}>Fechar</button>
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmLeaveModal({ onCancel, onConfirm }) {
+  // D13 (Fase 7): confirmação ao sair a meio do jogo. «Ficar» é a ação
+  // primária (foco inicial em pointer:fine; Escape e clique no overlay =
+  // cancelar — sempre a direção segura). Só aparece a meio do jogo; no
+  // lobby e como espetador o «Sair» sai diretamente.
+  const panelRef = useRef(null);
+  useDialogA11y(panelRef, onCancel);
+  return (
+    <div className="modal-overlay" onClick={onCancel}>
+      <div
+        className="modal-panel"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sair da sala"
+        data-testid="confirm-leave-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-title">Sair da sala?</div>
+        <p className="confirm-leave-text">
+          Vais sair a meio do jogo. O teu lugar fica reservado durante algum tempo — podes voltar a entrar pelo link da sala ou no botão «Voltar a entrar». Se não voltares, um bot assume o lugar e continua a jogar por ti.
+        </p>
+        <button className="btn accent full" onClick={onCancel}>Ficar</button>
+        <button className="btn ghost full confirm-leave-confirm" onClick={onConfirm}>Sair da sala</button>
       </div>
     </div>
   );

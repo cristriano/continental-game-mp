@@ -219,27 +219,19 @@ export function addHuman(game, socketId, name, preferSeatId = null) {
   const existing = game.players.find(p => p.socketId === socketId);
   if (existing) { existing.connected = true; return existing; }
 
-  // Same player joining from a second device (e.g. PC + mobile) must not
-  // occupy two seats. Without this, leaving from one device freed only that
-  // device's seat while the other stayed occupied, and rejoining failed with
-  // "Sala cheia".
-  // SECURITY: takeover is ONLY allowed when the existing seat is DISCONNECTED.
-  // Allowing takeover of a connected seat = trivial seat hijacking — anyone
-  // who knows a player's display name (visible to all, including spectators)
-  // could steal their seat mid-game, see their cards, and play their turns.
-  // For device switching while connected, the proper flow is reconnect_room
-  // with the seatToken (stored in sessionStorage on the original device).
+  // D11 (Fase 7, approved): claim ONLY genuinely free seats. A human seat is
+  // protected whether the player is connected OR disconnected — display names
+  // are public (visible to everyone, including spectators), so the old
+  // name-based takeover of a DISCONNECTED seat was trivial seat hijacking:
+  // anyone who knew the name could steal the seat mid-game, see the cards and
+  // play the turns. The ONLY way back into a human seat is reconnect_room with
+  // the seatToken (stored in sessionStorage on the original device) — used by
+  // auto-reconnect on load, «Voltar a entrar» and «Reclamar lugar».
   const normalizedName = (name || "").trim();
   if (normalizedName) {
     const sameName = game.players.find(p => p.type === "human" && p.name === normalizedName);
     if (sameName) {
-      if (sameName.connected) {
-        throw new GameError(ERR.NAME_TAKEN, "Esse nome já está em jogo. Se és tu, usa o link de convite ou reconeta no dispositivo original.");
-      }
-      sameName.socketId = socketId;
-      sameName.seatToken = nanoid(18);
-      sameName.connected = true;
-      return sameName;
+      throw new GameError(ERR.NAME_TAKEN, "Esse nome já está em jogo. Se és tu, usa o link de convite ou reconeta no dispositivo original.");
     }
   }
 

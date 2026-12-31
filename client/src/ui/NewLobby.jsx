@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { PHASE } from "../../../shared/constants.js";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 /* Focus inicial apenas em pointer:fine (desktop). Em telemóvel o autoFocus
    abria o teclado automaticamente e fazia zoom na página (user report Fase 7). */
@@ -25,6 +26,10 @@ export function NewLobby({
   myRoomCode, hasSavedSeat, onReconnect, onSpectate,
 }) {
   const [showCreatePw, setShowCreatePw] = useState(false);
+  // D5: acessibilidade do popup (focus trap, Escape, foco devolvido).
+  const createPwPanelRef = useRef(null);
+  const createPwOpenerRef = useRef(null);
+  useDialogA11y(createPwPanelRef, () => setShowCreatePw(false), showCreatePw, createPwOpenerRef);
   const [createPwValue, setCreatePwValue] = useState("");
   const [pwRoom, setPwRoom] = useState(""); // card code with an open prompt
   const [pwValue, setPwValue] = useState("");
@@ -101,7 +106,7 @@ export function NewLobby({
           />
           <button
             className="btn accent"
-            onClick={() => { setCreatePwValue(""); setShowCreatePw(true); }}
+            onClick={() => { createPwOpenerRef.current = document.activeElement; setCreatePwValue(""); setShowCreatePw(true); }}
             disabled={!connected}
           >
             Criar sala
@@ -204,6 +209,7 @@ export function NewLobby({
         <div className="modal-overlay modal-fixed" onClick={() => setShowCreatePw(false)}>
           <div
             className="modal-panel"
+            ref={createPwPanelRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="createPwTitle"

@@ -32,6 +32,10 @@ export function PlayerSeat({
   const stackRef = useRef(null);
   const [stackOverlap, setStackOverlap] = useState(null); // negative margin, px
   const count = player ? (player.cardCount ?? player.cards?.length ?? 0) : 0;
+  // D14 (Fase 7): indicador de jogador desligado — o DTO expõe `connected`
+  // por jogador; bots estão sempre ligados e lugares vazios não renderizam
+  // aqui (renderSeat trata-os à parte), só humanos desligados ficam marcadas.
+  const disconnected = !!player && player.type === "human" && player.connected === false;
   const shown = Math.min(count, maxStack);
   const vertical = orientation === "left" || orientation === "right";
   // Local countdown — only re-renders this seat each second, not the App root.
@@ -72,7 +76,7 @@ export function PlayerSeat({
 
   return (
     <div
-      className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""} ${onClaim ? "claimable" : ""}`}
+      className={`seat seat-${orientation} ${active ? "active" : ""} ${isYou ? "you" : ""} ${onClaim ? "claimable" : ""} ${disconnected ? "disconnected" : ""}`}
       data-player-seat={player.id}
       onClick={onClaim ? () => onClaim(player.id) : undefined}
       title={onClaim ? `Ocupar lugar de ${player.name}` : undefined}
@@ -81,6 +85,7 @@ export function PlayerSeat({
         <div className="seat-avatar frame" aria-hidden="true">
           {isYou ? "★" : "♟"}
         </div>
+        {disconnected && <span className="seat-offline-badge">desligado</span>}
         {active && timerSeconds > 0 && (
           <div className="seat-timer">
             <Timer seconds={timerSeconds} total={timerTotal} active urgentAt={10} />

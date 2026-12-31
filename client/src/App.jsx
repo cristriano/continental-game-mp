@@ -10,7 +10,7 @@ import { CenterPiles } from "./ui/CenterPiles.jsx";
 import { Hand } from "./ui/Hand.jsx";
 import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
-import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal } from "./ui/GameModals.jsx";
+import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal, ConfirmLeaveModal } from "./ui/GameModals.jsx";
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
 import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
@@ -56,6 +56,9 @@ export default function App() {
   const [showBoard, setShowBoard] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  // D13 (Fase 7): confirmação antes de sair a meio do jogo (no lobby e como
+  // espetador o «Sair» sai diretamente, sem modal).
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const [linkToast, setLinkToast] = useState("");
   // Fase 7: botão de ecrã inteiro (⛶) na barra superior — em Android Chrome
   // esconde as barras do browser e liberta ~110px de altura em landscape,
@@ -500,7 +503,7 @@ export default function App() {
           {inLobby && !game?.spectator && <BotDifficultySelect value={game?.botDifficulty || BOT_DIFFICULTY_DEFAULT} disabled={pendingAction} onChange={(level) => emit("set_bot_difficulty", { code, level })} />}
           {inLobby && <button className="btn" disabled={roomFull || pendingAction} onClick={() => emit("add_bot", { code })}>Adicionar bot</button>}
           {inLobby && <button className="btn accent" disabled={pendingAction || meStartReady} onClick={() => emit("start_game", { code })}>{startButtonLabel}</button>}
-          <button className="btn ghost" onClick={game?.spectator ? unspectateRoom : leaveLocalRoom}>Sair</button>
+          <button className="btn ghost" onClick={game?.spectator ? unspectateRoom : inLobby ? leaveLocalRoom : () => setConfirmLeave(true)}>Sair</button>
         </div>
       </div>
 
@@ -709,6 +712,12 @@ export default function App() {
       {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
       {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+      {confirmLeave && (
+        <ConfirmLeaveModal
+          onCancel={() => setConfirmLeave(false)}
+          onConfirm={() => { setConfirmLeave(false); leaveLocalRoom(); }}
+        />
+      )}
     </div>
   );
 }

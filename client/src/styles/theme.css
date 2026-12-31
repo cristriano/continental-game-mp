@@ -76,6 +76,16 @@
   --fs-label: .62rem;
   --fs-body: .8rem;
 
+  /* --- Badges (D15, Fase 7): métrica única para todos os pills
+     (lobby-badge, spectator-badge, sel-badge, seat-claim-badge,
+     seat-offline-badge, net-status). --badge-pad é o normal;
+     --badge-pad-sm o compacto (ecrãs pequenos / badges sobrepostas). --- */
+  --badge-fs: 10px;
+  --badge-fs-sm: 9px;
+  --badge-pad: 2px 8px;
+  --badge-pad-sm: 1px 6px;
+  --badge-ls: .04em;
+
   /* --- Layout --- */
   --seat-avatar: 42px;
   --timer-size: 48px;

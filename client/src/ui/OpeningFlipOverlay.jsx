@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlayingCard } from "./PlayingCard.jsx";
 import { displayName } from "../cardUtils.js";
 import { FLIP_TIMING } from "../../../shared/constants.js";
+import { prefersReducedMotion } from "../motionUtils.js";
 
 /**
  * OpeningFlipOverlay (A5, Phase 3) — animates the round-0 King-of-Hearts flip
@@ -118,27 +119,10 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
 
       deckRef.current = deckNow();
 
-      cards.forEach((entry, i) => {
-        later(() => {
-          const to = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
-          const key = `${flipId}-${i}`;
-          setFlights((f) => [...f, { key, card: entry.card, seatId: entry.seatId, from: deckRef.current, to }]);
-          later(() => {
-            setFlights((f) => f.filter((x) => x.key !== key));
-            const stack = Math.min(stackRef.current[entry.seatId] || 0, STACK_CAP);
-            stackRef.current[entry.seatId] = (stackRef.current[entry.seatId] || 0) + 1;
-            // Land on a FRESH target: if the screen rotated between launch and
-            // landing, the launch-time `to` is stale.
-            const land = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
-            setLanded((l) => [...l, { key, card: entry.card, seatId: entry.seatId, stack, x: land.x, y: land.y }]);
-            if (isKingOfHearts(entry.card)) setDone(true);
-          }, FLIGHT_MS);
-        }, LEAD_MS + i * STEP_MS);
-      });
-
       // Re-layout on resize/orientationchange (rotate mid-flip): recompute the
       // deck and every target with the new layout. Debounced so the rotation
-      // settles first.
+      // settles first. Registrado ANTES do ramo de movimento reduzido para
+      // valer nos dois modos.
       let resizeT = 0;
       const onResize = () => {
         clearTimeout(resizeT);
@@ -159,6 +143,47 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
         window.removeEventListener("resize", onResize);
         window.removeEventListener("orientationchange", onResize);
       };
+
+      // D6: com «reduzir movimento» ativo não há voos — mostrar o resultado
+      // estático por instantes (com o Rei de Copas destacado, se existir) e
+      // terminar, para o gate do servidor abrir. Sem movimento algum.
+      if (prefersReducedMotion()) {
+        const stackBySeat = {};
+        setLanded(cards.map((entry, i) => {
+          const to = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
+          const stack = Math.min(stackBySeat[entry.seatId] || 0, STACK_CAP);
+          stackBySeat[entry.seatId] = (stackBySeat[entry.seatId] || 0) + 1;
+          return { key: `${flipId}-${i}`, card: entry.card, seatId: entry.seatId, stack, x: to.x, y: to.y };
+        }));
+        stackRef.current = stackBySeat;
+        if (cards.some((e) => isKingOfHearts(e.card))) setDone(true);
+        later(() => setFading(true), 1500);
+        later(() => {
+          setActive(false);
+          setFlights([]);
+          setLanded([]);
+          onDoneRef.current?.(flipId);
+        }, 2200);
+        return;
+      }
+
+      cards.forEach((entry, i) => {
+        later(() => {
+          const to = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
+          const key = `${flipId}-${i}`;
+          setFlights((f) => [...f, { key, card: entry.card, seatId: entry.seatId, from: deckRef.current, to }]);
+          later(() => {
+            setFlights((f) => f.filter((x) => x.key !== key));
+            const stack = Math.min(stackRef.current[entry.seatId] || 0, STACK_CAP);
+            stackRef.current[entry.seatId] = (stackRef.current[entry.seatId] || 0) + 1;
+            // Land on a FRESH target: if the screen rotated between launch and
+            // landing, the launch-time `to` is stale.
+            const land = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
+            setLanded((l) => [...l, { key, card: entry.card, seatId: entry.seatId, stack, x: land.x, y: land.y }]);
+            if (isKingOfHearts(entry.card)) setDone(true);
+          }, FLIGHT_MS);
+        }, LEAD_MS + i * STEP_MS);
+      });
 
       later(() => setFading(true), LEAD_MS + total * STEP_MS + FINAL_MS);
       later(() => {

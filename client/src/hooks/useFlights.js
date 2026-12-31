@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "../motionUtils.js";
 
 /**
  * useFlights — card-flight animation mechanics: the flight queue, hidden
@@ -60,6 +61,13 @@ export function useFlights({ trackedTimeout, action, getMe, getViewerSeatId }) {
 
   function startCardFlight({ card, cardId = null, back = false, fromEl, toEl, direction = "draw" }) {
     if (!fromEl || !toEl || typeof window === "undefined") return;
+    // D6: com «reduzir movimento» ativo não há voo animado — a carta aparece
+    // no destino quando o estado do jogo atualiza. O unhide mantém o timing
+    // normal para não deixar cartas escondidas nem reaparecerem cedo demais.
+    if (prefersReducedMotion()) {
+      if (cardId) trackedTimeout(() => unhideCards([cardId]), direction === "discard" ? 400 : 620);
+      return;
+    }
     const from = fromEl.getBoundingClientRect();
     const to = toEl.getBoundingClientRect();
     const startX = from.left + from.width / 2;

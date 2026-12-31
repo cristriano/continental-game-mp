@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#010809">
+<title>Continental — Sem ligação</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 38%,#0a3038 0%,#07262b 45%,#03151a 75%,#010809 100%);
+    color:#e6f4f5;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding:20px}
+  main{max-width:380px;width:100%;text-align:center;background:linear-gradient(180deg,#161618,#0e0e10 55%,#000);
+    border:2px solid #3d5a66;border-radius:14px;padding:26px 22px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  h1{margin:0 0 6px;font-size:22px;letter-spacing:.14em;color:#7fd4d8;font-weight:900}
+  .status{color:#fca5a5;font-weight:900;font-size:13px;letter-spacing:.08em;margin:0 0 14px}
+  p{color:#b8d4d8;font-size:14px;line-height:1.55;margin:0 0 14px}
+  button{font-family:inherit;font-size:14px;font-weight:900;color:#02181a;cursor:pointer;
+    background:linear-gradient(180deg,#9fd8dc,#3d5a66);border:1px solid #c8f0f2;border-radius:8px;
+    padding:12px 22px;min-height:44px;width:100%}
+  button:active{transform:translateY(1px)}
+  .hint{font-size:12px;color:#5a8a90;margin:14px 0 0}
+</style>
+</head>
+<body>
+  <main>
+    <h1>CONTINENTAL</h1>
+    <p class="status">● sem ligação</p>
+    <p>Não foi possível ligar ao servidor. Verifica a tua ligação à internet e tenta novamente.</p>
+    <button type="button" onclick="location.reload()">Tentar novamente</button>
+    <p class="hint">Os jogos são em tempo real: é preciso ligação ao servidor para jogar. Se abriste pelo ícone do ecrã principal, podes fechar e voltar a abrir quando tiveres rede.</p>
+  </main>
+</body>
+</html>

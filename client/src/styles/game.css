@@ -58,7 +58,7 @@
 .lobby-card-meta { color: var(--text-2); font-size: var(--fs-label); }
 .lobby-card-round { display: block; color: var(--text-gold); font-size: 11px; font-weight: 700; margin-top: 2px; }
 .lobby-card-spectators { color: var(--text-2); font-size: 11px; margin-left: 6px; }
-.spectator-badge { font-size: 10px; font-weight: 900; padding: 2px 10px; border-radius: var(--r-pill); background: rgba(159,216,220,.12); color: var(--metal-1); border: 1px solid var(--metal-1); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.spectator-badge { font-size: var(--badge-fs); font-weight: 900; padding: var(--badge-pad); border-radius: var(--r-pill); background: rgba(159,216,220,.12); color: var(--metal-1); border: 1px solid var(--metal-1); letter-spacing: var(--badge-ls); text-transform: uppercase; white-space: nowrap; }
 .spectator-count { font-size: 12px; color: var(--text-2); white-space: nowrap; }
 
 /* Claimable bot seats in spectate mode: click to occupy that seat.
@@ -70,9 +70,9 @@
 .seat.claimable:hover { filter: brightness(1.3); }
 .seat-claim-badge {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  font-size: 9px; font-weight: 900; padding: 2px 10px; border-radius: var(--r-pill);
+  font-size: var(--badge-fs-sm); font-weight: 900; padding: var(--badge-pad); border-radius: var(--r-pill);
   background: var(--metal-2); color: #02181a; border: 1px solid var(--metal-1);
-  letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+  letter-spacing: var(--badge-ls); text-transform: uppercase; white-space: nowrap;
   pointer-events: none; z-index: 10;
   box-shadow: 0 2px 6px rgba(0,0,0,.5);
   animation: claimPulse 1.5s ease-in-out infinite;
@@ -81,14 +81,14 @@
   0%, 100% { opacity: 1; }
   50% { opacity: .6; }
 }
-.lobby-badge { font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--metal-4); letter-spacing: .04em; white-space: nowrap; }
+.lobby-badge { font-size: var(--badge-fs); font-weight: 900; padding: var(--badge-pad); border-radius: var(--r-pill); border: 1px solid var(--metal-4); letter-spacing: var(--badge-ls); white-space: nowrap; }
 .lobby-badge.lock { color: var(--warn); border-color: var(--warn); }
 .lobby-badge.open { color: var(--ok); border-color: var(--ok); }
 .lobby-badge.full { color: var(--text-2); }
 .lobby-pwprompt { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px dashed var(--metal-4); }
 
 /* ---------- Top bar extras ---------- */
-.net-status { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 900; color: var(--text-2); }
+.net-status { display: inline-flex; align-items: center; gap: 5px; font-size: var(--badge-fs); font-weight: 900; color: var(--text-2); }
 .net-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 .net-dot.ok { background: var(--ok); box-shadow: 0 0 6px rgba(134,239,172,.8); }
 .net-dot.bad { background: var(--danger); }
@@ -116,8 +116,9 @@
 .hand-count { font-size: var(--fs-label); font-weight: 900; color: var(--text-2); }
 .hand-timer { --timer-size: 42px; display: inline-flex; align-items: center; }
 .sel-badge {
-  font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: var(--r-pill);
+  font-size: var(--badge-fs); font-weight: 900; padding: var(--badge-pad); border-radius: var(--r-pill);
   background: var(--ok-dim); color: var(--ok); border: 1px solid var(--ok);
+  letter-spacing: var(--badge-ls);
 }
 .sel-badge.warn { background: rgba(252,165,165,.12); color: var(--warn); border-color: var(--warn); }
 .hand-panel { position: relative; }
@@ -516,7 +517,7 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
      352px without the badge, so trim the row to make room for it. */
   .hand-actions { gap: 4px; padding-inline: 6px; }
   .hand-actions .btn { padding-inline: 7px; }
-  .sel-badge { font-size: 9px; padding: 1px 6px; }
+  .sel-badge { font-size: var(--badge-fs-sm); padding: var(--badge-pad-sm); }
 }
 
 /* ---------- Contra tap mode (CONTRA_MODE "tap") ----------
@@ -886,5 +887,66 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
     top: 50%; left: calc(100% + 8px); right: auto; translate: 0 3px;
     font-size: 10px; font-weight: 900; padding: 3px 12px; min-height: 24px;
     border-radius: var(--r-pill); box-shadow: none;
+  }
+}
+
+/* ============================================================
+   D6 (Fase 7) — «reduzir movimento» do sistema operacional.
+   Os voos de cartas são suprimidos em JS (useFlights.startCardFlight e
+   OpeningFlipOverlay modo estático); aqui cortam-se as animações e
+   transições CSS restantes (fan da mão, botões, pulses, brilhos,
+   ghost, fade do flip/toasts). Duração .01ms com iteração única
+   mantém o estado final (fill forwards) sem movimento.
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  body *, body *::before, body *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   D13 (Fase 7): modal de confirmação de saída a meio do jogo.
+   ============================================================ */
+.confirm-leave-text {
+  color: var(--text-1);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  margin: 0 0 16px;
+  text-align: center;
+}
+.confirm-leave-confirm { margin-top: 8px; }
+
+/* ============================================================
+   D14 (Fase 7): indicador de jogador desligado (connected=false
+   no DTO, só humanos). Badge absoluto no avatar — zero shift de
+   layout; o seat escurece para leitura imediata.
+   ============================================================ */
+.seat.disconnected .seat-avatar { opacity: .5; filter: grayscale(.8); }
+.seat.disconnected .seat-stack { opacity: .5; }
+.seat.disconnected .seat-name { color: var(--text-2); }
+.seat-offline-badge {
+  position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%);
+  font-size: var(--badge-fs-sm); font-weight: 900; letter-spacing: var(--badge-ls); text-transform: uppercase;
+  line-height: 1.4; color: #02181a; background: var(--warn);
+  border-radius: var(--r-pill); padding: var(--badge-pad-sm); white-space: nowrap;
+  pointer-events: none; z-index: 2;
+}
+/* Topo (fila no topo do felt): acima do avatar ficaria cortado pelo
+   overflow:hidden do .table-inner — o pill vai para baixo do avatar. */
+.seat-top .seat-offline-badge { top: calc(100% + 3px); bottom: auto; }
+/* Landscape baixo (<=500px de altura): os seats ficam espremidos entre a
+   topbar, a zona de melds e a mão — não há ~18px livres para o pill em
+   nenhuma orientação. Neste tier TODOS os lugares mostram um ponto vermelho
+   no canto do avatar (dentro dos limites do avatar, zero sobreposições por
+   construção); o texto «desligado» continua no DOM para leitores de ecrã e
+   o escurecimento do seat mantém-se. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .seat .seat-offline-badge {
+    left: auto; right: 1px; top: 1px; bottom: auto; transform: none;
+    width: 11px; height: 11px; padding: 0; font-size: 0; line-height: 0;
+    border-radius: 50%; border: 1.5px solid #02181a; overflow: hidden;
   }
 }

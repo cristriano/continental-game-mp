@@ -100,7 +100,7 @@ export function registerHandlers(io, ctx) {
         // socket from spectators explicitly on any successful join.
         if (game.spectators?.has(socket.id)) game.spectators.delete(socket.id);
         ctx.cancelBotTakeover(game.roomCode, seat.id);
-        // C7: a human taking over a seat (bot claim or name-takeover) starts
+        // C7: a human taking over a seat (bot claim) starts
         // with a fresh timeout-failure count for that seat.
         if (game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[seat.id];
         // Phase 3 deadlock fix: claiming the seat whose turn is in progress

@@ -212,25 +212,31 @@ describe("gameEngine — setup and turn flow", () => {
     assert.throws(() => addHuman(game, "s5", "E"), /cheia/i);
   });
 
-  test("same name on a second device takes over DISCONNECTED seat only", () => {
+  test("D11: same name never takes over a human seat — connected or disconnected", () => {
     const game = createEmptyGame("ABC12");
     const first = addHuman(game, "socket-pc", "Cristiano");
     const firstToken = first.seatToken;
-    // SECURITY: connected seat + same name = rejected (seat hijacking prevention)
+    // Connected seat + same name = rejected (seat hijacking prevention)
     assert.throws(() => addHuman(game, "socket-mobile", "Cristiano"), /já está em jogo/i);
-    // Disconnect the original device first — then takeover is allowed
+    // D11: disconnected seat + same name = ALSO rejected. Display names are
+    // public, so name-based takeover of a disconnected seat was trivial seat
+    // hijacking; the seat stays reserved for the seatToken reconnect.
     game.players.find(p => p.id === first.id).connected = false;
-    const second = addHuman(game, "socket-mobile", "Cristiano");
-    assert.equal(second.id, first.id);
-    assert.equal(second.socketId, "socket-mobile");
-    assert.notEqual(second.seatToken, firstToken);
-    // Only one human seat exists.
+    assert.throws(() => addHuman(game, "socket-mobile", "Cristiano"), /já está em jogo/i);
+    // The seat is untouched: same socket, same token, still disconnected.
+    const seat = game.players.find(p => p.id === first.id);
+    assert.equal(seat.socketId, "socket-pc");
+    assert.equal(seat.seatToken, firstToken);
+    assert.equal(seat.connected, false);
     assert.equal(game.players.filter(p => p.type === "human").length, 1);
-    // The old device's socket no longer matches — its actions would fail.
-    assert.equal(game.players.find(p => p.socketId === "socket-pc"), undefined);
+    // The legitimate path still works: reconnectHuman with the seatToken.
+    const back = reconnectHuman(game, first.id, firstToken, "socket-mobile");
+    assert.equal(back.id, first.id);
+    assert.equal(back.socketId, "socket-mobile");
+    assert.equal(back.connected, true);
   });
 
-  test("same name takeover of disconnected seat works even when room is full", () => {
+  test("D11: same name rejected even when the room is full; a different name still claims a bot seat in-game", () => {
     const game = createEmptyGame("ABC12");
     const alice = addHuman(game, "s1", "Alice");
     addHuman(game, "s2", "Bob");
@@ -238,12 +244,17 @@ describe("gameEngine — setup and turn flow", () => {
     addBot(game);
     // Connected: rejected
     assert.throws(() => addHuman(game, "s1-new", "Alice"), /já está em jogo/i);
-    // Disconnected: allowed
+    // D11: disconnected: also rejected — the seat stays reserved for the
+    // seatToken reconnect even with the room full.
     game.players.find(p => p.id === alice.id).connected = false;
-    const seat = addHuman(game, "s1-new", "Alice");
-    assert.equal(seat.name, "Alice");
-    assert.equal(seat.socketId, "s1-new");
+    assert.throws(() => addHuman(game, "s1-new", "Alice"), /já está em jogo/i);
     assert.equal(game.players.filter(p => p.type === "human").length, 2);
+    // «Substituir bot» keeps working: in-game, a different name claims a bot seat.
+    game.phase = PHASE.DRAW;
+    const seat = addHuman(game, "s3-new", "Carol");
+    assert.equal(seat.type, "human");
+    assert.equal(seat.name, "Carol");
+    assert.equal(seat.socketId, "s3-new");
   });
 
   test("meldCards rejects duplicate cardIds (phantom card fabrication)", () => {
