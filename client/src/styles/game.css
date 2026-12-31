@@ -1011,3 +1011,10 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   .lobby-toprow { flex-wrap: wrap; }
   .lobby-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* No Safari/Chrome mobile o scroll tem de ser do documento para recolher as
+   barras, como na mesa. A PWA mantém o scroll interno aprovado; aqui o body
+   e o espaçador de 140px já existente tratam de todo o curso. */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+  html.browser-chrome .lobby-screen { height: auto; min-height: 100dvh; overflow: visible; }
+}
