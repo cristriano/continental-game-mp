@@ -21,7 +21,6 @@ export function useDrag({ me, canDiscard, actionBlocked, session, selectors, fli
   const { selected, setSelected, setPeekedCardId, sendReorder } = selectors;
   const { handPanelRef, beginDiscardDrop, flyCardsToZone, myMeldsEl } = flights;
 
-  const dragRef = useRef({ ids: [], source: null });
   const [dragOverIdx, setDragOverIdx] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const touchDragRef = useRef({ active: false, ready: false, dragging: false, ids: [], startX: 0, startY: 0, x: 0, y: 0, timer: null });
@@ -61,7 +60,6 @@ export function useDrag({ me, canDiscard, actionBlocked, session, selectors, fli
     // Drag feedback is the ghost that follows the finger; tap feedback is the
     // normal selected state from toggleCard on click.
     clearTimeout(touchDragRef.current.timer);
-    dragRef.current = { ids, source: "hand" };
     touchDragRef.current = { active: true, ready: true, dragging: false, ids, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, offsetX, offsetY, timer: null };
   }
 
@@ -81,7 +79,6 @@ export function useDrag({ me, canDiscard, actionBlocked, session, selectors, fli
       if (ghostRafRef.current) cancelAnimationFrame(ghostRafRef.current);
       if (moveRafRef.current) { cancelAnimationFrame(moveRafRef.current); moveRafRef.current = null; }
       touchDragRef.current = { active: false, ready: false, dragging: false, ids: [], startX: 0, startY: 0, x: 0, y: 0, offsetX: 0, offsetY: 0, timer: null };
-      dragRef.current = { ids: [], source: null };
       setGhost(null);
       setDragOverIdx(null);
       setDropTarget(null);
@@ -304,29 +301,6 @@ export function useDrag({ me, canDiscard, actionBlocked, session, selectors, fli
     };
   }, [me, canDiscard, selected, code, pendingAction]);
 
-  function onDiscardDrop(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    const ids = dragRef.current.ids || [];
-    if (!canDiscard || ids.length !== 1) return;
-    setSelected(new Set());
-    const x = e.clientX || 0;
-    const y = e.clientY || 0;
-    beginDiscardDrop(ids[0], {
-      getBoundingClientRect: () => ({ left: x - 26, top: y - 70, width: 52, height: 76, right: x + 26, bottom: y + 6 }),
-    });
-  }
-
-  function onMeldZoneDrop(e) {
-    e.preventDefault();
-    const ids = dragRef.current.ids || [];
-    if (!canDiscard || ids.length < 3 || me?.hasDropped) return;
-    setSelected(new Set());
-    setPeekedCardId(null);
-    flyCardsToZone(ids, myMeldsEl());
-    action("meld", { cardIds: ids });
-  }
-
   // Tap a player's open meld group with cards selected: send them all.
   function onGroupClick(targetPlayerId, groupIndex, groupEl) {
     if (!canDiscard || !me?.hasDropped || !selected.size || actionBlocked) return;
@@ -334,18 +308,6 @@ export function useDrag({ me, canDiscard, actionBlocked, session, selectors, fli
     setSelected(new Set());
     setPeekedCardId(null);
     flyCardsToZone(ids, groupEl);
-    action("addToMeldMany", { cardIds: ids, targetPlayerId, groupIndex });
-  }
-
-  function onGroupDrop(e, targetPlayerId, groupIndex) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDropTarget(null);
-    const ids = dragRef.current.ids || [];
-    if (!canDiscard || !me?.hasDropped || !ids.length) return;
-    setSelected(new Set());
-    setPeekedCardId(null);
-    flyCardsToZone(ids, e.currentTarget);
     action("addToMeldMany", { cardIds: ids, targetPlayerId, groupIndex });
   }
 
@@ -361,9 +323,6 @@ export function useDrag({ me, canDiscard, actionBlocked, session, selectors, fli
     setHandEpoch,
     suppressNextClickRef,
     startTouchCard,
-    onDiscardDrop,
-    onMeldZoneDrop,
     onGroupClick,
-    onGroupDrop,
   };
 }

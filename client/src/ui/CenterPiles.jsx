@@ -22,12 +22,9 @@ export function CenterPiles({
   onDrawDeck,
   onDrawDiscard,
   hint,
-  // Optional wiring for the real game: element refs (card-flight animation)
-  // and HTML5 drop handlers on the discard pile.
+  // Element refs for the card-flight animation.
   deckRef,
   discardRef,
-  onDiscardDragOver,
-  onDiscardDrop,
   contraTap = null,
 }) {
   const deckContraPass = !!contraTap?.isDecider && !!contraTap.isPendingTurn;
@@ -66,8 +63,6 @@ export function CenterPiles({
             disabled={!pileActive}
             aria-label="Pegar do descarte"
             data-discard-drop="true"
-            onDragOver={onDiscardDragOver}
-            onDrop={onDiscardDrop}
           >
             <div className="pile-card-wrap">
               {topDiscard ? <PlayingCard card={topDiscard} size="md" /> : <PlayingCard size="md" />}

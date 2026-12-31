@@ -318,7 +318,7 @@ export default function App() {
   // E1 extracao 4 (flights): beginDiscardDrop/myMeldsEl/flyCardsToZone vivem
   // agora em hooks/useFlights.js.
 
-  // E1 extracao 7 (drag): onDiscardDrop/onMeldZoneDrop/onGroupClick/onGroupDrop
+  // E1 extracao 7 (drag): onGroupClick e o pipeline de pointer
   // vivem agora em hooks/useDrag.js.
 
   // Spectators must NEVER fall back to a stale seatId from storage — that
@@ -399,7 +399,7 @@ export default function App() {
   const {
     dragOverIdx, dropTarget, ghost, ghostRef, dragInfo, dragInfoRef, setDragInfo,
     handEpoch, setHandEpoch, suppressNextClickRef,
-    startTouchCard, onDiscardDrop, onMeldZoneDrop, onGroupClick, onGroupDrop,
+    startTouchCard, onGroupClick,
   } = useDrag({ me, canDiscard, actionBlocked, session, selectors, flights, trackedTimeout });
 
   // ---------- presentation ----------
@@ -539,8 +539,6 @@ export default function App() {
       <div
         className="table-felt"
         data-table-drop="true"
-        onDragOver={e => canDiscard && !me?.hasDropped && e.preventDefault()}
-        onDrop={onMeldZoneDrop}
       >
         <div className="table-wood-frame">
           <div className="table-inner">
@@ -557,22 +555,20 @@ export default function App() {
             {!inLobby && (
               <>
                 <div className="melds-zone melds-zone-top">
-                  <Melds player={positions.top} owner={displayName(positions.top, viewerSeatId)} onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                  <Melds player={positions.top} owner={displayName(positions.top, viewerSeatId)} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
                 </div>
                 <div className="melds-zone melds-zone-left">
-                  <Melds player={positions.left} owner={displayName(positions.left, viewerSeatId)} onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                  <Melds player={positions.left} owner={displayName(positions.left, viewerSeatId)} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
                 </div>
                 <div className="melds-zone melds-zone-right">
-                  <Melds player={positions.right} owner={displayName(positions.right, viewerSeatId)} onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                  <Melds player={positions.right} owner={displayName(positions.right, viewerSeatId)} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
                 </div>
                 {!game?.spectator && (
                   <div
                     className="melds-zone melds-zone-me"
                     data-my-melds="true"
-                    onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
-                    onDrop={onMeldZoneDrop}
                   >
-                    <Melds player={me} owner="Tu" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+                    <Melds player={me} owner="Tu" onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
                   </div>
                 )}
               </>
@@ -617,8 +613,6 @@ export default function App() {
                 onDrawDiscard={() => !actionBlocked && action("drawDiscard")}
                 deckRef={deckPileRef}
                 discardRef={discardPileRef}
-                onDiscardDragOver={e => canDiscard && e.preventDefault()}
-                onDiscardDrop={onDiscardDrop}
                 contraTap={inContraWindow ? {
                   isDecider: contraIsDecider,
                   isPendingTurn: contraIsPending,
@@ -639,10 +633,8 @@ export default function App() {
           <div
             className="melds-zone melds-zone-me-overlay"
             data-my-melds="true"
-            onDragOver={(e) => { if (canDiscard && !me?.hasDropped) e.preventDefault(); }}
-            onDrop={onMeldZoneDrop}
           >
-            <Melds player={me} owner="Tu" onGroupDrop={onGroupDrop} onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
+            <Melds player={me} owner="Tu" onGroupClick={onGroupClick} tappable={canDiscard && !!me?.hasDropped && selected.size > 0} dropTarget={dropTarget} />
           </div>
           <div className="hand-actions">
             <div className="hand-count-timer">
