@@ -18,7 +18,7 @@ export function createBots({ isFlipPending, syncTurnTimer }) {
       while (safety++ < 30) {
         const current = game.players.find(p => p.id === game.turn);
         if (!current || current.type !== "bot") break;
-        if (![PHASE.BOT, PHASE.DRAW, PHASE.DISCARD, PHASE.CONTRA].includes(game.phase)) break;
+        if (![PHASE.DRAW, PHASE.DISCARD, PHASE.CONTRA].includes(game.phase)) break;
         const expectedTurn = game.turn;
         const expectedPhase = game.phase;
         // A11 (Phase 5, approved): BOT_DELAY_MS env overrides everything in

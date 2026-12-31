@@ -6,8 +6,8 @@ import { PlayingCard } from "./PlayingCard.jsx";
  * `highlight` adds the "it's your turn" glow on the discard.
  * No counter or text labels under the piles — players know which is which.
  *
- * `contraTap` (CONTRA_MODE "tap" only): during a contra window the decider
- * taps the pile card to buy or the deck / «Passo» button to pass. The note
+ * `contraTap`: during a contra window the decider taps the pile card to buy
+ * or the deck / «Passo» button to pass. The note
  * and the button are absolutely positioned inside .discard-col so the piles
  * never shift layout. The pending player (free pickup) passes by tapping the
  * deck; the other deciders get the «Passo» button below the pile.

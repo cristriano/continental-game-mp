@@ -92,7 +92,7 @@ function stateSignature(game) {
   ].join("#");
 }
 
-const VALID_PHASES = new Set([PHASE.DRAW, PHASE.DISCARD, PHASE.BOT, PHASE.CONTRA, PHASE.ROUND_END, PHASE.GAME_END]);
+const VALID_PHASES = new Set([PHASE.DRAW, PHASE.DISCARD, PHASE.CONTRA, PHASE.ROUND_END, PHASE.GAME_END]);
 
 // Plays one round to completion. Returns { result, steps, cycleEnd, ... }.
 // result: "round_end" | "game_end" | "stall". cycleEnd: true when the round

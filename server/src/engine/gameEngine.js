@@ -1,5 +1,5 @@
 import { nanoid } from "nanoid";
-import { ROUNDS, PHASE, TURN_ORDER, CONTRA_MODE, BOT_DIFFICULTIES, BOT_DIFFICULTY_DEFAULT, BOT_DIFFICULTY_LABELS } from "../../../shared/constants.js";
+import { ROUNDS, PHASE, TURN_ORDER, BOT_DIFFICULTIES, BOT_DIFFICULTY_DEFAULT, BOT_DIFFICULTY_LABELS } from "../../../shared/constants.js";
 import { contraNeedsPenalty } from "../../../shared/rules.js";
 import { buildDeck, shuffle } from "./deck.js";
 import { validateContract, canAddCardToMeld, normalizeMeldGroup } from "./validation.js";
@@ -51,13 +51,6 @@ function botStateSignature(game) {
     game.contra ? game.contra.queue.join(".") : "-",
   ].join("#");
 }
-
-// Contra UI mode lives in a single flag (shared/constants.js) so the pop-up
-// can be re-enabled with a one-line change. The engine keeps both behaviours;
-// tests swap the mode through setContraMode.
-let contraMode = CONTRA_MODE;
-export function getContraMode() { return contraMode; }
-export function setContraMode(mode) { contraMode = mode; }
 
 // E2 dual-format: every log entry keeps its PT message (display + legacy
 // animation parsing) and may carry a structured event (stable type + ids) for
@@ -361,23 +354,6 @@ export function clearOpeningFlipPending(game) {
 let openingFlipGateEnabled = true;
 export function setOpeningFlipGateEnabled(enabled) { openingFlipGateEnabled = !!enabled; }
 
-// Phase 3 deadlock fix (user decision recorded in Phase 2): when a human
-// claims or reclaims the seat whose turn is in progress while phase=BOT (the
-// popup-mode bot window set by continueAfterContra), the game would deadlock —
-// assertTurn rejects every human action in PHASE.BOT and syncTurnTimer arms
-// no auto-play for it. Normalize BOT -> DRAW so the human gets a fresh draw
-// window. No-op in tap mode (PHASE.BOT is unreachable there) and whenever the
-// current seat is not a human. Called from the join_room/reconnect_room
-// handlers before the state emit (which re-syncs the turn timer).
-export function normalizeActiveSeatPhase(game) {
-  const current = game.players.find(p => p.id === game.turn);
-  if (current && current.type === "human" && game.phase === PHASE.BOT) {
-    game.phase = PHASE.DRAW;
-    logEvent(game, `${current.name} assumiu o lugar a meio da vez — janela de compra reaberta.`, { type: "phase_normalized", playerId: current.id });
-  }
-  return game;
-}
-
 // A6: ready votes exist for start, new game and next round. freshReady()
 // builds a clean ballot; ensureReady() upgrades legacy/partial shapes.
 function freshReady() {
@@ -572,7 +548,7 @@ export function dealRound(game, roundIndex) {
 // throws and never silently skips: it reshuffles the discard pile (keeping
 // the top discard) or, if there are not enough cards even after that, ends
 // the round scored. Test hook: simulations inject a seeded shuffle so
-// reshuffles stay reproducible per seed (mirrors setContraMode).
+// reshuffles stay reproducible per seed through the injected shuffle hook.
 let reshuffleShuffle = shuffle;
 export function setReshuffleShuffleForTests(fn) {
   reshuffleShuffle = typeof fn === "function" ? fn : shuffle;
@@ -771,9 +747,8 @@ function continueAfterContra(game, nextPlayerId, mustDiscard) {
 
   // Tap mode: the next player already chose the deck by tapping it to pass,
   // so when the window resolves the deck card is dealt automatically — no
-  // DRAW-phase choice, and the discarded card stays on the pile. Popup mode
-  // keeps the classic DRAW-phase choice.
-  if (getContraMode() === "tap" && !mustDiscard) {
+  // DRAW-phase choice, and the discarded card stays on the pile.
+  if (!mustDiscard) {
     // A3/C6: drawDeckDirect no longer throws on an empty deck — the single
     // draw path reshuffles or ends the round scored — so no fallback is
     // needed here.
@@ -781,8 +756,7 @@ function continueAfterContra(game, nextPlayerId, mustDiscard) {
   }
 
   game.turn = nextPlayerId;
-  const next = getPlayer(game, nextPlayerId);
-  game.phase = mustDiscard ? PHASE.DISCARD : (next.type === "bot" ? PHASE.BOT : PHASE.DRAW);
+  game.phase = PHASE.DISCARD;
   return game;
 }
 
@@ -969,7 +943,7 @@ function playBotTurnEasy(game, bot) {
   const round = ROUNDS[game.roundIndex];
   const rng = makeBotRng(game);
   const botId = bot.id;
-  if (game.phase === PHASE.BOT || game.phase === PHASE.DRAW) {
+  if (game.phase === PHASE.DRAW) {
     const takeDiscard = game.discardPile.length > 0 && rng() < 0.5;
     if (game.initialDiscardOfferPending && game.discardPile[0]) {
       if (takeDiscard) {
@@ -1073,7 +1047,7 @@ function playBotTurnInner(game, botId) {
   const model = level === "hard" ? buildOpponentModel(game, botId) : null;
   // A14 (approved): Medium breaks ties randomly with p=0.15, Hard with p=0.05.
   const tieProbability = level === "hard" ? 0.05 : 0.15;
-  if (game.phase === PHASE.BOT || game.phase === PHASE.DRAW) {
+  if (game.phase === PHASE.DRAW) {
     const source = chooseDrawSource(bot.cards, game.discardPile[0], round);
     if (game.initialDiscardOfferPending && game.discardPile[0]) {
       // A2: bots follow the same opening-discard flow as humans instead of
@@ -1199,7 +1173,7 @@ export function autoPlayTurn(game) {
 // out in that round ranks higher; (3) if still tied, shared victory (same
 // position, flagged tied). E4: the cascade lives in shared/ranking.js so the
 // client fallback computes identical positions; the server stays authoritative.
-// Exported for tests (mirrors the setContraMode test-hook pattern); endRound is
+// Exported for tests (mirrors the other engine test hooks); endRound is
 // the production caller.
 export function buildFinalRanking(game) {
   return buildFinalRankingRows({

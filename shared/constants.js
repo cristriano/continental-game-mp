@@ -24,7 +24,6 @@ export const PHASE = {
   LOBBY:"lobby",
   DRAW:"draw",
   DISCARD:"discard",
-  BOT:"bot",
   CONTRA:"contra",
   ROUND_END:"round_end",
   GAME_END:"game_end",
@@ -35,14 +34,8 @@ export const PHASE = {
 // that action. The server honors the TURN_TIMEOUT_MS env override for tests.
 export const TURN_TIMEOUT_MS = 90_000;
 
-// Contra decision UI mode. "popup" = the classic «Queres a carta?» modal;
-// "tap" = no modal: each decider taps the discard pile card to buy (with
-// multa when applicable) or the deck / «Passo» button to pass. Single flag,
-// so the pop-up can be re-enabled with a one-line change.
-export const CONTRA_MODE = "tap";
-
-// Tap mode only: window for each contra decision (the rest of the turn keeps
-// TURN_TIMEOUT_MS). On expiry the server auto-passes, as it already does.
+// Window for each contra decision (the rest of the turn keeps TURN_TIMEOUT_MS).
+// On expiry the server auto-passes, as it already does.
 export const CONTRA_DECISION_MS = 10_000;
 
 // A5 opening flip (round 0) animation pacing — single source of truth for BOTH

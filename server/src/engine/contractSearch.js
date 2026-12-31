@@ -25,7 +25,7 @@ const ENV_DEADLINE_MS = Number(process.env.CONTRACT_SEARCH_DEADLINE_MS);
 const envDeadline = Number.isFinite(ENV_DEADLINE_MS) && ENV_DEADLINE_MS > 0 ? ENV_DEADLINE_MS : DEFAULT_DEADLINE_MS;
 let deadlineMs = envDeadline;
 
-// Test hook (mirrors setContraMode/setDealShuffleForTests): pass a positive
+// Test hook (mirrors setDealShuffleForTests): pass a positive
 // number to force a deadline, anything else to restore the env/default value.
 export function setContractSearchDeadlineForTests(ms) {
   deadlineMs = Number.isFinite(ms) && ms > 0 ? ms : envDeadline;

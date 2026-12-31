@@ -1,37 +1,13 @@
 import { useRef } from "react";
-import { ROUNDS, CONTRA_MODE, PHASE } from "../../../shared/constants.js";
+import { ROUNDS, PHASE } from "../../../shared/constants.js";
 import { displayName, totalsByPlayer, rankingForGame } from "../cardUtils.js";
-import { PlayingCard } from "./PlayingCard.jsx";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 /**
- * Game modals in the rebuild style: contra decision, round/game end,
- * scoreboard and log panel. Logic mirrors the old components; only the
+ * Game modals in the rebuild style: rules, round/game end, scoreboard,
+ * log panel and confirmations. Logic mirrors the old components; only the
  * presentation (class names) is new.
  */
-
-export function ContraModal({ card, needsPenalty, blocked, onBuy, onPass }) {
-  // Layout: proposta 4 aprovada — título, carta em destaque, multa, botão
-  // "Pegar" grande a toda a largura e "Passar" discreto por baixo.
-  // D5: decisão forçada (sem onClose) — focus trap ativo, Escape não fecha.
-  const panelRef = useRef(null);
-  useDialogA11y(panelRef, undefined);
-  return (
-    <div className="modal-overlay">
-      <div className="modal-panel contra-panel" ref={panelRef} role="dialog" aria-modal="true" aria-label="Queres a carta?">
-        <div className="modal-title">Queres a carta?</div>
-        <div className="contra-card">
-          <PlayingCard card={card} size="lg" />
-        </div>
-        <div className={needsPenalty ? "contra-penalty penalty" : "contra-penalty free"}>
-          {needsPenalty ? "+ multa" : "sem multa — depois tens de descartar"}
-        </div>
-        <button className="btn accent contra-buy" disabled={blocked} onClick={onBuy}>Pegar</button>
-        <button className="btn ghost contra-pass" disabled={blocked} onClick={onPass}>Passar</button>
-      </div>
-    </div>
-  );
-}
 
 export function RulesModal({ onClose }) {
   // D5: Escape fecha, focus trap, foco devolvido a quem abriu.
@@ -83,14 +59,8 @@ export function RulesModal({ onClose }) {
           </section>
           <section>
             <h3>Pegar na carta do descarte</h3>
-            {CONTRA_MODE === "tap" ? (
-              <>
-                <p>Quando um jogador descarta, o próximo decide <b>tocando na carta do descarte</b> (leva-a <b>grátis</b> e depois descarta) ou <b>no baralho</b> (passa a decisão aos seguintes e no fim recebe uma carta do baralho).</p>
-                <p>Os seguintes decidem pela ordem: tocam na carta para a levar <b>+ 1 carta de multa</b> do monte (a pilha mostra o aviso «+ multa») ou no botão <b>«Passo»</b> por baixo da pilha. Cada decisão tem <b>10 segundos</b> — quem não tocar passa automaticamente.</p>
-              </>
-            ) : (
-              <p>Quando um jogador descarta, os outros (por ordem) podem <b>pegar essa carta</b> antes de o jogo seguir — aparece o aviso <b>«Queres a carta?»</b>. Se a carta não for do jogador imediatamente anterior a ti, levas também <b>1 carta de multa</b> do monte («+ multa»). Depois de pegares tens de descartar.</p>
-            )}
+            <p>Quando um jogador descarta, o próximo decide <b>tocando na carta do descarte</b> (leva-a <b>grátis</b> e depois descarta) ou <b>no baralho</b> (passa a decisão aos seguintes e no fim recebe uma carta do baralho).</p>
+            <p>Os seguintes decidem pela ordem: tocam na carta para a levar <b>+ 1 carta de multa</b> do monte (a pilha mostra o aviso «+ multa») ou no botão <b>«Passo»</b> por baixo da pilha. Cada decisão tem <b>10 segundos</b> — quem não tocar passa automaticamente.</p>
             <p>Quem já abriu só pode pegar <b>sem multa</b> (a carta do jogador imediatamente anterior). No início da mão, se o primeiro jogador pegar do monte em vez do descarte inicial, os outros podem pegar essa carta — sempre com multa.</p>
           </section>
           <section>

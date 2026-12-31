@@ -11,14 +11,13 @@ process.env.RECONNECT_GRACE_MS = "600000";
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { makeFakeIo, makeFakeSocket, emitEvent, sleep, waitFor } from "./helpers/mockIo.js";
+import { makeFakeIo, makeFakeSocket, emitEvent, sleep } from "./helpers/mockIo.js";
 
 const { registerGameSocket, setFlipGateForTests } = await import("../src/socket/gameSocket.js");
 // A5 flip gate (Phase 4 bug fix): legacy test — the gate is covered by flipGate.test.js.
 setFlipGateForTests(false);
 const { getRoom, sweepInactiveRooms, __setRoomCodeGeneratorForTests } = await import("../src/rooms/roomManager.js");
-const { PHASE, CONTRA_MODE } = await import("../../shared/constants.js");
-const { setContraMode, convertHumanToBot, normalizeActiveSeatPhase, createEmptyGame, addHuman, addBot } = await import("../src/engine/gameEngine.js");
+const { PHASE } = await import("../../shared/constants.js");
 const { rigStarterToSeat1 } = await import("./helpers/dealRig.js");
 
 // A5: the round-0 starter is now decided by the King-of-Hearts flip (random
@@ -159,101 +158,4 @@ describe("C8 — bot loop revalidates state after awaits", () => {
     const emitsToHostAfter = io._emitted.filter(e => e.socketId === host.id && e.event === "game_state").length;
     assert.equal(emitsToHostAfter, emitsToHostBefore, "no stale emit from the bot loop after the state change");
   }, { timeout: 15000 });
-});
-
-// Phase 3 (user decision recorded in Phase 2) — deadlock phase=BOT when a
-// human claims/reclaims the seat whose turn is in progress. In popup mode
-// continueAfterContra sets phase=BOT for a bot next player; if a human takes
-// that seat mid-window, assertTurn would reject every action and
-// syncTurnTimer arms no auto-play for PHASE.BOT — a dead table. The fix
-// (normalizeActiveSeatPhase, called from join_room/reconnect_room) normalizes
-// BOT -> DRAW so the human gets a fresh draw window. Note: in the current tap
-// mode PHASE.BOT is unreachable (continueAfterContra auto-draws), so these
-// tests exercise the popup path plus direct state injection.
-describe("Phase 3 deadlock — phase=BOT on claim/reclaim of the active seat", () => {
-  const SCATTER_VALUES = ["2", "4", "6", "8", "10", "J", "Q"];
-  const SCATTER_SUITS = ["♠", "♥", "♦", "♣", "♠", "♥", "♦"];
-  const scatteredHand = (prefix) => SCATTER_VALUES.map((v, i) => ({ id: `${prefix}-${i}`, value: v, suit: SCATTER_SUITS[i], isJoker: false }));
-
-  test("engine unit: normalizeActiveSeatPhase only normalizes BOT windows held by humans", () => {
-    const game = createEmptyGame("DLUNIT");
-    const a = addHuman(game, "sa", "Alice");
-    addBot(game); addBot(game); addBot(game);
-    game.turn = a.id; game.phase = PHASE.BOT;
-    normalizeActiveSeatPhase(game);
-    assert.equal(game.phase, PHASE.DRAW, "human-held BOT window normalizes to DRAW");
-    game.turn = "seat2"; game.phase = PHASE.BOT;
-    normalizeActiveSeatPhase(game);
-    assert.equal(game.phase, PHASE.BOT, "bot-held BOT window untouched");
-    game.turn = a.id; game.phase = PHASE.DRAW;
-    normalizeActiveSeatPhase(game);
-    assert.equal(game.phase, PHASE.DRAW, "DRAW window untouched");
-  });
-
-  test("claim of the active bot seat during a popup BOT window normalizes to a fresh DRAW window", async () => {
-    const { newSocket } = setup();
-    const { host, code, seatId } = await startedRoom(newSocket);
-    const game = getRoom(code);
-    setContraMode("popup");
-    process.env.BOT_DELAY_MS = "1000"; // read per loop iteration — wide claim window
-    try {
-      // Scattered bot hands + a known no-affinity host discard so every queued
-      // bot passes and the flow reaches the popup BOT window for seat4.
-      for (const p of game.players) if (p.type === "bot") p.cards = scatteredHand(p.id);
-      const drew = await emitEvent(host, "action", { code, type: "drawDeck" });
-      assert.equal(drew.ok, true, `draw failed: ${drew.error}`);
-      const hostSeat = game.players.find(p => p.id === seatId);
-      hostSeat.cards = [{ id: "dl-x", value: "3", suit: "♣", isJoker: false }, ...hostSeat.cards.slice(1)];
-      const pending = emitEvent(host, "action", { code, type: "discard", payload: { cardId: "dl-x" } });
-
-      const botWindow = await waitFor(() => (game.phase === PHASE.BOT && game.turn === "seat4") ? true : null, { timeoutMs: 10000 });
-      assert.ok(botWindow, "reached the popup-mode BOT window for seat4");
-
-      // Claim the active seat mid-window.
-      const claimer = newSocket();
-      const join = await emitEvent(claimer, "join_room", { code, name: "Carol", preferSeatId: "seat4" });
-      assert.equal(join.ok, true, `claim failed: ${join.error}`);
-      assert.equal(game.players.find(p => p.id === "seat4").type, "human");
-      assert.equal(game.phase, PHASE.DRAW, "BOT -> DRAW normalization (without it the table deadlocks)");
-      assert.equal(game.turn, "seat4");
-      assert.ok(game.turnEndsAt > Date.now(), "a fresh human window was armed");
-
-      await pending; // C8 stops the bot loop without a stale move
-
-      // The human now acts in the fresh window.
-      const drewCard = await emitEvent(claimer, "action", { code, type: "drawDeck" });
-      assert.equal(drewCard.ok, true, `human draw after claim failed: ${drewCard.error}`);
-      assert.equal(game.phase, PHASE.DISCARD);
-    } finally {
-      setContraMode(CONTRA_MODE);
-      process.env.BOT_DELAY_MS = "150";
-    }
-  }, { timeout: 30000 });
-
-  test("reconnect reclaim of a bot-converted seat during its BOT window normalizes the phase", async () => {
-    const { newSocket } = setup();
-    const { code, seatId, seatToken } = await startedRoom(newSocket);
-    const game = getRoom(code);
-    setContraMode("popup");
-    try {
-      // Simulate the grace-period conversion of the host seat, then put the
-      // game in that bot's BOT window.
-      assert.ok(convertHumanToBot(game, seatId, { reason: "reconnect_grace" }));
-      game.turn = seatId;
-      game.phase = PHASE.BOT;
-
-      const returning = newSocket();
-      const back = await emitEvent(returning, "reconnect_room", { code, seatId, seatToken });
-      assert.equal(back.ok, true, `reclaim failed: ${back.error}`);
-      assert.equal(game.players.find(p => p.id === seatId).type, "human");
-      assert.equal(game.phase, PHASE.DRAW, "BOT -> DRAW normalization on reclaim");
-      assert.equal(game.turn, seatId);
-
-      const drew = await emitEvent(returning, "action", { code, type: "drawDeck" });
-      assert.equal(drew.ok, true, `human draw after reclaim failed: ${drew.error}`);
-      assert.equal(game.phase, PHASE.DISCARD);
-    } finally {
-      setContraMode(CONTRA_MODE);
-    }
-  }, { timeout: 30000 });
 });

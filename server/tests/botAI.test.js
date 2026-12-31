@@ -227,7 +227,7 @@ describe("F1 — botAI: full bot turns through the engine", () => {
       card("2", "♣", "g"),
     ];
     game.initialDiscardOfferPending = false;
-    game.phase = PHASE.BOT;
+    game.phase = PHASE.DRAW;
     playBotTurn(game, bot.id);
     assert.equal(bot.hasDropped, true, "bot opened the contract");
     assert.equal(bot.meldedGroups.length, 2);

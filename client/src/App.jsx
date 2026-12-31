@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { socket } from "./socket";
-import { ROUNDS, TURN_ORDER, TURN_TIMEOUT_MS, CONTRA_MODE, PHASE, BOT_DIFFICULTY_DEFAULT } from "../../shared/constants.js";
+import { ROUNDS, TURN_ORDER, TURN_TIMEOUT_MS, PHASE, BOT_DIFFICULTY_DEFAULT } from "../../shared/constants.js";
 import { contraNeedsPenalty } from "../../shared/rules.js";
 import { displayName } from "./cardUtils.js";
 import { PlayingCard } from "./ui/PlayingCard.jsx";
@@ -10,7 +10,7 @@ import { CenterPiles } from "./ui/CenterPiles.jsx";
 import { Hand } from "./ui/Hand.jsx";
 import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
-import { ContraModal, RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal, ConfirmLeaveModal } from "./ui/GameModals.jsx";
+import { RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal, ConfirmLeaveModal } from "./ui/GameModals.jsx";
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
 import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
@@ -344,13 +344,10 @@ export default function App() {
   // sairam da mao vive em useSelectors.
   const canDraw = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.DRAW;
   const canDiscard = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.DISCARD;
-  const canContra = isMyTurn && !flipPending && !showSeatTakenOver && game?.phase === PHASE.CONTRA && game?.contra?.cardId;
-  const contraCard = game?.contra?.card;
-  // Tap-mode contra (CONTRA_MODE "tap"): no modal — the decider taps the pile
-  // card to buy or the deck / «Passo» button to pass. The «+ multa» note shows
-  // only for queued viewers who would pay a penalty (never for the pending
-  // player, whose pickup is free).
-  const contraTapMode = CONTRA_MODE === "tap";
+  // Tap-mode contra: no modal — the decider taps the pile card to buy or the
+  // deck / «Passo» button to pass. The «+ multa» note shows only for queued
+  // viewers who would pay a penalty (never for the pending player, whose
+  // pickup is free).
   const inContraWindow = !!game?.contra?.cardId && game?.phase === PHASE.CONTRA;
   const contraIsDecider = inContraWindow && game.turn === viewerSeatId;
   const contraIsPending = inContraWindow && game?.contra?.pendingTurn === viewerSeatId;
@@ -479,10 +476,8 @@ export default function App() {
   const waitHint = `A aguardar ${displayName(game.players.find(p => p.id === game.turn), viewerSeatId)}...`;
   const hint = flipPending
     ? ""
-    : inContraWindow && contraTapMode
+    : inContraWindow
     ? (contraIsDecider ? "" : waitHint)
-    : canContra
-    ? "Decide se pegas na carta"
     : canDraw
       ? "Pega numa carta"
       : canDiscard
@@ -624,7 +619,7 @@ export default function App() {
                 discardRef={discardPileRef}
                 onDiscardDragOver={e => canDiscard && e.preventDefault()}
                 onDiscardDrop={onDiscardDrop}
-                contraTap={contraTapMode && inContraWindow ? {
+                contraTap={inContraWindow ? {
                   isDecider: contraIsDecider,
                   isPendingTurn: contraIsPending,
                   note: contraNote,
@@ -701,15 +696,6 @@ export default function App() {
         </div>
       ))}
 
-      {canContra && !contraTapMode && (
-        <ContraModal
-          card={contraCard}
-          needsPenalty={contraNeedsPenalty(viewerSeatId, game?.contra?.discardedBy)}
-          blocked={actionBlocked}
-          onBuy={() => action("buyContra")}
-          onPass={() => action("passContra")}
-        />
-      )}
       <OpeningFlipOverlay
         game={game}
         meId={viewerSeatId}

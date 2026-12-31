@@ -88,7 +88,7 @@ export const BOT_DELAY_RANGES = {
 export function botStepDelayMs(game, bot, phase) {
   const level = getBotLevel(game, bot);
   const [min, max] = BOT_DELAY_RANGES[level] || BOT_DELAY_RANGES[BOT_DIFFICULTY_DEFAULT];
-  const inTurnPhase = phase === PHASE.BOT || phase === PHASE.DRAW || phase === PHASE.DISCARD || phase === PHASE.CONTRA;
+  const inTurnPhase = phase === PHASE.DRAW || phase === PHASE.DISCARD || phase === PHASE.CONTRA;
   const mayOpen = inTurnPhase && !bot?.hasDropped && phase !== PHASE.CONTRA;
   if (mayOpen) return max;
   return Math.round(min + nextBotTimingRandom(game) * (max - min));

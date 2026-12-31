@@ -6,7 +6,7 @@
 import { getRoom } from "../rooms/roomManager.js";
 import { PHASE, TURN_TIMEOUT_MS, CONTRA_DECISION_MS, FLIP_TIMING } from "../../../shared/constants.js";
 import {
-  getContraMode, autoPlayTurn, convertHumanToBot, clearOpeningFlipPending,
+  autoPlayTurn, convertHumanToBot, clearOpeningFlipPending,
   setOpeningFlipGateEnabled, logEvent,
 } from "../engine/gameEngine.js";
 import { emitRoom } from "./shared.js";
@@ -19,6 +19,8 @@ import { emitRoom } from "./shared.js";
 // the seat is converted to a bot instead (C7 — see onTurnTimeout).
 // TURN_TIMEOUT_MS env overrides the default for tests.
 export const TURN_TIMEOUT = Number(process.env.TURN_TIMEOUT_MS) || TURN_TIMEOUT_MS;
+// Test override for the contra decision window; production keeps the shared default.
+export const CONTRA_DECISION_TIMEOUT = Number(process.env.CONTRA_DECISION_MS) || CONTRA_DECISION_MS;
 
 // A5 flip gate (Phase 4 bug fix, user-approved option A): while the round-0
 // King-of-Hearts flip animation is pending on the clients, the game must NOT
@@ -116,16 +118,14 @@ export function createTimers({ runBotsIfNeeded }) {
     const current = game.players.find(p => p.id === game.turn);
     const inTurnPhase = !!current && current.type !== "empty" &&
       (game.phase === PHASE.DRAW || game.phase === PHASE.DISCARD ||
-       game.phase === PHASE.CONTRA || game.phase === PHASE.BOT);
+       game.phase === PHASE.CONTRA);
     const armAutoPlay = current?.type === "human" &&
       (game.phase === PHASE.DRAW || game.phase === PHASE.DISCARD || game.phase === PHASE.CONTRA);
     const prev = turnTimers.get(roomCode);
 
-    // Tap mode shortens only the contra decision windows (CONTRA_DECISION_MS);
-    // every other window (draw, discard) keeps TURN_TIMEOUT.
-    const windowMs = game.phase === PHASE.CONTRA && getContraMode() === "tap"
-      ? CONTRA_DECISION_MS
-      : TURN_TIMEOUT;
+    // Contra decision windows use CONTRA_DECISION_MS; every other window
+    // (draw, discard) keeps TURN_TIMEOUT.
+    const windowMs = game.phase === PHASE.CONTRA ? CONTRA_DECISION_TIMEOUT : TURN_TIMEOUT;
 
     if (!inTurnPhase) {
       if (prev) clearTurnTimer(roomCode);

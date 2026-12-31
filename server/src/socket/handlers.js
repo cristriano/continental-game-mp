@@ -28,7 +28,6 @@ import {
   passContra,
   addToMeldMany,
   removePlayer,
-  normalizeActiveSeatPhase,
   clearOpeningFlipPending,
   setBotDifficulty,
   logEvent,
@@ -103,10 +102,6 @@ export function registerHandlers(io, ctx) {
         // C7: a human taking over a seat (bot claim) starts
         // with a fresh timeout-failure count for that seat.
         if (game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[seat.id];
-        // Phase 3 deadlock fix: claiming the seat whose turn is in progress
-        // during a PHASE.BOT window normalizes the phase so the human gets a
-        // fresh draw window instead of a deadlocked table.
-        normalizeActiveSeatPhase(game);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken });
@@ -130,9 +125,6 @@ export function registerHandlers(io, ctx) {
         // C7: a successful reconnect shows the player is present — fresh
         // timeout-failure count for that seat.
         if (game.turnTimeoutStrikes) delete game.turnTimeoutStrikes[seat.id];
-        // Phase 3 deadlock fix: reclaiming the seat whose turn is in progress
-        // during a PHASE.BOT window (same normalization as join_room).
-        normalizeActiveSeatPhase(game);
         const departed = leaveOtherRooms(socket, game.roomCode);
         socket.join(game.roomCode);
         ack?.({ ok:true, code: game.roomCode, seatId: seat.id, seatToken: seat.seatToken });

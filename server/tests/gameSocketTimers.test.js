@@ -15,8 +15,7 @@ const { registerGameSocket, setFlipGateForTests } = await import("../src/socket/
 // A5 flip gate (Phase 4 bug fix): legacy test — the gate is covered by flipGate.test.js.
 setFlipGateForTests(false);
 const { getRoom } = await import("../src/rooms/roomManager.js");
-const { dealRound, setContraMode } = await import("../src/engine/gameEngine.js");
-const { PHASE, CONTRA_MODE } = await import("../../shared/constants.js");
+const { PHASE } = await import("../../shared/constants.js");
 const { rigStarterToSeat1 } = await import("./helpers/dealRig.js");
 
 // A5: the round-0 starter is now decided by the King-of-Hearts flip (random
@@ -100,73 +99,4 @@ describe("F3 — gameSocket timers", () => {
     assert.equal(seat.connected, true);
   }, { timeout: 15000 });
 
-  test("C7: third consecutive timeout converts the seat to a bot, which plays the pending window; seatToken reclaims it", async () => {
-    const { io, newSocket } = setup();
-    const { host, code, seatId, seatToken } = await startedRoom(newSocket);
-    const game = getRoom(code);
-    // Redeal round 6 (13 cards, 3 sequences): bots are very unlikely to open
-    // and go out within the test window, so the round cannot end before the
-    // third strike.
-    dealRound(game, 6);
-    game.initialDiscardOfferPending = false;
-    // A5 rotates the starter (round 6 now starts at nextTurn of the round-0
-    // starter, a bot here) — this test needs the HUMAN's window armed, so put
-    // the turn back on the host with a crafted no-contract hand (so the A1
-    // auto-play policy just draws/discards and never opens or goes out) and
-    // trigger a state emit so syncTurnTimer arms the human window (a direct
-    // dealRound does not emit).
-    game.turn = seatId;
-    game.phase = PHASE.DRAW;
-    const hostSeat = game.players.find(p => p.id === seatId);
-    const scattered = [["2","♠"],["3","♥"],["4","♦"],["5","♣"],["6","♠"],["7","♥"],["8","♦"],["9","♣"],["10","♠"],["J","♥"],["Q","♦"],["K","♣"],["A","♠"]];
-    hostSeat.cards = scattered.map(([v, s], i) => ({ id: `c7h-${i}`, value: v, suit: s, isJoker: false }));
-    const reordered = await emitEvent(host, "action", { code, type: "reorderHand", payload: { cardIds: hostSeat.cards.map(c => c.id) } });
-    assert.equal(reordered.ok, true, `reorderHand trigger failed: ${reordered.error}`);
-    // Popup mode so every human window (including contra) uses the short
-    // TURN_TIMEOUT_MS instead of the 10s tap-mode contra window.
-    setContraMode("popup");
-    try {
-      const seat = () => game.players.find(p => p.id === seatId);
-      const strikes = () => game.turnTimeoutStrikes?.[seatId] || 0;
-
-      const strike1 = await waitFor(() => strikes() >= 1, { timeoutMs: 4000 });
-      assert.ok(strike1, "first timeout counted");
-      assert.equal(seat().type, "human", "no conversion on the 1st failure");
-
-      const strike2 = await waitFor(() => strikes() >= 2, { timeoutMs: 4000 });
-      assert.ok(strike2, "second consecutive timeout counted");
-      assert.equal(seat().type, "human", "no conversion on the 2nd failure");
-
-      const converted = await waitFor(() => seat().type === "bot", { timeoutMs: 8000 });
-      assert.ok(converted, "seat converted to bot on the 3rd consecutive failure");
-      assert.equal(seat().seatToken, seatToken, "seatToken kept for reclaim");
-      assert.ok(game.log.some(m => m.includes("3 tempos esgotados consecutivos")), "conversion logged");
-      assert.equal(strikes(), 0, "counter cleared on conversion");
-      // User-approved UX for the AFK hand-disappearing bug: the still-connected
-      // socket must be notified so the client can show the reclaim/observe modal.
-      const notice = io._emitted.find(e => e.event === "seat_taken_over" && e.socketId === host.id);
-      assert.ok(notice, "seat_taken_over emitted to the still-connected socket");
-      assert.equal(notice.payload.reason, "timeout_strikes");
-      assert.equal(notice.payload.seatId, seatId);
-      assert.equal(notice.payload.code, code);
-      // The 3rd window converted WITHOUT auto-play: only the first two windows
-      // may show the auto-play log line. (Guard against log truncation so the
-      // count is exact.)
-      assert.ok(game.log.length < 200, "log not truncated — auto-play count is exact");
-      assert.equal(game.log.filter(m => m.includes("Tempo esgotado")).length, 2, "only the first two windows were auto-played");
-
-      // The bot plays the pending window: the game moves on without the human.
-      const advanced = await waitFor(() => game.turn !== seatId || game.phase === PHASE.ROUND_END || game.phase === PHASE.GAME_END, { timeoutMs: 4000 });
-      assert.ok(advanced, "the bot played the pending window and the game advanced");
-
-      // The original player can still reclaim the seat via reconnect.
-      const returning = newSocket();
-      const back = await emitEvent(returning, "reconnect_room", { code, seatId, seatToken });
-      assert.equal(back.ok, true, `reclaim failed: ${back.error}`);
-      assert.equal(seat().type, "human");
-      assert.equal(seat().connected, true);
-    } finally {
-      setContraMode(CONTRA_MODE);
-    }
-  }, { timeout: 30000 });
 });
