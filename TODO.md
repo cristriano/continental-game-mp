@@ -7,25 +7,25 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 dependências, riscos, referências de código e gates detalhados.
 
 - **Estado (2026-12-31):** **Fases 0–7 concluídas, commitadas e pushed**; HEAD
-  `b0f310a`. A Fase 7 foi validada pelo utilizador em produção («Testado, tudo
-  ok!»). Baseline revista no handoff: build OK, **306/306** e soak 100 **7/7**
-  (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls).
-- **Documentação:** o handoff da Fase 8 fica localmente até autorização de
-  commit separado; não misturar documentação com implementação nem com os três
-  PDFs untracked.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 8 preparado**
-  (2026-12-31; E11/E6 e cleanup). Primeiro entregável: profiler + inventário +
-  decisões de scope antes de código de produção. A Fase 8 não foi implementada.
+  de início da Fase 8 `85882e9`. A Fase 7 foi validada pelo utilizador em
+  produção («Testado, tudo ok!»). A Fase 8 está commitada localmente por alvo
+  até `97bcf7e`, sem push/deploy: **302/302** testes, build 78 módulos e soak 100 7/7.
+- **Documentação:** a implementação foi commitada por alvo e a documentação fica
+  em commit separado; push/deploy exige nova autorização. Não misturar documentação
+  com implementação nem com os três PDFs untracked.
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — prompt que originou a Fase 8
+  (E11/E6 e cleanup). A Fase 9 não foi preparada nem iniciada; exige nova
+  instrução explícita e prompt próprio.
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
   separado) em vez de implementar na mesma sessão.
 - **Plano detalhado:** `IMPLEMENTATION_PLAN.md`, especialmente §§2.14–2.15 e 6.
-- **Estimativa:** Fase 8 = 2–3 dias + aprovações; reestimar depois do profiler
-  e do inventário E6/previews. A estimativa total original era 35–58 dias.
+- **Estimativa:** a Fase 8 não precisa de trabalho E11 adicional; a Fase 9
+  mantém 2–4 dias, com 0,5–1 dia adicional se a migração dos scripts históricos
+  for feita fora do seu scope. A estimativa total original era 35–58 dias.
 - **Nota histórica:** as secções abaixo preservam o estado à data de cada fase.
-  Para o estado atual prevalecem este topo, a secção da Fase 7 e as
-  §§2.14–2.15 do plano.
+  Para o estado atual prevalecem este topo e a secção de execução da Fase 8.
 
 ### Fases e gates
 
@@ -40,7 +40,7 @@ dependências, riscos, referências de código e gates detalhados.
 | 6 — Refactoring e CSS | 4–6 dias | E1/E4/E5/E7, D9/D10; drag por último | Drag e pixel diffs controlados; imports sem side effects |
 | 7 — D1, UX e spectate | 4–7 dias + aprovações | Nova preview D1; depois D2–D8/D11/D13–D15; D12 só regressão | Variante D1 aprovada; axe/WCAG, spectate, PWA, drag/contra |
 | 8 — Memoização e limpeza | 2–3 dias | E11/E6; cleanup de previews | Profiler e regressões verdes; remoções explicitamente aprovadas |
-| 9 — Segurança final e release | 2–4 dias | Recontar e migrar todos os E2E com `window.__socket` (41 em 2026-12-31); depois B7/B9; release completo | Sem `window.__socket` em prod; CORS errado rejeitado; suite verde |
+| 9 — Segurança final e release | 2–4 dias | Recontar e migrar todos os E2E com `window.__socket` (42 no inventário atual); depois B7/B9; release completo | Sem `window.__socket` em prod; CORS errado rejeitado; suite verde |
 
 ### Fase 0 — execução real (2026-12-29; tudo por commitar, sem deploy)
 
@@ -360,6 +360,18 @@ Missão do prompt da Fase 7, executada e pushed. D1 V1 foi implementada, D4 foi 
 - **Issues pré-existentes conhecidas (não corrigidas, não bloqueantes):** `layout-test.cjs`/`melds-e2e.cjs` stale (classes inexistentes); flakes RNG do `ux-fixes-test` (hand-card×hand-timer, double-click) e timing do `drag-anim-test` TEST 2 — provados pré-existentes por stash-dance; `multiroom-test.cjs` stale (ramo morto que depende do hint «Descarte» removido da UI a pedido do utilizador + race pré-existente: após «Sair» + reload o `voluntaryLeaveRef` em memória perde-se e o `tryReconnect` volta a entrar na sala antiga com o seatToken guardado — propor flag de storage para suprimir auto-rejoin após Sair explícito); rank «10» clipa em tiras de 17px; banner do flip sobrepõe o centro da topbar em ecrãs baixos; previews: `b0f310a` removeu `preview-rounds`, `preview-rounds-fixed`, `preview-melds-scroll` e `preview-melds-5-3` (404); continuam vivas `preview.html`, `preview-d1.html`, `diag-viewport.html`, `preview-announcements.html`, `preview-compact-landscape.html`, `preview-d2d3.html`, `preview-landscape-fix.html`, `preview-popup.html` e `preview-chat.html`; `offline.html` está removido desde `a3ec7c7`. Cleanup restante é decisão da Fase 8, com chat intocável.
 - **Gate/T06 e handoff (estado atual):** o registo anterior deixava T06 pendente. O utilizador testou a app final e declarou **«Testado, tudo ok!»** antes deste handoff, fechando o aceite da Fase 7. No handoff da Fase 8 foram repetidos build, **306/306**, soak 100 **7/7** (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls), matriz de produção das 7 rondas e dos sete cenários de melds, e PWA 18 checks antes/depois da limpeza. O batch E2E/pixel diffs histórico não foi todo repetido neste handoff; as issues acima continuam pré-existentes e não bloqueantes. O prompt da Fase 8 está preparado, sem implementação nesta sessão. Decisões que transitam: profiler/props estáveis E11, alvos E6 e previews por aprovar e `ContraModal`/motor/`RulesModal`. A remoção do side effect `room-sweep` no import e o cleanup dos três mapas `turnTimers`/`flipFallbackTimers`/`disconnectTimers` estão **ambos por aprovar** e exigem decisões separadas.
 
+### Fase 8 — Memoização e limpeza — execução local (2026-12-31; commits locais, sem push/deploy)
+
+- **Baseline antes de editar:** 306/306 testes, build com 83 módulos e soak `F6_SOAK_GAMES=100` 7/7 (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls). HEAD inicial `85882e9`; os três PDFs untracked foram preservados.
+- **Commits locais e verificação no HEAD:** `d2cf3b5` (popup/tap), `94503d4` (HTML5), `5462d3e` (preview geral), `a533738` (D1) e `97bcf7e` (seis estáticas). Depois destes commits, a suite **302/302**, o build de **78 módulos** e o soak **7/7** foram repetidos no HEAD com os mesmos resultados.
+- **Decisões aplicadas:** E11 ficou **sem alteração** após o profiler (p95 de broadcast cerca de 13 ms, zero long tasks; limitações: Chrome headless em PC, viewport mobile emulado e mãos de 8–9 cartas). O utilizador aprovou a remoção completa do popup, da entrada `preview`, da entrada D1, de seis previews estáticas e dos handlers HTML5 legados. `preview-chat.html` ficou intocável. Room-sweep, mapas de timers, SW/offline, flip A, chat, B7/B9 e expansão de D12 ficaram fora.
+- **Código:** removidos `CONTRA_MODE`, `ContraModal`, ramos popup do motor/`RulesModal`, `PHASE.BOT` e `normalizeActiveSeatPhase`; o contra é agora exclusivamente tap; também foi removido o CSS órfão do modal, preservando a classe de penalidade partilhada. Removidos os handlers HTML5 de `App.jsx`, `CenterPiles.jsx`, `Melds.jsx` e `useDrag.js`, preservando pointer events, `document.elementFromPoint`, `onGroupClick` e todos os hooks E2E. Quatro testes exclusivamente popup foram removidos; o C7 foi movido para `server/tests/gameSocketContraTimers.test.js`, com `CONTRA_DECISION_MS=80` apenas no seu processo, evitando contaminar o teste de reconnect.
+- **Verificação local final:** suite **302/302** (78 suites), build **78 módulos**, soak **7/7** com os mesmos 100 jogos/700 rondas/110 046 passos/12 cycle-guard/0 stalls. E2E verdes: `flows-test`, `home-test`, `flip-gate-test` com gate ativo, `afk-seat-test`, `difficulty-select-test` 13/13, `contra-tap-test` com `BOT_DELAY_MS=650`, `drag-unified-test` desktop/mobile, `drag-anim-test`, `ghost-test` e `fase0-baseline-shots` (D12 em cinco viewports, badge de espetador e zero cartas). `pwa-test.cjs` passou **20/20 checks** no build final; a contagem 18 do handoff estava desatualizada e foi corrigida nos documentos atuais.
+- **Scripts externos:** 33 scripts foram migrados para deteção por `data-contra-*`/`.contra-pass-btn`, sem asserções enfraquecidas; `fase0-baseline-shots.cjs` deixou de referenciar a fase `bot`. `node --check` passou nos 146 `.cjs`. Inventário atual: **146 scripts, 42 com `window.__socket`** (baseline 145/41 + o profiler da Fase 8). Permanecem 27 scripts históricos com URLs das previews removidas, alguns helpers dual-mode no-op e blocos popup-only em `debug-contra`/`ux-fixes-*`; não foram usados como regressões atuais e a migração estrutural fica pendente de decisão própria.
+- **Limitações e pendências:** não houve medição “depois” porque E11 foi aprovado como não alteração; não se usou pixel diff, conforme a decisão de validação. O `vite preview` local faz fallback SPA e devolve 200 para URLs inexistentes; a ausência das entradas em `dist` foi verificada, mas os 404 de produção, app/chat em produção e smoke de produção ficam para depois de deploy autorizado. Os cinco commits de implementação foram criados localmente e a documentação fica em commit separado; não foi feito push ou deploy. A Fase 9 não foi preparada nem iniciada.
+- **Reestimativa:** não há trabalho E11 adicional. A Fase 9 mantém a estimativa de 2–4 dias; migrar agora os 27 scripts históricos e os blocos popup-only acrescenta aproximadamente 0,5–1 dia, ou pode ser tratado no scope de migração da Fase 9, por decisão explícita.
+- **Checklist manual proposto:** (1) em Android PWA 390×844, criar sala com três bots e confirmar que não aparece «Queres a carta?», testando compra, «Passo», «+ multa» e auto-draw; (2) em toque e rato, arrastar para descarte, feltro e meld e reordenar a mão; (3) abrir as regras e confirmar apenas instruções tap; (4) depois do deploy, abrir a app e `preview-chat.html` e confirmar 404 apenas nas previews removidas.
+
 ### Abordagem A — revelação progressiva do flip (ESCOPADA, por agendar; variante recomendada A2; fora da Fase 8 sem decisão expressa)
 
 **Problema que resolve (o que a decisão B NÃO fecha):** enquanto o flip está pendente, o broadcast `game_state` contém a sequência completa do flip (`openingFlip.cards` com carta + lugar de cada carta) e o `starterSeatId` — visíveis via devtools/Network a qualquer jogador técnico, que sabe assim quando calha o Rei de Copas e quem começa antes da animação terminar. A decisão B escondeu apenas o que é MOSTRADO na UI (counter removido; mãos e descarte escondidos no DTO durante o pending). Fecha-lo a sério exige que cartas futuras nunca sejam enviadas.
@@ -385,18 +397,18 @@ Missão do prompt da Fase 7, executada e pushed. D1 V1 foi implementada, D4 foi 
 - **Chat G4:** adiado; não implementar. Preview visual apenas em
   https://continental-game-mp.vercel.app/preview-chat.html (commit `41655c9`).
 - **D1 desktop:** proposta A, rank + naipe nos dois cantos e pip central.
-- **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` ainda existe, mas está stale; a remoção é decisão de cleanup da Fase 8.
+- **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` foi removida no working tree da Fase 8 com aprovação explícita; verificar 404 somente depois de deploy autorizado.
 - **D4/D8:** D4 cancelado (sem toasts novos nem announcements `aria-live`); D8 revertido em `a3ec7c7` (`offline.html` apagado e SW sem intercetação de navegações). Não reintroduzir sem nova decisão.
 - **A8:** concluído na Fase 4 (`fb2b045` + `52500ff`); não reintroduzir o cap de 18.
-- **B7/B9:** ficam para a Fase 9. Inventário direto em 2026-12-31: 145 scripts `.cjs`, 41 com `window.__socket`; recontar antes de migrar. Confirmar `CLIENT_ORIGIN`; ativar CORS fail-closed no mesmo deploy; health checks sem `Origin` continuam permitidos.
+- **B7/B9:** ficam para a Fase 9. Inventário atual: 146 scripts `.cjs`, 42 com `window.__socket` (baseline 145/41 antes do profiler); recontar antes de migrar. Confirmar `CLIENT_ORIGIN`; ativar CORS fail-closed no mesmo deploy; health checks sem `Origin` continuam permitidos.
 - **D11:** nunca permitir claim por cima de lugares humanos ligados ou desligados.
 - **D12:** `Ver jogo` na lista do lobby para salas em jogo já existe, incluindo
   password; apenas regressão. Não alargar a salas em lobby sem nova decisão.
 - **Melds:** preservar janelas de 5/3, scroll apenas no `.meld-cards` marcado, hooks `data-meld-type`/`data-meld-scroll`, legibilidade de valor/naipe e imobilidade de zonas/vizinhos.
 - **B6:** implementado na Fase 1 (`b75ccbf`); validar inteiro, gama e chaves inválidas antes do acesso, sem duplicar a verificação de existência.
 - **E10/timers:** `startCleanup()` existe, mas `registerCleanupTask("room-sweep")` continua no import de `roomManager.js:67`. Não há cleanup no reap de `turnTimers`, `flipFallbackTimers` e `disconnectTimers`; qualquer alteração destes side effects/mapas continua separada e não aprovada.
-- **E6:** `ContraModal`/popup e `preview.jsx` só são removidos com confirmação explícita; no popup há ramos no cliente, motor e `RulesModal`, e a flag `CONTRA_MODE` tem de ser decidida.
-- **Previews:** `b0f310a` removeu apenas as quatro previews autorizadas. Continuam `preview.html`/`preview.jsx`, entrada D1, `diag-viewport.html`, `preview-announcements.html`, `preview-compact-landscape.html`, `preview-d2d3.html`, `preview-landscape-fix.html` e `preview-popup.html`; cada remoção exige inventário e aprovação. `preview-chat.html` intocável.
+- **E6:** `ContraModal`/popup, `CONTRA_MODE`, `PHASE.BOT` e `preview.jsx` foram removidos na Fase 8 com confirmação explícita; o contra fica apenas em tap. Qualquer reintrodução ou nova remoção exige inventário e aprovação próprios.
+- **Previews:** `b0f310a` removeu as quatro previews autorizadas; a Fase 8 removeu depois `preview.html`/`preview.jsx`, a entrada D1 e as seis previews públicas aprovadas no working tree. `preview-chat.html` permanece intocável. Até deploy autorizado, a produção pode ainda servir as versões anteriores; cada outra remoção exige inventário e aprovação.
 - **A15:** teclado fora de scope; toque e rato apenas.
 - Achados não aprovados — timer-map cleanup, SW cache versioning, privacidade da
   room list, performance CSS, zoom/tipografia/`pendingAction` e CI — exigem

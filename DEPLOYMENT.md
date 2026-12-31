@@ -73,25 +73,30 @@ cd server && npm install && npm run dev
 # Terminal 2 — frontend (Vite, usually :5173)
 cd client && npm install && npm run dev
 
-# Engine tests (306 tests at the last verified baseline, 2026-12-31; node:test)
+# Engine tests (302 tests after the approved Fase 8 cleanup; node:test)
 cd server && npm test
 
 # Client production build
 cd client && npm run build
 ```
 
-The count was **306 passed / 0 failed** at the latest verification
-(2026-12-31). The handoff also ran `F6_SOAK_GAMES=100 node --test tests/simulation.test.js`:
-**7/7 passed**, 100 games, 700 rounds, 110,046 steps,
-12 cycle-guard endings and 0 stalls. The client build passed and the current
-`pwa-test.cjs` passed **18 checks** in production after the final correction
-and again after preview cleanup. Update this count as test suites are added.
+The baseline before Fase 8 was **306 passed / 0 failed** (2026-12-31). After
+the four approved popup-only test removals and the C7 test-process split, the
+final local suite is **302 passed / 0 failed** (78 suites). `F6_SOAK_GAMES=100
+node --test tests/simulation.test.js` passed **7/7** both before and after the
+cleanup: 100 games, 700 rounds, 110,046 steps, 12 cycle-guard endings and 0
+stalls. The final client build passed with 78 modules. The current
+`pwa-test.cjs` passed **20/20 checks** against the final local build; the older
+18-check handoff count was stale. Production PWA and smoke checks remain
+pending an authorized deploy. Update this count as test suites are added.
 
-Current production assets after cleanup: `App-D7dB4wAl.js`,
-`game-DgzdD90g.css` and `game-bqZ4LKOT.js`. A local build can produce a
-different `App`/`index` hash because `VITE_SERVER_URL` is applied at build time;
-verify the deployed content and behavior rather than expecting identical hashes
-across environments.
+Current production assets before the Fase 8 deploy: `App-D7dB4wAl.js`,
+`game-DgzdD90g.css` and `game-bqZ4LKOT.js`. The final local build without a
+`VITE_SERVER_URL` override produced `index-qEvXOgVO.js` and
+`index-CyhUiHGW.css`; a local build can produce a different hash because
+`VITE_SERVER_URL` is applied at build time. Verify deployed content and behavior
+rather than expecting identical hashes across environments. No Fase 8 deploy
+has been made.
 
 The Vite dev server allows imports from `../shared` via `client/vite.config.js`
 (`server.fs.allow`). A game requires all 4 seats filled — add bots for empty seats.
@@ -101,9 +106,10 @@ The Vite dev server allows imports from `../shared` via `client/vite.config.js`
 D8 was reverted in `a3ec7c7`: `client/public/offline.html` was deleted and
 `sw.js` returned to cache-first only for `/assets/`, without navigation
 interception. `offline.html` returns 404 in production. The current PWA test has
-18 checks, including guards against navigation interception and any reference
-to `offline.html`. Do not reintroduce offline fallback or SW versioning without
-a new explicit decision.
+20 checks (verified against the final Fase 8 local build), including guards
+against navigation interception and any reference to `offline.html`; the older
+18-check handoff count was stale. Do not reintroduce offline fallback or SW
+versioning without a new explicit decision.
 
 ## Important note
 
@@ -114,15 +120,18 @@ take 30-60 seconds, and in-memory rooms are lost when the instance sleeps.
 
 See `IMPLEMENTATION_PLAN.md` for the approved 10-phase plan and
 `NEXT_SESSION_PROMPT.md` for the autonomous Phase 8 prompt. Phases 0–7 are
-completed and pushed; Phase 8 has not been implemented and must start in a new
-session with explicit instruction.
+completed and pushed. Phase 8 is committed locally by target through `97bcf7e`,
+with passing local regressions and documentation in a separate commit; no
+push/deploy has been made. Phase 9 has not been prepared or started and requires
+a new explicit instruction.
 
 `window.__socket` is currently exposed unconditionally in
 `client/src/socket.js`. B7 makes it development-only in Phase 9, but only after
 migrating every E2E script that depends on it. The direct inventory on
-2026-12-31 found **145 `.cjs` scripts, 41 containing `window.__socket`**. The
-scripts live outside this repository, so repeat the inventory in Phase 9 before
-changing B7.
+2026-12-31 found **145 `.cjs` scripts, 41 containing `window.__socket`** before
+the Fase 8 profiler was added. The current inventory is **146 scripts, 42 with
+`window.__socket`**. The scripts live outside this repository, so repeat the
+inventory in Phase 9 before changing B7.
 
 Final release order:
 

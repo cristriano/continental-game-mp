@@ -4,14 +4,10 @@
 
 - O utilizador aprovou o plano de 10 fases apresentado nesta sessão de planeamento.
 - Este documento é a referência principal para o backlog aprovado, ordem de implementação, dependências, gates e riscos.
-- **Estado atual (2026-12-31):** Fases 0–7 concluídas, commitadas e pushed; HEAD `b0f310a`. A Fase 7 foi aceite pelo utilizador em produção («Testado, tudo ok!»).
-- **Handoff atual:** apenas documentação da transição. A Fase 8 **não foi implementada**; o prompt autónomo está em `NEXT_SESSION_PROMPT.md` e a implementação só começa noutra sessão com instrução explícita.
-- A nova sessão começa **apenas pela fase do prompt atual** (`NEXT_SESSION_PROMPT.md`).
-  As fases seguintes só avançam quando o respetivo gate estiver cumprido, com
-  instrução explícita do utilizador e o prompt da fase seguinte preparado para
-  uma sessão nova (regra de transição acima).
+- **Estado atual (2026-12-31):** Fases 0–7 concluídas, commitadas e pushed. A implementação da Fase 8 está commitada localmente por alvo até `97bcf7e`, com documentação em commit separado e sem push/deploy. A Fase 7 foi aceite pelo utilizador em produção («Testado, tudo ok!»).
+- **Handoff atual:** `NEXT_SESSION_PROMPT.md` é o prompt que originou a Fase 8. A Fase 9 não foi preparada nem iniciada; exige nova instrução explícita e prompt próprio.
+- A nova sessão só avançará quando o respetivo gate estiver cumprido, com instrução explícita do utilizador e o prompt da fase seguinte preparado para uma sessão nova (regra de transição abaixo).
 - As instruções duradouras continuam em `AGENTS.md`. Este plano não substitui essas instruções nem decisões mais recentes do utilizador.
-- O prompt autónomo para a nova sessão está em `NEXT_SESSION_PROMPT.md` — **prompt da Fase 8 preparado** (2026-12-31; E11/E6 e cleanup explicitamente aprovado).
 - **Regra de transição de fases (decidida pelo utilizador em 2026-12-29):** cada
   fase é executada numa sessão diferente; no fim de uma fase, quando o utilizador
   manda avançar, prepara-se o prompt da fase seguinte em `NEXT_SESSION_PROMPT.md`
@@ -49,6 +45,11 @@ A Render free tier dorme por inatividade. O primeiro pedido pode demorar 30–60
 
 | Commit | Estado |
 |---|---|
+| `97bcf7e` | Fase 8 — remoção das seis previews estáticas aprovadas |
+| `a533738` | Fase 8 — remoção da entrada D1 e do input `previewD1` |
+| `5462d3e` | Fase 8 — remoção da preview geral e do input `preview` |
+| `94503d4` | Fase 8 — remoção dos handlers HTML5 legados |
+| `d2cf3b5` | Fase 8 — remoção do popup e contra apenas tap |
 | `b0f310a` | Remoção das quatro previews temporárias autorizadas (233 ficheiros) |
 | `30fc858` | Fase 7 — melds legíveis com janelas 5/3 e scroll individual |
 | `01dd528` | Preview temporária das janelas 5/3, depois removida em `b0f310a` |
@@ -96,17 +97,19 @@ Os seguintes PDFs estavam untracked e não devem ser adicionados acidentalmente:
 | Preview | Ficheiros | URL | Estado |
 |---|---|---|---|
 | Chat | `client/public/preview-chat.html`; commit `41655c9` | https://continental-game-mp.vercel.app/preview-chat.html | Apenas visual. O utilizador disse **Não faças já o chat**. Não implementar chat. Manter a preview enquanto o chat estiver adiado, salvo decisão de limpeza. |
-| D1 | `client/preview-d1.html`, `client/src/preview-d1.jsx`, `client/src/styles/preview-d1.css`, input `previewD1` em `client/vite.config.js` | https://continental-game-mp.vercel.app/preview-d1.html | **V1 mobile + proposta A desktop implementados em `0de085b`** e validados pelo utilizador. A proposta B continua rejeitada. A página atual está stale e a remoção da entrada é uma decisão de cleanup da Fase 8. |
+| D1 | `client/preview-d1.html`, `client/src/preview-d1.jsx`, `client/src/styles/preview-d1.css`, input `previewD1` em `client/vite.config.js` | https://continental-game-mp.vercel.app/preview-d1.html | **V1 mobile + proposta A desktop implementados em `0de085b`** e validados pelo utilizador. A proposta B continua rejeitada. A entrada stale foi removida no working tree da Fase 8 com aprovação; 404 só deve ser exigido depois de deploy autorizado. |
 
-**Inventário atual de previews (2026-12-31):** `b0f310a` removeu apenas
+**Inventário à entrada da Fase 8 (histórico, 2026-12-31):** `b0f310a` removeu
 `preview-rounds`, `preview-rounds-fixed`, `preview-melds-scroll` e
-`preview-melds-5-3` (404). Continuam tracked e com HTTP 200 `preview.html`,
-`preview-d1.html`, `diag-viewport.html`, `preview-announcements.html`,
-`preview-compact-landscape.html`, `preview-d2d3.html`,
-`preview-landscape-fix.html`, `preview-popup.html` e `preview-chat.html`.
-`offline.html` foi removido em `a3ec7c7` e devolve 404. Exceto a entrada D1,
-cujo cleanup está previsto na Fase 8, cada remoção exige inventário e aprovação
-explícita; `preview-chat.html` permanece intocável.
+`preview-melds-5-3` (404). Nessa altura continuavam tracked e com HTTP 200
+`preview.html`, `preview-d1.html`, `diag-viewport.html`,
+`preview-announcements.html`, `preview-compact-landscape.html`,
+`preview-d2d3.html`, `preview-landscape-fix.html`, `preview-popup.html` e
+`preview-chat.html`. `offline.html` foi removido em `a3ec7c7` e devolve 404.
+**Estado depois da execução local da Fase 8:** as entradas `preview`/`previewD1`
+e as seis previews públicas aprovadas foram removidas do working tree; a
+produção só muda depois de deploy autorizado. `preview-chat.html` permanece
+intocável e cada nova remoção exige inventário e aprovação explícita.
 
 A preview D1 usa o `Hand` e `PlayingCard` reais e cobre quatro casos reais: 13 cartas iniciais, 14 depois de Pares/Trios, 14 depois de Sequência e 16 depois de contras/compras. Cobre 360, 390, 740 landscape, 1180 iPad e 1280+ desktop.
 
@@ -637,6 +640,14 @@ O primeiro entregável é **inventário + profiler + plano de remoções para ap
 
 **Gate:** profiler antes/depois com números; props estáveis antes de memoizar; scopes de remoção aprovados; regressões verdes; build sem as entradas removidas; app e chat intactos em produção; 404 apenas das páginas cuja remoção foi aprovada; documentação atualizada e checklist de testes manuais.
 
+### Fase 8 — execução local registada (2026-12-31)
+
+A implementação aprovada foi commitada localmente por alvo: `d2cf3b5` (popup/tap), `94503d4` (HTML5), `5462d3e` (preview geral), `a533738` (D1) e `97bcf7e` (seis estáticas), sem push/deploy. E11 ficou sem alteração por decisão baseada no profiler; o popup e os ramos `PHASE.BOT` foram removidos, ficando apenas o contra tap e sem o CSS órfão do modal. Foram removidas as entradas `preview`/`previewD1`, as seis previews estáticas aprovadas e os handlers HTML5 legados; `preview-chat.html` foi preservado. O C7 passou para um processo de teste próprio para isolar `CONTRA_DECISION_MS=80`.
+
+Resultado local: **302/302 testes**, build **78 módulos**, soak **7/7** (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls), E2E de flows/home/flip/AFK/dificuldade/contra/drag/ghost/D12 verdes e PWA **20/20** no script atual. Suite, build e soak foram repetidos depois dos commits, no HEAD `97bcf7e`, com os mesmos resultados. Os quatro testes exclusivamente popup explicam a redução de 306 para 302. Detalhe, limitações, inventário externo, reestimativa e checklist manual estão na secção da Fase 8 em `TODO.md`.
+
+Pendências de release: push/deploy exige nova autorização explícita. Depois do deploy, verificar app/chat, 404 das previews removidas e smoke de produção. Os 27 scripts históricos com URLs de previews removidas e os blocos popup-only externos ficam para decisão de migração. Room-sweep/timers, SW/offline, flip A, chat, B7/B9 e expansão de D12 não foram implementados; a Fase 9 não foi iniciada.
+
 ### Fase 9 — Segurança final e release
 
 **Esforço:** 2–4 dias.  
@@ -688,13 +699,13 @@ As referências de linhas abaixo vêm da auditoria e podem mudar; confirmar com 
 ### 7.4 Cliente, CSS e D1 — estado atual
 
 - `client/src/ui/PlayingCard.jsx`: D1 está implementado com rank + naipe nos cantos e pip central; o componente está envolto em `memo` na linha 58. A proposta B antiga continua rejeitada.
-- `client/src/App.jsx`: **742 linhas** no HEAD `b0f310a`; imports CSS na ordem `theme.css` → `ui.css` → `table.css` → `game.css`. Existe um `useMemo` em `positions` (linha 372), mas também closures/objetos inline; E11 exige profiler e estabilização seletiva antes de mais memoização.
-- `CONTRA_MODE` está em `"tap"` (`shared/constants.js:42`). `ContraModal` continua importado/renderizado condicionalmente em `App.jsx` e definido em `GameModals.jsx`; o motor e `RulesModal` também têm ramos popup. Remoção E6 exige decisão sobre todos esses ramos e sobre a flag.
+- `client/src/App.jsx`: **720 linhas** no working tree da Fase 8; imports CSS na ordem `theme.css` → `ui.css` → `table.css` → `game.css`. Existe um `useMemo` em `positions` (linha 369) e continuavam closures/objetos inline no inventário; E11 ficou sem alteração após o profiler e aprovação explícita, sem memoização global.
+- O contra é **apenas tap** no working tree da Fase 8: `CONTRA_MODE`, `ContraModal`, os ramos popup do motor/`RulesModal`, `PHASE.BOT` e `normalizeActiveSeatPhase` foram removidos com aprovação explícita. Não reintroduzir sem nova decisão; os hooks `data-phase`/`data-contra-*` mantêm-se.
 - `client/src/ui/NewLobby.jsx` e `App.jsx` mantêm D12 para salas em jogo, incluindo password. Apenas regressão; não alargar a lobby.
 - `client/src/main.jsx` já tem ErrorBoundary de produção (E12) e `client/index.html` já tem `lang` e `color-scheme` (D7).
 - `client/public/sw.js`: cache fixo `continental-static-v1`, `skipWaiting()`, `clients.claim()` e cache-first apenas para `/assets/`; sem intercetação de navegações e sem `offline.html` (D8 revertido).
 - Melds: janelas de 5/3 cartas, scroll apenas no `.meld-cards` marcado e hooks `data-meld-type`/`data-meld-scroll`; preservar a legibilidade de valor/naipe e a imobilidade de zonas/vizinhos.
-- A entrada D1 (`preview-d1.html`, `src/preview-d1.jsx`, `styles/preview-d1.css`, input `previewD1`) continua no build, mas a página contém comentários stale sobre a produção. A remoção é decisão da Fase 8; `preview.html`/`preview.jsx` e as previews públicas exigem decisão própria. Chat intocável.
+- A entrada D1 (`preview-d1.html`, `src/preview-d1.jsx`, `styles/preview-d1.css`, input `previewD1`), `preview.html`/`preview.jsx` e as seis previews públicas aprovadas foram removidas no working tree da Fase 8; o build final só tem `index`. Chat (`preview-chat.html`) permanece intocável. A produção só deve ser atualizada depois de autorização de deploy.
 
 ### 7.5 Ordem de refactoring
 
