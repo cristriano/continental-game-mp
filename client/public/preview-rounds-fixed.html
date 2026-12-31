@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview corrigida — 7 rondas × 4 layouts</title>
+<style>
+:root{color-scheme:dark;--bg:#071517;--panel:#0d2427;--panel2:#102d31;--text:#e8f1ef;--muted:#a8bfbb;--line:#315156;--gold:#e7c66a;--good:#75d6a0;--link:#8fc7ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--link)}a:hover{color:#c4e2ff}img{display:block;width:100%;height:auto;background:#041012}code{color:var(--gold)}header{padding:32px max(20px,calc((100% - 1500px)/2));background:linear-gradient(135deg,#102f33,#07181b);border-bottom:1px solid var(--line)}h1{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.15}h2{margin:4px 0 0;font-size:1.25rem}p{max-width:1050px}.muted{color:var(--muted)}.eyebrow{color:var(--gold);font-size:.75rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.notice{border-left:4px solid var(--good);background:#10291f;padding:12px 16px;max-width:1100px}.notice strong{color:var(--good)}nav{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px;padding:10px max(20px,calc((100% - 1500px)/2));background:rgba(7,21,23,.97);border-bottom:1px solid var(--line)}nav a{padding:5px 10px;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-size:.85rem}main{max-width:1500px;margin:auto;padding:24px 20px 60px}.block{margin:0 0 34px;padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.block>h2{font-size:1.55rem;margin:0 0 12px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0}.card{padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.card strong{display:block;font-size:1.55rem;color:var(--gold)}.card span{color:var(--muted);font-size:.85rem}.table-wrap{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;width:100%}th,td{padding:9px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}thead th{background:var(--panel2);color:var(--gold)}.detail{max-width:1060px;border:1px solid var(--line);border-radius:8px}.fixes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.fix{padding:15px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.fix h3{margin:0 0 6px;color:var(--gold);font-size:1rem}.fix p{margin:0;color:var(--muted);font-size:.9rem}.round{margin:28px 0 40px;scroll-margin-top:70px}.round-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}.shot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}figure{margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);scroll-margin-top:70px}figure img{border:1px solid #203c40;border-radius:5px}figcaption{display:flex;flex-direction:column;gap:3px;padding:9px 2px 2px;color:var(--muted);font-size:.8rem}figcaption strong{color:var(--text);font-size:.95rem}.badge{align-self:flex-start;margin-top:4px;padding:2px 8px;border-radius:999px;color:var(--good);background:rgba(117,214,160,.1);font-size:.75rem;font-weight:700}.metrics-link{display:inline-block;padding:10px 14px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);text-decoration:none}footer{max-width:1500px;margin:auto;padding:0 20px 35px;color:var(--muted);font-size:.85rem}@media(max-width:900px){.fixes,.shot-grid{grid-template-columns:1fr}.block{padding:15px}main{padding-inline:12px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">CONTINENTAL MP · CONTROLO VISUAL</div>
+<h1>Preview corrigida — 7 rondas × 4 layouts</h1>
+<p class="muted">Joker Legível 18 · cartas sem sobreposição · melds sem scroll efetivo · 4/4 jogadores em todas as capturas.</p>
+<p class="notice"><strong>Resultado do gate:</strong> 288/288 grupos visíveis, 0 zonas com scroll efetivo e 0 colisões entre cartas. A correção estava no build local durante as capturas; a app em produção só muda após autorização separada.</p>
+<p class="muted">Método: injeção determinística de estado e validação dos contratos com <code>server/src/engine/validation.js</code>. Não é uma simulação de jogos completos. As capturas mobile usam emulação Chrome/CDP, não um iPhone físico.</p>
+</header>
+<nav><a href="#resumo">Resumo</a><a href="#detalhe">Detalhe</a><a href="#matriz">28 prints</a><a href="#ronda-1">R1</a><a href="#ronda-2">R2</a><a href="#ronda-3">R3</a><a href="#ronda-4">R4</a><a href="#ronda-5">R5</a><a href="#ronda-6">R6</a><a href="#ronda-7">R7</a><a href="#metricas">JSON</a></nav>
+<main>
+<section class="block" id="resumo">
+<div class="eyebrow">1 · Resumo</div><h2>Validação final sem injeções de CSS</h2>
+<div class="cards">
+<div class="card"><strong>28/28</strong><span>capturas com contratos válidos e 4/4 jogadores</span></div>
+<div class="card"><strong>288/288</strong><span>grupos totalmente visíveis</span></div>
+<div class="card"><strong>0</strong><span>zonas com scroll efetivo entre 112 zonas ativas verificadas</span></div>
+<div class="card"><strong>0</strong><span>colisões entre cartas dentro dos grupos</span></div>
+<div class="card"><strong>0</strong><span>sobreposições com pilhas, ações, mão ou lugares</span></div>
+<div class="card"><strong>0</strong><span>cartas da mão fora da safe area · 0 overflow horizontal</span></div>
+</div>
+<div class="fixes">
+<article class="fix"><h3>Joker Legível 18</h3><p>Estrela visível e palavra JOKER ocultada. Larguras responsivas de 18 px no mobile, 24 px no tablet e 30 px no desktop.</p></article>
+<article class="fix"><h3>Símbolos sem sobreposição</h3><p>As cartas ficam lado a lado com 2 px de separação. Valores, naipes e cantos deixam de ficar tapados pela carta seguinte.</p></article>
+<article class="fix"><h3>Grupos sem scroll</h3><p>Zonas laterais com 180 px no desktop, 144 px no tablet e 104 px no mobile; alturas de 240/220 px onde são necessárias.</p></article>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Layout</th><th>Viewport CSS px</th><th>DPR</th><th>Safe area L/R/B</th><th>Modo</th></tr></thead><tbody><tr><td>Desktop</td><td>1440×900</td><td>1</td><td>nenhuma</td><td><code>browser-chrome</code> removida</td></tr><tr><td>Mobile Safari</td><td>852×393</td><td>2</td><td>59/59/21</td><td><code>browser-chrome</code> mantida</td></tr><tr><td>Tablet</td><td>1024×768</td><td>1</td><td>nenhuma</td><td><code>browser-chrome</code> removida</td></tr><tr><td>PWA mobile</td><td>852×393</td><td>2</td><td>59/59/21</td><td><code>browser-chrome</code> removida</td></tr></tbody></table></div>
+<p class="muted">O Mobile Safari representa o browser com a classe <code>browser-chrome</code> num viewport sem barras de 852×393 CSS px. O PWA mobile usa o mesmo viewport sem essa classe.</p>
+</section>
+
+<section class="block" id="detalhe">
+<div class="eyebrow">2 · Detalhe ampliado</div><h2>Ronda 7 — sequências no desktop</h2>
+<p>Valores, naipes, cantos e estrela do joker ficam visíveis sem serem cortados pelas cartas vizinhas.</p>
+<a href="preview-rounds-fixed/fixed-symbols-detail.png" target="_blank" rel="noopener"><img class="detail" src="preview-rounds-fixed/fixed-symbols-detail.png" alt="Detalhe ampliado de três sequências com valores e naipes legíveis"></a>
+</section>
+
+<section class="block" id="matriz">
+<div class="eyebrow">3 · Todas as capturas</div><h2>7 rondas · Desktop, Mobile Safari, Tablet e PWA mobile</h2>
+<p class="muted">Todas as imagens são da versão corrigida, capturada sem injeções de CSS. Clicar numa imagem abre o PNG em resolução original.</p>
+<section class="round" id="ronda-1"><div class="round-heading"><div><span class="eyebrow">Ronda 1</span><h2>Mão 1 — 2 Trios</h2></div><a href="#matriz">↑ matriz</a></div><div class="shot-grid"><figure id="r1-desktop">
+      <a href="preview-rounds-fixed/r1-desktop.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r1-desktop.png" alt="Ronda 1, Desktop, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Desktop</strong><span>1440×900 CSS px · DPR 1</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r1-iphone-safari">
+      <a href="preview-rounds-fixed/r1-iphone-safari.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r1-iphone-safari.png" alt="Ronda 1, Mobile Safari, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Mobile Safari</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r1-tablet">
+      <a href="preview-rounds-fixed/r1-tablet.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r1-tablet.png" alt="Ronda 1, Tablet, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Tablet</strong><span>1024×768 CSS px · DPR 1</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r1-iphone-pwa">
+      <a href="preview-rounds-fixed/r1-iphone-pwa.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r1-iphone-pwa.png" alt="Ronda 1, PWA mobile, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>PWA mobile</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure></div></section><section class="round" id="ronda-2"><div class="round-heading"><div><span class="eyebrow">Ronda 2</span><h2>Mão 2 — 1 Trio + 1 Sequência</h2></div><a href="#matriz">↑ matriz</a></div><div class="shot-grid"><figure id="r2-desktop">
+      <a href="preview-rounds-fixed/r2-desktop.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r2-desktop.png" alt="Ronda 2, Desktop, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Desktop</strong><span>1440×900 CSS px · DPR 1</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r2-iphone-safari">
+      <a href="preview-rounds-fixed/r2-iphone-safari.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r2-iphone-safari.png" alt="Ronda 2, Mobile Safari, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Mobile Safari</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r2-tablet">
+      <a href="preview-rounds-fixed/r2-tablet.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r2-tablet.png" alt="Ronda 2, Tablet, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Tablet</strong><span>1024×768 CSS px · DPR 1</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r2-iphone-pwa">
+      <a href="preview-rounds-fixed/r2-iphone-pwa.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r2-iphone-pwa.png" alt="Ronda 2, PWA mobile, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>PWA mobile</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure></div></section><section class="round" id="ronda-3"><div class="round-heading"><div><span class="eyebrow">Ronda 3</span><h2>Mão 3 — 2 Sequências</h2></div><a href="#matriz">↑ matriz</a></div><div class="shot-grid"><figure id="r3-desktop">
+      <a href="preview-rounds-fixed/r3-desktop.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r3-desktop.png" alt="Ronda 3, Desktop, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Desktop</strong><span>1440×900 CSS px · DPR 1</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r3-iphone-safari">
+      <a href="preview-rounds-fixed/r3-iphone-safari.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r3-iphone-safari.png" alt="Ronda 3, Mobile Safari, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Mobile Safari</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r3-tablet">
+      <a href="preview-rounds-fixed/r3-tablet.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r3-tablet.png" alt="Ronda 3, Tablet, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Tablet</strong><span>1024×768 CSS px · DPR 1</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r3-iphone-pwa">
+      <a href="preview-rounds-fixed/r3-iphone-pwa.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r3-iphone-pwa.png" alt="Ronda 3, PWA mobile, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>PWA mobile</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 2 grupos por jogador · 8/8 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure></div></section><section class="round" id="ronda-4"><div class="round-heading"><div><span class="eyebrow">Ronda 4</span><h2>Mão 4 — 3 Trios</h2></div><a href="#matriz">↑ matriz</a></div><div class="shot-grid"><figure id="r4-desktop">
+      <a href="preview-rounds-fixed/r4-desktop.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r4-desktop.png" alt="Ronda 4, Desktop, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Desktop</strong><span>1440×900 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r4-iphone-safari">
+      <a href="preview-rounds-fixed/r4-iphone-safari.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r4-iphone-safari.png" alt="Ronda 4, Mobile Safari, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Mobile Safari</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r4-tablet">
+      <a href="preview-rounds-fixed/r4-tablet.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r4-tablet.png" alt="Ronda 4, Tablet, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Tablet</strong><span>1024×768 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r4-iphone-pwa">
+      <a href="preview-rounds-fixed/r4-iphone-pwa.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r4-iphone-pwa.png" alt="Ronda 4, PWA mobile, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>PWA mobile</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure></div></section><section class="round" id="ronda-5"><div class="round-heading"><div><span class="eyebrow">Ronda 5</span><h2>Mão 5 — 2 Trios + 1 Sequência</h2></div><a href="#matriz">↑ matriz</a></div><div class="shot-grid"><figure id="r5-desktop">
+      <a href="preview-rounds-fixed/r5-desktop.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r5-desktop.png" alt="Ronda 5, Desktop, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Desktop</strong><span>1440×900 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r5-iphone-safari">
+      <a href="preview-rounds-fixed/r5-iphone-safari.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r5-iphone-safari.png" alt="Ronda 5, Mobile Safari, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Mobile Safari</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r5-tablet">
+      <a href="preview-rounds-fixed/r5-tablet.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r5-tablet.png" alt="Ronda 5, Tablet, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Tablet</strong><span>1024×768 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r5-iphone-pwa">
+      <a href="preview-rounds-fixed/r5-iphone-pwa.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r5-iphone-pwa.png" alt="Ronda 5, PWA mobile, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>PWA mobile</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure></div></section><section class="round" id="ronda-6"><div class="round-heading"><div><span class="eyebrow">Ronda 6</span><h2>Mão 6 — 1 Trio + 2 Sequências</h2></div><a href="#matriz">↑ matriz</a></div><div class="shot-grid"><figure id="r6-desktop">
+      <a href="preview-rounds-fixed/r6-desktop.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r6-desktop.png" alt="Ronda 6, Desktop, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Desktop</strong><span>1440×900 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r6-iphone-safari">
+      <a href="preview-rounds-fixed/r6-iphone-safari.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r6-iphone-safari.png" alt="Ronda 6, Mobile Safari, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Mobile Safari</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r6-tablet">
+      <a href="preview-rounds-fixed/r6-tablet.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r6-tablet.png" alt="Ronda 6, Tablet, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Tablet</strong><span>1024×768 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r6-iphone-pwa">
+      <a href="preview-rounds-fixed/r6-iphone-pwa.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r6-iphone-pwa.png" alt="Ronda 6, PWA mobile, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>PWA mobile</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure></div></section><section class="round" id="ronda-7"><div class="round-heading"><div><span class="eyebrow">Ronda 7</span><h2>Mão 7 — 3 Sequências</h2></div><a href="#matriz">↑ matriz</a></div><div class="shot-grid"><figure id="r7-desktop">
+      <a href="preview-rounds-fixed/r7-desktop.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r7-desktop.png" alt="Ronda 7, Desktop, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Desktop</strong><span>1440×900 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r7-iphone-safari">
+      <a href="preview-rounds-fixed/r7-iphone-safari.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r7-iphone-safari.png" alt="Ronda 7, Mobile Safari, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Mobile Safari</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r7-tablet">
+      <a href="preview-rounds-fixed/r7-tablet.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r7-tablet.png" alt="Ronda 7, Tablet, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>Tablet</strong><span>1024×768 CSS px · DPR 1</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure><figure id="r7-iphone-pwa">
+      <a href="preview-rounds-fixed/r7-iphone-pwa.png" target="_blank" rel="noopener"><img src="preview-rounds-fixed/r7-iphone-pwa.png" alt="Ronda 7, PWA mobile, quatro jogadores com melds abertas" loading="lazy"></a>
+      <figcaption><strong>PWA mobile</strong><span>852×393 CSS px · DPR 2</span><span>4/4 jogadores · 3 grupos por jogador · 12/12 grupos visíveis</span><span>0 zonas com scroll · 0 colisões entre cartas · 0 sobreposições</span><span class="badge">sem scroll · símbolos legíveis</span></figcaption>
+    </figure></div></section>
+</section>
+
+<section class="block" id="metricas">
+<div class="eyebrow">4 · Evidência</div><h2>Métricas da matriz final</h2>
+<p><a class="metrics-link" href="preview-rounds-fixed/metrics.json" target="_blank" rel="noopener">Abrir metrics.json — 28 capturas e zonas medidas</a></p>
+</section>
+</main>
+<footer>Preview temporária de controlo visual. Estados gerados de forma determinística; contratos validados com as funções reais de validação. Não deve ser apresentada como teste manual em dispositivo físico.</footer>
+</body>
+</html>

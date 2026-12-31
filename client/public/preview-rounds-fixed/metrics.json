@@ -1,0 +1,3054 @@
+[
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r1-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 162,
+        "scrollH": 162,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 162,
+        "scrollH": 162,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 873,
+        "scrollW": 873,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 162,
+        "scrollH": 162,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 162,
+        "scrollH": 162,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 1295,
+        "scrollW": 1295,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      }
+    ]
+  },
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r1-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 615,
+        "scrollW": 615,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 913,
+        "scrollW": 913,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r1-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r1-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r2-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 162,
+        "scrollH": 162,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 162,
+        "scrollH": 162,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 873,
+        "scrollW": 873,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 162,
+        "scrollH": 162,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 162,
+        "scrollH": 162,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 1295,
+        "scrollW": 1295,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r2-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 615,
+        "scrollW": 615,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 913,
+        "scrollW": 913,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r2-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r2-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r3-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 162,
+        "scrollH": 162,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 162,
+        "scrollH": 162,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 873,
+        "scrollW": 873,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 162,
+        "scrollH": 162,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 162,
+        "scrollH": 162,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 1295,
+        "scrollW": 1295,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 160,
+        "visibleW": 160
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 160,
+        "visibleW": 160
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r3-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 615,
+        "scrollW": 615,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 913,
+        "scrollW": 913,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 130,
+        "visibleW": 130
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 130,
+        "visibleW": 130
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r3-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r3-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "totalGroups": 8,
+    "fullyVisibleGroups": 8,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 92,
+        "scrollH": 92,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 92,
+        "scrollH": 92,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r4-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 873,
+        "scrollW": 873,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 1295,
+        "scrollW": 1295,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r4-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 615,
+        "scrollW": 615,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 913,
+        "scrollW": 913,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r4-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r4-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r5-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 873,
+        "scrollW": 873,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 1295,
+        "scrollW": 1295,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r5-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 615,
+        "scrollW": 615,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 913,
+        "scrollW": 913,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r5-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r5-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r6-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 873,
+        "scrollW": 873,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 1295,
+        "scrollW": 1295,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 120,
+        "visibleW": 120
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r6-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 615,
+        "scrollW": 615,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 913,
+        "scrollW": 913,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r6-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r6-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 74,
+        "visibleW": 74
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r7-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 240,
+        "scrollH": 240,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 873,
+        "scrollW": 873,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 240,
+        "scrollH": 240,
+        "clientW": 180,
+        "scrollW": 180,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 84,
+        "scrollH": 84,
+        "clientW": 1295,
+        "scrollW": 1295,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 160,
+        "visibleW": 160
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 160,
+        "visibleW": 160
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r7-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 207,
+        "scrollH": 207,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 615,
+        "scrollW": 615,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 207,
+        "scrollH": 207,
+        "clientW": 144,
+        "scrollW": 144,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": true,
+        "clientH": 73,
+        "scrollH": 73,
+        "clientW": 913,
+        "scrollW": 913,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 130,
+        "visibleW": 130
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 130,
+        "visibleW": 130
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r7-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r7-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "totalGroups": 12,
+    "fullyVisibleGroups": 12,
+    "clippedGroups": 0,
+    "sideZones": [
+      {
+        "className": "melds-zone melds-zone-left",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "clientH": 140,
+        "scrollH": 140,
+        "scrollTop": 0
+      }
+    ],
+    "meldZones": [
+      {
+        "className": "melds-zone melds-zone-top",
+        "active": true,
+        "clientH": 43,
+        "scrollH": 43,
+        "clientW": 440,
+        "scrollW": 440,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-left",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-right",
+        "active": true,
+        "clientH": 140,
+        "scrollH": 140,
+        "clientW": 104,
+        "scrollW": 104,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me",
+        "active": false,
+        "clientH": 0,
+        "scrollH": 0,
+        "clientW": 0,
+        "scrollW": 0,
+        "overflowY": "auto",
+        "scrollTop": 0
+      },
+      {
+        "className": "melds-zone melds-zone-me-overlay",
+        "active": true,
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 734,
+        "scrollW": 734,
+        "overflowY": "auto",
+        "scrollTop": 0
+      }
+    ],
+    "scrollableMeldZones": [],
+    "cardOverlaps": [],
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 98,
+        "visibleW": 98
+      }
+    ]
+  }
+]
