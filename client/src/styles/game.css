@@ -863,3 +863,28 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
     touch-action: pan-y; /* arrasto da mesa faz scroll; só .hand-card tem none (drag) */
   }
 }
+
+/* ============================================================
+   Fase 7 — UI de contra em landscape (pedido do utilizador com
+   screenshot): o «Passo» fica mais pequeno e alinhado com a nota
+   «+ multa». Antes: nota com 17px de altura vs botão com 32px (min-
+   -height da regra D3 em pointer: coarse) e 15px de folga. Agora:
+   mesmo bordo esquerdo (calc(100% + 8px)), empilhados com 6px de
+   folga centrados no meio vertical da pilha de descarte, e o botão
+   com o peso visual da nota (fonte 10px, pill, 24px). A regra D3 de
+   32px mantém-se para todos os outros botões — aqui o utilizador
+   pediu explicitamente mais pequeno. Specificidade .discard-col
+   (0,2,0) para ganhar à regra .btn da D3 (0,1,0) e às regras
+   landscape base. Portrait/desktop inalterados.
+   ============================================================ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .discard-col .contra-note {
+    top: 50%; left: calc(100% + 8px); right: auto;
+    transform: translateY(calc(-100% - 3px));
+  }
+  .discard-col .contra-pass-btn {
+    top: 50%; left: calc(100% + 8px); right: auto; translate: 0 3px;
+    font-size: 10px; font-weight: 900; padding: 3px 12px; min-height: 24px;
+    border-radius: var(--r-pill); box-shadow: none;
+  }
+}
