@@ -73,22 +73,37 @@ cd server && npm install && npm run dev
 # Terminal 2 — frontend (Vite, usually :5173)
 cd client && npm install && npm run dev
 
-# Engine tests (304 tests at the last verified baseline, 2026-12-30; node:test)
+# Engine tests (306 tests at the last verified baseline, 2026-12-31; node:test)
 cd server && npm test
 
 # Client production build
 cd client && npm run build
 ```
 
-The count was 304 passed / 0 failed at the last verification (2026-12-30, after
-the Phase 5 suites — bot RNG, bot difficulty, expanded F1 bot AI and the
-rewritten simulation/soak suites — were added; the flip/AFK-fix baseline was
-266, the Phase 3 baseline was 240, the Phase 2 baseline was 209, the Phase 1
-baseline was 188, the Phase 0 baseline was 168, the
-pre-handoff baseline was 56). Update this count as test suites are added.
+The count was **306 passed / 0 failed** at the latest verification
+(2026-12-31). The handoff also ran `F6_SOAK_GAMES=100 node --test tests/simulation.test.js`:
+**7/7 passed**, 100 games, 700 rounds, 110,046 steps,
+12 cycle-guard endings and 0 stalls. The client build passed and the current
+`pwa-test.cjs` passed **18 checks** in production after the final correction
+and again after preview cleanup. Update this count as test suites are added.
+
+Current production assets after cleanup: `App-D7dB4wAl.js`,
+`game-DgzdD90g.css` and `game-bqZ4LKOT.js`. A local build can produce a
+different `App`/`index` hash because `VITE_SERVER_URL` is applied at build time;
+verify the deployed content and behavior rather than expecting identical hashes
+across environments.
 
 The Vite dev server allows imports from `../shared` via `client/vite.config.js`
 (`server.fs.allow`). A game requires all 4 seats filled — add bots for empty seats.
+
+## Current PWA state
+
+D8 was reverted in `a3ec7c7`: `client/public/offline.html` was deleted and
+`sw.js` returned to cache-first only for `/assets/`, without navigation
+interception. `offline.html` returns 404 in production. The current PWA test has
+18 checks, including guards against navigation interception and any reference
+to `offline.html`. Do not reintroduce offline fallback or SW versioning without
+a new explicit decision.
 
 ## Important note
 
@@ -98,13 +113,16 @@ take 30-60 seconds, and in-memory rooms are lost when the instance sleeps.
 ## Implementation handoff and final release sequence
 
 See `IMPLEMENTATION_PLAN.md` for the approved 10-phase plan and
-`NEXT_SESSION_PROMPT.md` for the autonomous new-session prompt. No phase was
-started during the documentation handoff.
+`NEXT_SESSION_PROMPT.md` for the autonomous Phase 8 prompt. Phases 0–7 are
+completed and pushed; Phase 8 has not been implemented and must start in a new
+session with explicit instruction.
 
 `window.__socket` is currently exposed unconditionally in
 `client/src/socket.js`. B7 makes it development-only in Phase 9, but only after
-migrating the 12 E2E scripts that depend on it. Confirm the inventory again in
-Phase 0 because the scripts live outside this repository.
+migrating every E2E script that depends on it. The direct inventory on
+2026-12-31 found **145 `.cjs` scripts, 41 containing `window.__socket`**. The
+scripts live outside this repository, so repeat the inventory in Phase 9 before
+changing B7.
 
 Final release order:
 

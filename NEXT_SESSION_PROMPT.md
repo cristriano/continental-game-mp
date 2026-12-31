@@ -1,21 +1,17 @@
 # Prompt autónomo para a nova sessão
 
-> **Estado (2026-12-31):** as Fases 0–6 estão concluídas, commitadas e com
-> push. Fase 6 (Refatoração estrutural e CSS) = `33c7ed0` (Ás=25) + E1 7/7
-> (`999c4e5`…`6f5c464`, drag por último; App.jsx 1593→608 linhas) + `b400b7c`
-> (E7) + `6dc74e8` (E4) + `dc63874` (E5) + `b7c56fc` (D9) + `ddc2307` (D10) +
-> follow-ups do gate `d1d2ffe`/`686bb0f`/`1297caf` + docs `189d4d8` + fixes
-> landscape `43a9f91` — **push `00daa1d..43a9f91` (18 commits) autorizado e
-> validado pelo utilizador em produção (PWA no telemóvel)**. Suite atual:
-> **306 testes do servidor verdes**. **Este prompt é para a Fase 7.** Não
-> voltar a executar as Fases 0–6; o estado real está em `IMPLEMENTATION_PLAN.md`
-> e em `TODO.md` (secção da Fase 6).
+> **Estado (2026-12-31):** as Fases 0–7 estão concluídas, commitadas e com
+> push; HEAD `b0f310a`. A Fase 7 foi aceite pelo utilizador em produção
+> («Testado, tudo ok!»). Baseline revista neste handoff: build do cliente OK,
+> **306/306 testes do servidor**, soak `F6_SOAK_GAMES=100` **7/7** (100 jogos,
+> 700 rondas, 110 046 passos, 12 cycle-guard, **0 stalls**) e PWA **18 checks**
+> antes e depois da limpeza. **Este prompt é para a Fase 8 — Memoização e
+> limpeza (E11/E6 e cleanup aprovado). A Fase 8 não foi implementada.**
 >
-> **Regra de transição de fases (decidida pelo utilizador):** as fases são
-> SEMPRE executadas em sessões diferentes. No fim desta sessão, quando o
-> utilizador disser para avançar para a Fase 8, **não a implementes aqui** —
-> prepara o prompt da Fase 8 (este ficheiro) para a sessão seguinte, com commit
-> de docs separado.
+> **Regra de transição de fases:** as fases são SEMPRE executadas em sessões
+> diferentes. No fim desta sessão, quando o utilizador disser para avançar para
+> a Fase 9, **não a implementes aqui** — prepara o prompt da Fase 9 (este
+> ficheiro) para a sessão seguinte, com commit de docs separado.
 
 Copiar todo o conteúdo abaixo da linha `---` para a nova sessão.
 
@@ -28,33 +24,32 @@ Vais trabalhar no projeto **Continental Multiplayer**, em
 em Git Bash).
 
 O utilizador aprovou um plano de 10 fases (Fases 0–9). **Nesta sessão, executa
-apenas a Fase 7 — D1, UX e spectate**. A Fase 7 é, por design, uma fase com
-**decisões a aprovar pelo utilizador antes da implementação**: o primeiro
-entregável é a **nova preview mobile D1 em 3 variantes (V1/V2/V3)** para o
-utilizador escolher — **não é código de produção** — e só depois da escolha se
-implementa o D1 mobile e os restantes IDs (D2–D8, D11, D13–D15; D12 só
-regressão). As decisões de scope (secção «Trabalho exato», ponto 2) têm de ser
-apresentadas com recomendações concretas e aprovadas **antes** de escreveres
-código de produção. No fim, apresenta o gate, os resultados, as decisões
-pendentes, uma reestimativa e **uma pequena lista de testes manuais para o
-utilizador fazer na app** (regra permanente do utilizador, `AGENTS.md`
-convenção 9). Não avanças para a Fase 8 sem nova instrução explícita do
-utilizador — e, quando ele disser para avançar, prepara o prompt da Fase 8 em
-vez de a implementar (regra de transição).
+apenas a Fase 8 — Memoização e limpeza (E11/E6 e cleanup explicitamente
+aprovado).** A Fase 8 começa por **inventário + profiler + plano de remoções
+para aprovação**, não por código de produção. Só depois de o utilizador aprovar
+os alvos exatos podes estabilizar props, memoizar ou remover código.
 
-**Não implementes a abordagem A do flip** (revelação progressiva, variante A2)
-— está escopada em `TODO.md`; o agendamento é uma decisão pendente do
-utilizador e **não faz parte da Fase 7**.
+E11 significa memoização **somente depois de props estáveis**, com profiler
+antes/depois. E6 significa remoção de código morto **somente com inventário
+seguro e âmbito aprovado**. `ContraModal`/popup e `preview.jsx` exigem
+confirmação explícita. A entrada temporária D1 pode ser removida depois da
+implementação aprovada — condição já cumprida — mas os ficheiros e a execução
+dessa remoção devem ser confirmados no gate. A preview de chat permanece
+intocável.
+
+Não avanças para a Fase 9 sem nova instrução explícita do utilizador; quando
+ele disser para avançar, prepara o prompt da Fase 9 em vez de a implementar.
+No fim, apresenta o gate, os resultados, as decisões pendentes, uma
+reestimativa, **uma pequena lista de testes manuais para o utilizador fazer na
+app** e um resumo gen-UI válido.
 
 ## Lê primeiro e preserva o estado
 
 1. Lê integralmente `AGENTS.md`, `IMPLEMENTATION_PLAN.md`, `TODO.md`,
    `NEXT_SESSION_PROMPT.md`, `README.md` e `DEPLOYMENT.md`. No plano, lê com
-   atenção: a secção «Fase 7 — D1, UX e spectate» (perto da linha 516), o
-   backlog D1–D18 (secção 4.4, em particular D1–D8/D11–D15), as Fases 8 e 9
-   (para saberes o que NÃO implementar) e os achados ainda não aprovados. No
-   TODO, lê as «Restrições que não podem ser perdidas», a secção de execução
-   da Fase 6 e a secção «Abordagem A — revelação progressiva do flip».
+   atenção as §§2.14–2.15 (estado real das Fases 6–7), o backlog E6/E11, as
+   Fases 8 e 9 e os achados não aprovados. No TODO, lê o topo, a secção da Fase
+   7, a Abordagem A do flip e as «Restrições que não podem ser perdidas».
 2. Executa:
 
    ```bash
@@ -62,113 +57,104 @@ utilizador e **não faz parte da Fase 7**.
    cd /d/Pessoal/projects/continental-game-mp && git log --oneline -8
    ```
 
-3. O repositório deve estar limpo exceto três PDFs untracked. Se encontrares
-   alterações por commitar, preserva-as e revê-as, mas não as mistures com
-   commits da Fase 7. Antes do primeiro commit, pergunta ao utilizador; sem
-   autorização, apresenta o diff e não faças commit. Não uses `git reset`,
-   `git checkout --`, `git clean` ou qualquer ação destrutiva.
+3. O HEAD de referência deste prompt é `b0f310a`. O repositório deve estar
+   limpo exceto três PDFs untracked e, eventualmente, a documentação deste
+   handoff por commitar. Se encontrares outras alterações, preserva-as e revê-as;
+   não as mistures com commits da Fase 8. Antes do primeiro commit, pergunta ao
+   utilizador; sem autorização, apresenta o diff e não faças commit. Não uses
+   `git reset`, `git checkout --`, `git clean` ou qualquer ação destrutiva.
 4. Não adiciones acidentalmente estes PDFs:
    `Auditoria-Continental-MP.pdf`, `Avaliacao-Pendente-Completa.pdf` e
    `Plano-Acao-Pendente.pdf`.
 5. Não dependas de scratchpad de sessões anteriores. Toda a informação
-   necessária está nos ficheiros do repositório acima.
+   necessária está nos ficheiros do repositório acima; confirma sempre o código
+   e os testes atuais antes de editar.
 
 ## Contexto atual verificado
 
-- Cliente React 19 + Vite; servidor Node + Express 5 + Socket.IO 4; `shared/`
-  importado pelos dois lados. O servidor é autoritativo — toda a ação (humana
-  ou de bot) é validada no servidor; uma ação de bot rejeitada é **sempre um
-  bug**.
+- Cliente React 19 + Vite 8; servidor Node + Express 5 + Socket.IO 4; `shared/`
+  importado pelos dois lados. O servidor é autoritativo — toda a ação humana ou
+  de bot é validada no servidor; uma ação de bot rejeitada é **sempre um bug**.
 - Produção: frontend https://continental-game-mp.vercel.app e backend
   https://continental-game-mp.onrender.com. **Deploy automático por
-  `git push origin main` (Vercel E Render)** — cada push dispara build nos
-  dois. **Não faças push/deploy sem autorização explícita.**
-- **O utilizador testa em PRODUÇÃO, na PWA do telemóvel.** Workflow
-  obrigatório: mudanças visuais ou verificáveis só ele consegue testar depois
-  de push autorizado; previews temporárias publicam-se em prod com **link
-  clicável completo na resposta**; após cada deploy, o utilizador **fecha
-  completamente a PWA e reabre** para carregar a nova versão (o service worker
-  só cacheia `/assets/` com hash; navegações vão sempre à rede — não é
-  preciso limpar cache). Planeia os pedidos de autorização de push com esta
-  realidade em mente.
-- Últimos commits (todos pushed): `43a9f91` (3 fixes landscape pré-existentes:
-  melds dentro da caixa do grupo, lift da seleção no landscape, descarte
-  sempre claro), `189d4d8` (docs Fase 6 + regra da lista de testes manuais),
-  `1297caf` (contractSearch determinístico), `686bb0f` (DTO com
-  `wentOutByRound`), `d1d2ffe` (CSS morto removido), `ddc2307` (D10), `b7c56fc`
-  (D9), `dc63874` (E5), `6dc74e8` (E4), `b400b7c` (E7).
-- Última baseline registada: **306 testes do servidor verdes** (304 + 2 novos
-  do contractSearch determinístico), build do cliente OK, soak
-  `F6_SOAK_GAMES=100` 7/7 com resumos idênticos em 2 corridas, E2E todos
-  verdes e **validação do utilizador em produção**. **Confirma novamente antes
-  de editar; não assumas que este prompt executou testes.**
-- **Estado estructural após a Fase 6 (não partas):** `client/src/App.jsx`
-  **608 linhas**; lógica em `client/src/hooks/` (`useSession.js`,
-  `useRoomList.js`, `useSpectate.js`, `useFlights.js`, `useAnimations.js`,
-  `useSelectors.js`, `useDrag.js`, `useTimeouts.js`, `useCountdown.js`);
-  servidor com `server/src/socket/{shared,timers,bots,handlers}.js` + entry
-  `gameSocket.js` (monta ctx + `initGameSocketModules()` — imports sem side
-  effects é um gate permanente); `shared/scoring.js` (cardPoints, **Ás=25**)
-  e `shared/ranking.js` (cascata C2) importados pelos dois lados; DTO público
-  inclui `wentOutByRound` e `finalRanking`.
-- **CSS após a Fase 6 (não partas sem regressão):** ordem de imports
-  `theme.css` → `ui.css` → `table.css` → `game.css` (último); tokens em
-  `theme.css` (incl. `--r-pill`, `--r-chip`); tiers de cartas: base 52×76,
-  landscape com altura ≤500 px e portrait ≤380 px 42×62, **D9 tablet portrait
-  601–999 px 58×86 (hand 104 px, avatar 44 px)**, tablet 1000–1399 px 58×86,
-  desktop-big ≥1400 px 72×106; **D10:** `.table-felt` com `max-width: 720px`
-  centrado em landscape curto; ghost espelha os tamanhos da mão + `scale(1.1)`.
-  Fixes de especificidade em vigor: `.melds-zone .meld-cards .card:first-child`
-  (0,4,0), `.hand .hand-card.selected/.peeked` no bloco landscape (0,3,0),
-  `.pile.discard-pile:disabled { opacity: 1 }`. Ao mexeres em CSS, respecta
-  estas especificidades — empates de spécificité com regras mais abaixo no
-  ficheiro foram a causa de 3 bugs reportados em teste manual.
-- **contractSearch (Fase 4 + follow-up):** deadline wall-clock de 100 ms em
-  produção; `server/tests/simulation.test.js` corre em **modo determinístico**
-  por orçamento de trabalho (`setContractSearchWorkBudgetForTests(200000)`) —
-  **não remover** (elimina o flake de reprodutibilidade do soak sob carga).
-- **Flip gate (A5 + follow-ups) em produção — não reimplementar nem alterar:**
-  `openingFlipPending`, rejeição `FLIP_PENDING`, ack `opening_flip_done` +
-  fallback (`FLIP_FALLBACK_MARGIN_MS` 15 s), mãos e descarte escondidos no DTO
-  durante o pending, overlay só enquanto pending, modal `seat_taken_over`
-  (C7: 3 tempos esgotados → lugar vira bot).
-- **Fase 5 (bots) em produção — não partir:** guarda de ciclos K=30
-  (`BOT_CYCLE_REPEAT_LIMIT`, evento `cycle_end`), RNG com seed por sala,
-  níveis Easy/Medium/Hard com jitter, seletor de dificuldade **custom**
-  (`client/src/ui/BotDifficultySelect.jsx`; hooks `data-bot-difficulty`,
-  `.bot-difficulty-trigger`, `.bot-difficulty-option[data-level]`; handler
-  `set_bot_difficulty`).
-- **D12 já implementado:** entrada `Ver jogo` na lista do lobby para salas
-  **em jogo**, incluindo password (`client/src/ui/NewLobby.jsx` +
-  `App.jsx`). Fase 7 = apenas regressão/E2E; não alargar a salas em lobby.
-- Inventário E2E em `D:\Pessoal\tools\browser` (72+ scripts): clássicos
-  (`flows-test.cjs`, `contra-tap-test.cjs`, `pwa-test.cjs` — **18 checks**,
-  `home-test.cjs`), do flip (`flip-gate-test.cjs` — gate **ativo**, sem
-  `FLIP_GATE_ENABLED=0`; `afk-seat-test.cjs` — servidor com
-  `FLIP_GATE_ENABLED=0 TURN_TIMEOUT_MS=4000 BOT_DELAY_MS=100`), da Fase 5
-  (`difficulty-select-test.cjs` — **13 checks**) e da Fase 6
-  (`ghost-test.cjs` — atualizado para o tier tablet de 58 px a 1280×800;
-  `fase6-shots.cjs`/`fase6-diff.cjs` — harness de pixel diffs;
-  `fase6-landscape-repro.cjs` e `fase6-touch-lift.cjs` — repro/medição de
-  landscape com toque real, úteis para regressões). **`contra-tap-test.cjs`
-  é flaky com `BOT_DELAY_MS=100`** — valida-o sempre a 650 ms ou contra
-  produção. **`room-list-test.cjs` tem 1 check stale** («sala em jogo sai da
-  lista») que contradiz a funcionalidade aprovada D12 — atualizá-lo requer
-  decisão do utilizador (ficheiro fora do repo); relevante para a regressão
-  D12 desta fase.
-- **Harness de pixel diffs da Fase 6 (reutilizável):**
-  `D:\Pessoal\tools\browser\fase6-shots.cjs [before|after|checkN] [baseUrl]`
-  e `fase6-diff.cjs [beforeDir] [afterDir]`; 5 views (home, lobby, mesa,
-  mao14, modais-roundend, modais-scoreboard) × 4 viewports (390×844, 844×390,
-  768×1024, 1280×800); shots em `D:\Pessoal\tools\browser\shots\fase6\`.
-  **Atenção:** a implementação do D1 mobile muda a face das cartas — os
-  baselines existentes ficam desatualizados nessas zonas; acorda com o
-  utilizador a allowlist de diffs antes de os usares como gate.
-- Salas de teste em produção: após um run E2E, o `leave_room` no `finally`
-  deixa a sala visível durante ~2 min (`RECONNECT_GRACE_MS`) — janelamento
-  aceite pelo utilizador.
-- A Render free tier dorme; o primeiro pedido pode demorar 30–60 s e as salas
-  em memória perdem-se.
+  `git push origin main` (Vercel E Render)**. Não faças push/deploy sem
+  autorização explícita nesse momento.
+- **O utilizador testa em PRODUÇÃO, na PWA do telemóvel.** Mudanças visuais ou
+  verificáveis só ele consegue testar depois de push autorizado; previews
+  temporárias publicam-se em prod com **link clicável completo na resposta**.
+  Depois de cada deploy, o utilizador fecha completamente a PWA e reabre para
+  carregar a nova versão. O service worker só cacheia `/assets/` com hash e não
+  interceta navegações.
+- Últimos commits de referência: `b0f310a` (removeu 233 ficheiros de quatro
+  previews autorizadas), `30fc858` (app final de melds 5/3, apenas `game.css` +
+  `Melds.jsx`), `01dd528` (preview 5/3), `a3ec7c7` (reversão D8 + scroll de
+  melds) e `35c3177` (lote D5–D15).
+- **Baseline do handoff, a confirmar novamente antes de editar:** build OK;
+  **306/306**; soak 100 **7/7** com 100 jogos, 700 rondas, 110 046 passos, 12
+  cycle-guard e 0 stalls; matriz de produção das 7 rondas e dos sete cenários
+  de melds; PWA 18 checks depois da correção e novamente depois da limpeza.
+  Não alegues que este prompt executou esses testes.
+- **T06:** o TODO antigo deixava o gate como pendente documental. O utilizador
+  já tinha testado a app final e dado aceite manual antes deste handoff; neste
+  handoff foram repetidos build/suite/soak/matriz/PWA. O batch E2E/pixel diffs
+  histórico não foi todo repetido no handoff;
+  não o apresentes como executado agora. A nova sessão deve confirmar a
+  baseline e as regressões aplicáveis antes de alterar código.
+- Estrutura atual: `client/src/App.jsx` **742 linhas**, `game.css` **1097**,
+  `Melds.jsx` **51**; servidor com `server/src/socket/{shared,timers,bots,handlers}.js`
+  + entry `gameSocket.js`. `shared/scoring.js` (Ás=25) e `shared/ranking.js`
+  são importados pelos dois lados. Assets de produção após limpeza:
+  `App-D7dB4wAl.js`, `game-DgzdD90g.css`, `game-bqZ4LKOT.js`. O hash `App` local
+  pode diferir por `VITE_SERVER_URL` ser aplicado em build-time; verifica
+  conteúdo/comportamento, não apenas igualdade de hash entre ambientes.
+- **D1 está implementada:** V1 mobile + proposta A desktop em `0de085b`, com
+  rank + naipe nos cantos e pip central. A proposta B continua rejeitada. A
+  entrada `previewD1` continua no build e a página está viva, mas a revisão
+  independente assinalou comentários stale sobre a produção; confirma-os antes
+  de propor remoção.
+- **D4 foi cancelado:** sem toasts novos nem announcements `aria-live`; mantém-se apenas o toast de link com `role="status"`. Não repropor D4.
+- **D8 foi revertido em `a3ec7c7`:** esse commit apagou `client/public/offline.html`
+  e removeu a intercetação de navegações do `sw.js` porque partia o recolher das
+  barras no iOS. Estado atual: `offline.html` 404, `sw.js` cache-first apenas de
+  `/assets/`, sem navegações intercetadas. O `pwa-test.cjs` atual tem **18
+  checks**, incluindo guardas contra navegações intercetadas e referências a
+  `offline.html`. Não reintroduzir offline/SW versioning sem nova decisão.
+- **Melds (não partir):** sequências mostram no máximo 5 cartas e trios 3 antes
+  de overflow; `needsScroll` ativa acima de 5/3. Scroll nativo apenas dentro do
+  `.meld-cards` do grupo marcado, nunca em `.melds-zone`; labels/vizinhos ficam
+  imóveis e a última carta tem de ficar totalmente visível no fim. Sobreposição
+  entre cartas só é aceite se valor e naipe continuarem legíveis.
+- **E11 estado atual:** `PlayingCard.jsx` já usa `memo` (linha 58) e `App.jsx`
+  tem `useMemo` em `positions` (linha 372), mas existem closures/objetos inline
+  e handlers que criam props instáveis. Não presumas que a pré-condição de props
+  estáveis está cumprida nem faças memoização global.
+- **E6/popup estado atual:** `CONTRA_MODE = "tap"` em `shared/constants.js:42`.
+  `ContraModal` continua importado/renderizado condicionalmente em `App.jsx` e
+  definido em `GameModals.jsx`; o motor e `RulesModal` também têm ramos popup.
+  Uma remoção tem de decidir o destino da flag, dos ramos do motor, dos textos e
+  dos testes — não é apenas apagar um componente.
+- **Previews/entradas atuais:** `client/vite.config.js` tem inputs `index`,
+  `preview` e `previewD1`. `client/preview.html` + `src/preview.jsx` montam a App
+  real e a revisão encontrou um ErrorBoundary inline duplicado do E12; confirma
+  no inventário. A entrada D1 usa `preview-d1.html` + `src/preview-d1.jsx` +
+  `styles/preview-d1.css`.
+- **Cleanup de salas:** `startCleanup()` existe desde a Fase 0, mas
+  `registerCleanupTask("room-sweep")` continua a ser executado no import em
+  `server/src/rooms/roomManager.js:67`; há também registo de cleanup no socket.
+  `server/src/socket/timers.js` mantém `turnTimers`, `flipFallbackTimers` e
+  `disconnectTimers`, sem cleanup no reap. Estas alterações **não estão
+  aprovadas por omissão**.
+- Inventário E2E direto em 2026-12-31: **145 scripts `.cjs`, 41 com
+  `window.__socket`**, em `D:\Pessoal\tools\browser` (fora do repo). Recontar na
+  Fase 9 antes de B7. Issues históricas stale/flaky (`layout-test`,
+  `melds-e2e`, `multiroom-test`, RNG de `ux-fixes-test`, `drag-anim-test` TEST 2)
+  não são regressões novas; não as persigas sem pedido, mas regista qualquer
+  falha nova com evidência.
+- D12 está implementada para salas em jogo, incluindo password: apenas
+  regressão. Flip gate, bots/dificuldade, Fases 5/6, drag unificado e
+  `contractSearch` determinístico nos testes são comportamentos a preservar. A
+  Render free tier dorme; o primeiro pedido pode demorar 30–60 s e as salas em
+  memória perdem-se.
 
 ## Instruções obrigatórias de trabalho
 
@@ -176,45 +162,43 @@ utilizador e **não faz parte da Fase 7**.
 - Segue `AGENTS.md`, incluindo a hierarquia de instruções e a leitura dos
   ficheiros/testes antes de editar.
 - Antes de começares, cria um run `paseo-progress` chamado
-  `Fase 7 — D1, UX e spectate`, com tickets para baseline, leitura dos alvos,
-  decisões de scope e aprovação do utilizador, previews D1 V1/V2/V3 e
-  aprovação da variante, implementação por ID (D1, D2–D8, D11, D13–D15, D12
-  regressão), regressões E2E e gate final. Mantém tickets e ticker
-  atualizados e fecha o run no fim.
-- Usa gen-ui para resumos de trabalho. **Formato que compila:**
-  `Card("título", [filhos])`, `Text("texto", tone?)`, `Row([filhos])`,
-  `Icon("nome")`; os filhos de um `Card` são componentes ou strings (arrays de
-  componentes funcionam); o top-level só aceita componentes ou texto —
-  **nunca objetos/arrays soltos**; `Item`/`ListItem` **não existem**; `Row`
-  recebe um único argumento (array de filhos). Regras: aspas duplas normais em
-  todas as strings, zero backslashes, zero emojis, zero aspas simples dentro
-  de strings, zero `+` no título de um `Card`; evita `Choice`; blocos abaixo
-  de 20 000 caracteres. Se um bloco falhar, envia texto simples e corrige o
-  formato.
+  `Fase 8 — Memoização e limpeza`, com tickets para baseline, profiler E11,
+  inventário E6/previews, decisões e aprovação do utilizador, implementação por
+  alvo aprovado, regressões e gate final. Mantém tickets/ticker atualizados e
+  fecha o run no fim.
+- Usa gen-UI para resumos. **Formato que compila:** `Card("título", [filhos])`,
+  `Text("texto", tone?)`, `Row([filhos])`, `Icon("nome")`; os filhos de um
+  `Card` são componentes ou strings (arrays de componentes funcionam); o
+  top-level só aceita componentes ou texto — **nunca objetos/arrays soltos**;
+  `Item`/`ListItem` **não existem**; `Row` recebe um único argumento (array de
+  filhos). Regras: aspas duplas normais em todas as strings, zero backslashes,
+  zero emojis, zero aspas simples dentro de strings, zero `+` no título de um
+  `Card`; evita `Choice`; blocos abaixo de 20 000 caracteres. Se um bloco
+  falhar, envia texto simples e corrige o formato.
 - Testes E2E em foreground com timeout. Servidores de longa duração só em
-  background processes, lendo output e parando-os no fim.
+  background processes, lendo a saída e parando-os no fim.
 - Em cada comando Git Bash: `export PATH="$PATH:/c/Program Files/nodejs"` e usar
   `npm.cmd`.
 - Não reintroduzas HTML5 drag/drop. Ordem CSS: `theme.css`, `ui.css`,
   `table.css`, `game.css` por último. Novos tiers/media queries no FIM de
-  `game.css`; media queries não adicionam spécificité — verifica empates com
-  regras posteriores no mesmo ficheiro.
-- Preserva os hooks E2E: `data-phase`, `data-contra-decider`, `data-contra-role`,
-  `data-card-id`, `data-hand-idx`, `data-meld-player-id`,
-  `data-meld-group-index`, `data-table-drop`, `data-my-melds`,
-  `data-player-seat`, `data-bot-difficulty`, `.bot-difficulty-trigger`,
-  `.bot-difficulty-option[data-level]`, `[data-discard-drop]` — e quaisquer
-  que adicionares para D2–D15 (documenta-os em `AGENTS.md`).
-- **Textos de UI:** ao mudar labels visíveis, atualiza com `sed` todos os
-  scripts em `D:\Pessoal\tools\browser\*.cjs` que referenciem esses textos
-  (regra fixa do utilizador em `AGENTS.md`).
+  `game.css`; media queries não adicionam spécificité.
+- Preserva os hooks E2E: `data-phase`, `data-contra-decider`,
+  `data-contra-role`, `data-card-id`, `data-hand-idx`, `data-meld-player-id`,
+  `data-meld-group-index`, `data-meld-type`, `data-meld-scroll`,
+  `data-table-drop`, `data-my-melds`, `data-player-seat`,
+  `data-bot-difficulty`, `.bot-difficulty-trigger`,
+  `.bot-difficulty-option[data-level]`, `[data-discard-drop]`,
+  `data-testid="opening-flip-overlay"`, `data-testid="seat-taken-over-modal"` e
+  `data-testid="confirm-leave-modal"` — e quaisquer que adicionares, documentando-os
+  em `AGENTS.md`.
+- **Textos de UI:** ao mudar labels visíveis, atualiza todos os scripts em
+  `D:\Pessoal\tools\browser\*.cjs` que referenciem esses textos.
 - Mudanças visuais que o utilizador quer aprovar: preview temporária publicada
-  em prod com **link clicável completo na resposta** (precisa de autorização
-  de push nesse momento); commit final só após aprovação; preview removida no
-  commit de limpeza depois da aprovação.
-- **Regra permanente (convenção 9 do `AGENTS.md`):** no gate final, além do
-  resumo, envia **uma pequena lista de testes manuais para o utilizador fazer
-  na app** (checklist curta e concreta, cobrindo o que mudou na fase).
+  em prod com **link clicável completo na resposta** (precisa de autorização de
+  push nesse momento); commit final só após aprovação; remoção apenas no cleanup
+  autorizado.
+- **Regra permanente:** no gate final, além do resumo, envia **uma pequena lista
+  de testes manuais para o utilizador fazer na app**, cobrindo o que mudou.
 
 ## Comandos base
 
@@ -224,7 +208,7 @@ cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd test
 cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run build
 ```
 
-Soak (baseline e regressão — determinístico por orçamento de trabalho):
+Soak (baseline e regressão):
 
 ```bash
 cd /d/Pessoal/projects/continental-game-mp/server && F6_SOAK_GAMES=100 node --test tests/simulation.test.js
@@ -232,184 +216,202 @@ cd /d/Pessoal/projects/continental-game-mp/server && F6_SOAK_GAMES=100 node --te
 
 Recipe E2E local: servidor com `BOT_DELAY_MS=100` e todos os
 `RATE_LIMIT_*_PER_MIN=200`; para testes de timeout adiciona `TURN_TIMEOUT_MS`
-pequeno; para os workflows antigos do flip adiciona `FLIP_GATE_ENABLED=0` (o
-`flip-gate-test.cjs` precisa do gate **ativo**, ou seja, sem essa env); cliente
-com `npm.cmd run preview -- --host 127.0.0.1 --port 5173 --strictPort`
-(`flows-test.cjs` tem `http://localhost:5173/` hardcoded); scripts em
-foreground com `timeout`; parar ambos no fim. **`contra-tap-test.cjs`: corre a
-`BOT_DELAY_MS=650`** (a 100 ms é flaky por culpa do script, não do produto).
+pequeno; para workflows antigos do flip adiciona `FLIP_GATE_ENABLED=0` (o
+`flip-gate-test.cjs` precisa do gate **ativo**, sem essa env); cliente com
+`npm.cmd run preview -- --host 127.0.0.1 --port 5173 --strictPort` após build;
+scripts em foreground com `timeout`; parar ambos no fim.
+**`contra-tap-test.cjs`: corre a `BOT_DELAY_MS=650`**.
 
 Chrome: `C:\Program Files\Google\Chrome\Application\chrome.exe`.
 Puppeteer: `D:\Pessoal\tools\browser\node_modules\puppeteer-core`.
 Screenshots: `D:\Pessoal\tools\browser\shots\`.
 
-## Trabalho exato da Fase 7
+## Trabalho exato da Fase 8
 
-### 1. Baseline antes de alterações
+### 1. Baseline e inventário antes de alterações
 
-- Executa os testes do servidor (**306**) e o build do cliente e regista os
-  resultados reais. Corre o soak `F6_SOAK_GAMES=100` e regista o resultado real.
-- Lê integralmente os alvos: `client/src/preview-d1.jsx`,
-  `client/preview-d1.html`, `client/src/styles/preview-d1.css`,
-  `client/vite.config.js` (input `previewD1`), `client/src/ui/PlayingCard.jsx`,
-  `client/src/ui/Hand.jsx`, `client/index.html`, `client/public/sw.js`,
-  `client/src/main.jsx`, e os componentes alvo de D2–D15 (modais, toasts,
-  botões, `NewLobby.jsx`, claim de lugares em `App.jsx`/servidor).
+- Executa os testes do servidor (**306 + novos**, se existirem), build do cliente
+  e soak `F6_SOAK_GAMES=100`; regista os resultados reais.
+- Reconta os scripts E2E e os que usam `window.__socket`; não uses os números
+  antigos sem verificação.
+- Lê integralmente os alvos antes de os propor: `client/src/App.jsx`,
+  `client/src/ui/PlayingCard.jsx`, `Hand.jsx`, `Melds.jsx`,
+  `GameModals.jsx`, `client/src/preview.jsx`, `client/src/preview-d1.jsx`,
+  `client/src/styles/preview-d1.css`, `client/preview.html`,
+  `client/preview-d1.html`, `client/vite.config.js`, `client/src/main.jsx`,
+  `client/src/ErrorBoundary.jsx`, `client/src/socket.js`,
+  `client/public/sw.js`, `shared/constants.js`, os ramos popup de
+  `server/src/engine/gameEngine.js`, `server/src/rooms/roomManager.js`,
+  `server/src/socket/timers.js`, `server/src/cleanup.js` e os testes afetados.
+- Produz um inventário com `ficheiro:linha`, imports/referências, props e
+  efeito de cada candidato. Não uses «parece morto» como prova de remoção.
 
 ### 2. Decisões a aprovar ANTES de código de produção
 
-Apresenta ao utilizador, em PT-PT, com recomendações concretas, e obtém a
-aprovação **antes** de escrever código de produção:
+Apresenta ao utilizador, em PT-PT, com recomendações concretas e obtém aprovação
+**antes** de estabilizar props, memoizar ou remover código:
 
-1. **D1 mobile — variantes de preview.** Recomendação: criar as 3 variantes
-   do plano (V1: índice só no canto, pip escondido; V2: só rail de 14 px, sem
-   naipe no canto; V3: índice bottom-left, sem naipe no canto superior, pip
-   escondido), cada uma com **exatamente um indicador de naipe por faixa
-   visível**, e publicá-las em prod para o utilizador escolher no telemóvel
-   (precisas de autorização de push nesse momento). Testar nas previews: rank
-   10, primeira/do meio/última carta, seleção, rotação, threshold e os quatro
-   casos reais; preferir media queries com scope em vez de flag JS compact
-   (evita threshold flapping). Desktop mantém a proposta A. **Só depois da
-   escolha se implementa o D1 mobile.**
-2. **D8 — offline fallback:** fallback simples sem versionamento do SW
-   (recomendado) vs incluir versionamento/update do service worker (achado
-   separado — só com aprovação explícita).
-3. **Pixel diffs para as mudanças visuais do D1:** reutilizar o harness da
-   Fase 6 com baseline novo e allowlist acordada (as faces das cartas mudam —
-   define com o utilizador quais views/viewports podem ter diferenças).
-4. **room-sweep** (`roomManager.js:67`, side effect de módulo): manter
-   parqueado para o scope E10/Fase 8 (recomendado) ou encaixar nesta fase —
-   decisão registada do utilizador no gate da Fase 6.
-5. **room-list-test.cjs (fora do repo):** atualizar o check stale que
-   contradiz D12 (recomendado, para a regressão D12 ficar limpa) ou manter —
-   decisão do utilizador.
+1. **E11 — alvos e estabilização de props.** Recomendação: medir primeiro e
+   propor apenas os componentes com custo demonstrado; preservar o `memo` de
+   `PlayingCard` e o `useMemo` existente. Decide quais props serão estabilizadas
+   e em que componentes, sem `memo`/`useCallback` global. Se o profiler não
+   justificar mudança, apresenta um relatório de não alteração para aprovação em
+   vez de memoizar por omissão.
+2. **`ContraModal`/popup.** Recomendação: **manter** enquanto não houver uma
+   decisão explícita que cubra cliente, motor, `RulesModal`, flag e testes. Se o
+   utilizador aprovar remoção, decide expressamente se remove só o modal cliente
+   ou também o ramo popup do motor + `CONTRA_MODE` + textos/testes/documentação.
+3. **`preview.jsx`/`preview.html` + input `preview`.** Confirmação explícita
+   obrigatória. Inventaria o ErrorBoundary duplicado e todas as referências;
+   só remove se o utilizador confirmar que a entrada já não é necessária.
+4. **Entrada D1.** A implementação V1 já foi aprovada e validada. Recomendação:
+   remover, após confirmação no gate, `client/preview-d1.html`,
+   `client/src/preview-d1.jsx`, `client/src/styles/preview-d1.css` e o input
+   `previewD1` de `client/vite.config.js`, porque a página está stale e a
+   funcionalidade estar em produção. Depois de push autorizado, exigir 404 da
+   página e app intacta.
+5. **Outras previews estáticas.** Inventaria e decide por ficheiro:
+   `diag-viewport.html`, `preview-announcements.html`,
+   `preview-compact-landscape.html`, `preview-d2d3.html`,
+   `preview-landscape-fix.html` e `preview-popup.html`. A de announcements está
+   ligada a D4 cancelado, mas isso **não autoriza** apagá-la automaticamente.
+   `preview-chat.html` fica intocável. As quatro previews removidas em `b0f310a`
+   não devem ser processadas novamente.
+6. **Room-sweep/timers/SW/offline/flip A.** Recomendação: manter fora da Fase 8.
+   Não mexer no registro de room-sweep, nos mapas `turnTimers`/
+   `flipFallbackTimers`/`disconnectTimers`, no SW/offline ou na abordagem A do
+   flip sem uma decisão separada que defina scope, testes e gate.
+7. **Pixel diffs/regressão visual.** Acorda baseline nova e allowlist antes de
+   usar o harness antigo: os baselines da Fase 6 estão desatualizados por D1 e
+   pelas mudanças da Fase 7. Remoção de previews não deve alterar um píxel da
+   app; qualquer diferença fora da allowlist bloqueia o gate.
 
-Se o utilizador alterar alguma recomendação, segue a decisão dele e regista-a
-no `TODO.md` no commit de docs da fase.
+Regista cada decisão no `TODO.md` no commit de docs da fase. Se o utilizador
+alterar uma recomendação, segue a decisão dele.
 
-### 3. Implementação por ID (só depois das aprovações)
+### 3. Implementação por alvo (só depois das aprovações)
 
-- **D1 mobile:** implementa a variante escolhida pelo utilizador; desktop A
-  inalterado (rank + naipe nos dois cantos + pip central). Cobre rank 10,
-  primeira/do meio/última carta, seleção, rotação, threshold e os quatro casos
-  reais. A proposta B atual (naipes sobrepostos) está rejeitada — não a
-  reimplementes.
-- **D2** contraste WCAG AA (verifica com axe); **D3** alvos de toque de 44 px;
-  **D4** toast de sucesso + `aria-live`; **D5** modais acessíveis (foco,
-  Escape, `aria-modal`); **D6** reduced motion (`prefers-reduced-motion`);
-  **D7** `lang` e `color-scheme` em `client/index.html` (atenção: o fix
-  `316ae91` do popup nativo já mexe em color-scheme — não duplicar nem
-  partir); **D8** offline fallback conforme aprovado; **D11** claim apenas de
-  lugares genuinamente vazios — proteger lugares humanos ligados **ou
-  desligados** (atenção à interação com C7/`seat_taken_over` e com o
-  `claimSeat` existente; nunca takeover indevido de lugar humano); **D13**
-  confirmação de saída; **D14** indicador de disconnect; **D15** consistência
-  de badges.
-- **D12:** apenas regressão — E2E da entrada `Ver jogo` existente para salas
-  em jogo, incluindo password; não reimplementar nem alargar a lobby.
-- **Spectate:** E2E de spectate verde (faz parte do gate).
+- **E11:** executa o profiler antes, estabiliza apenas as props aprovadas,
+  aplica memoização dirigida e repete exatamente a mesma medição depois. Regista
+  números, metodologia e efeitos colaterais. Se não houver benefício ou as props
+  continuarem instáveis, para e documenta; não escales o refactor.
+- **E6:** um alvo por commit. Faz grep de imports/referências antes e depois,
+  remove apenas o aprovado, atualiza inputs Vite/imports/testes/documentação e
+  confirma build sem entradas órfãs. Não apagues pastas inteiras por analogia.
+- **D1/previews:** remove apenas os ficheiros autorizados; confirma que `dist/`
+  já não contém as entradas removidas e que `index.html`/app não foram alterados.
+- **Popup, se aprovado:** atualiza em conjunto `App.jsx`, `GameModals.jsx`,
+  motor, `RulesModal`, `CONTRA_MODE`, testes e `AGENTS.md`, conforme a decisão.
+  Corre `contra-tap-test.cjs` a 650 ms e os testes do ramo que tiveres alterado.
+- Não implementes room-sweep/timer maps, SW versioning/offline, abordagem A do
+  flip, chat, B7/B9 ou expansão de D12 sem uma autorização separada que mude
+  explicitamente este scope.
 
 ### 4. Regressões obrigatórias
 
 - Suite completa verde (**306 + novos**) + build do cliente + soak
   `F6_SOAK_GAMES=100`.
-- **WCAG/axe** nas telas alteradas (D2/D5).
-- E2E: `flows-test.cjs` OK (recipe com `FLIP_GATE_ENABLED=0`);
-  `flip-gate-test.cjs` com gate **ativo**; `contra-tap-test.cjs` **a 650 ms**;
-  `afk-seat-test.cjs` se mexeres em timers (servidor com
-  `FLIP_GATE_ENABLED=0 TURN_TIMEOUT_MS=4000 BOT_DELAY_MS=100`);
-  `difficulty-select-test.cjs` 13/13 se mexeres no lobby/seletor;
-  `home-test.cjs`; `pwa-test.cjs` **18 checks** (D7/D8 tocam em
-  `index.html`/`sw.js`/`main.jsx`); suites de drag (`drag-unified-test.cjs`,
-  `drag-anim-test.cjs`, `ghost-test.cjs`) e contra verdes; E2E de spectate
-  incl. D12.
-- Pixel diffs nas views acordadas, com diferenças limitadas à allowlist
-  aprovada (D1 e restantes mudanças visuais intencionais).
-- Em produção (após push autorizado): `pwa-test.cjs`, `home-test.cjs`,
-  `contra-tap-test.cjs`, `flip-gate-test.cjs` e `difficulty-select-test.cjs`
-  contra a URL de produção.
+- Profiler antes/depois com números e props estáveis antes de memoizar; pixel
+  diffs apenas na baseline/allowlist aprovadas, com zero diferenças fora dela.
+- E2E afetados: `flows-test.cjs`, `home-test.cjs`, `flip-gate-test.cjs` com gate
+  **ativo**, `afk-seat-test.cjs` se mexeres em timers, `difficulty-select-test.cjs`
+  (13 checks atuais), `contra-tap-test.cjs` a 650 ms, drag
+  (`drag-unified-test.cjs`, `drag-anim-test.cjs`, `ghost-test.cjs`), spectate
+  incluindo D12 e `pwa-test.cjs` **18 checks** contra preview local.
+- Se mexeres em cleanup/timers (só com scope separado), acrescenta o gate E7 de
+  imports sem side effects e os testes de timers afetados.
+- Em produção, após push autorizado: app 200 e assets esperados; 404 apenas das
+  páginas cuja remoção foi aprovada; `preview-chat.html` 200; `offline.html` 404;
+  PWA 18 checks. **Testes que criam salas em produção só com autorização
+  explícita nesse momento**; caso contrário, corre-os localmente e faz apenas
+  smoke read-only em produção.
+- Regista qualquer flake/stale test com prova de pré-existência antes de o
+  classificar como não bloqueante; não persigas issues antigas sem pedido.
 
-## Gate final da Fase 7
+## Gate final da Fase 8
 
 Só considera a fase pronta quando:
 
-- Baseline real registado (306 testes, build, soak) antes de editar.
-- Decisões de scope aprovadas pelo utilizador antes da implementação
-  (variante D1, D8, allowlist de pixel diffs, room-sweep, room-list-test).
-- **Variante D1 aprovada explicitamente** e implementada; D2–D8/D11/D13–D15
-  implementados conforme aprovado; D12 apenas regressão.
-- **WCAG/axe verde**; E2E de spectate incl. D12 verde; **18 checks PWA**
-  verdes; suites de drag/contra verdes.
-- Suite verde + build + soak + E2E de regressão verdes (incl. flip gate).
-- Pixel diffs limitados às mudanças intencionais aprovadas.
-- Apresentas resultados, decisões pendentes, reestimativa e **a lista de
-  testes manuais na app**; commit só com autorização explícita do utilizador.
+- Baseline real registado antes de editar (suite, build, soak e inventário E2E).
+- Decisões E11/E6/previews aprovadas pelo utilizador antes da implementação.
+- Profiler antes/depois com números; props estáveis antes de memoizar; benefício
+  demonstrado ou relatório de não alteração aprovado.
+- Inventário E6 com referências e aprovação por alvo; zero remoções não
+  autorizadas; `ContraModal`/popup tratado no cliente, motor, regras e testes se
+  tiver sido aprovado.
+- Suite + build + soak + E2E + PWA verdes; pixel diffs dentro da allowlist.
+- Build sem as entradas removidas; app e chat intactos em produção; 404 apenas
+  das páginas autorizadas.
+- Documentação atualizada com o estado real, resultados, decisões pendentes,
+  reestimativa e **checklist de testes manuais na app**; resumo gen-UI válido.
+- Commits somente com autorização explícita do utilizador.
 
 ## Plano futuro — não implementes agora
 
-| Fase | Scope |
+| Fase/tema | Scope |
 |---|---|
-| 8 | E11/E6 e cleanup aprovado; remoção da entrada temporária D1 após implementação aprovada; preview de chat mantém-se enquanto o chat estiver adiado |
-| 9 | Migração dos 12 scripts `window.__socket`, B7/B9, CORS fail-closed e release final |
-| — | **Abordagem A do flip** (revelação progressiva, variante A2 recomendada): escopada em `TODO.md`, agendamento pendente do utilizador — não implementes nesta sessão |
-| — | **room-sweep** (`roomManager.js:67`): parqueado para o scope E10/Fase 8 salvo decisão em contrário |
+| 9 | Recontar e migrar os scripts `window.__socket` (41 em 2026-12-31); depois B7 development-only; confirmar `CLIENT_ORIGIN`; B9 fail-closed no mesmo deploy; health checks sem `Origin`; release completo e rollback |
+| Abordagem A do flip | Escopada em `TODO.md`, variante A2 recomendada, mas **por agendar e fora da Fase 8 sem decisão expressa** |
+| Chat G4 | Adiado; `preview-chat.html` intocável |
+| Room-sweep/timer maps/SW versioning/offline | Não aprovados por omissão; exigem decisão, scope e gate próprios |
 
 Restrições que deves preservar desde já:
 
-- **Chat G4:** não implementes. A preview de chat permanece intocável.
+- **Chat G4:** não implementes; preview de chat intocável.
 - **Abordagem A do flip:** não implementes nesta sessão.
-- **B7/B9:** não atives agora. Na Fase 9, migrar primeiro os scripts
+- **B7/B9:** não atives agora. Na Fase 9, migrar primeiro todos os scripts
   `window.__socket`, depois limitar o socket a development; confirmar
   `CLIENT_ORIGIN` e só então ativar CORS fail-closed no mesmo deploy.
-- **Flip gate e fixes do flip/AFK:** não reimplementes nem alteres os
-  comportamentos em produção.
-- **Fase 5 (bots/seletor) e Fase 6 (hooks, socket modular, shared/, tiers
-  D9/D10, fixes landscape):** não partas — corre as regressões
-  correspondentes se mexeres nesses ficheiros.
+- **D4/D8:** não reintroduzir toasts/announcements, offline fallback ou SW
+  versioning sem nova decisão.
+- **Flip gate, bots e Fases 5/6:** não partas; corre as regressões correspondentes
+  se mexeres nesses ficheiros.
 - **D12:** não alargar a salas em lobby sem nova decisão.
-- **E6:** `ContraModal`/popup e `preview.jsx` só com confirmação explícita
-  (E6 é da Fase 8).
-- **E10:** cleanup de `turnTimers`/`disconnectTimers` por sala continua
-  **não aprovado**; o room-sweep está parqueado salvo decisão.
+- **E6:** nenhuma remoção sem inventário e confirmação explícita; popup inclui
+  motor e `RulesModal` na decisão.
+- **E10/timers:** não faças cleanup de room-sweep ou dos mapas de timers sem
+  scope próprio aprovado.
 - **A15:** teclado fora de scope; toque e rato apenas.
-- Achados não aprovados — versionamento do cache do SW (salvo aprovação no
-  D8), privacidade da room list, performance CSS, zoom/tipografia/
-  `pendingAction` e CI — exigem decisão separada; não os adicionar
-  silenciosamente.
+- Achados não aprovados — timer-map cleanup, SW versioning, privacidade da room
+  list, performance CSS, zoom/tipografia/`pendingAction` e CI — exigem decisão
+  separada; não os adicionar silenciosamente.
 - **Transição de fases:** no fim, quando o utilizador disser para avançar,
-  **prepara o prompt da Fase 8** (este ficheiro) com commit de docs separado —
-  não implementes a Fase 8 nesta sessão (regra registada em `AGENTS.md`).
+  **prepara o prompt da Fase 9** (este ficheiro) com commit de docs separado —
+  não implementes a Fase 9 nesta sessão.
 
-## Previews temporárias
+## Previews atuais e cleanup
 
-- D1: https://continental-game-mp.vercel.app/preview-d1.html
-  — ficheiros `client/preview-d1.html`, `client/src/preview-d1.jsx`,
-  `client/src/styles/preview-d1.css` e input `previewD1` em
-  `client/vite.config.js` (commit `aae3bcd`). **Esta fase vai criar as
-  variantes V1/V2/V3** — decide com o utilizador se são ficheiros novos ou um
-  seletor de variante na preview existente, e apresenta os links clicáveis.
-  A remoção da entrada temporária D1 é da **Fase 8**, depois da implementação
-  aprovada — não a removas agora.
-- Chat: https://continental-game-mp.vercel.app/preview-chat.html
-  — `client/public/preview-chat.html`. **Intocável** enquanto o chat estiver
-  adiado.
+Estado verificado em 2026-12-31 (reconfirmar antes de remover):
+
+- HTTP 200: `preview.html`, `preview-d1.html`, `diag-viewport.html`,
+  `preview-announcements.html`, `preview-compact-landscape.html`,
+  `preview-d2d3.html`, `preview-landscape-fix.html`, `preview-popup.html` e
+  `preview-chat.html`.
+- HTTP 404 após `b0f310a`: `preview-rounds.html`, `preview-rounds-fixed.html`,
+  `preview-melds-scroll.html` e `preview-melds-5-3.html`.
+- HTTP 404 após `a3ec7c7`: `offline.html`.
+
+A remoção da entrada D1 está prevista no plano, mas deve ser confirmada no gate.
+Todas as outras remoções exigem decisão por ficheiro. **Chat permanece
+intocável.**
 
 ## Commits — só depois do gate e com autorização explícita
 
-Não faças commit durante a execução se não tiveres autorização. Não mistures
-ficheiros de documentação de handoff com trabalho da Fase 7. Sem autorização,
-apresenta o diff e deixa tudo por commitar. Quando um commit for autorizado, usa
-`git add` com caminhos explícitos (inclui ficheiros NOVOS untracked) e verifica:
+Não faças commit durante a execução se não tiveres autorização nesse passo. Não
+mistures ficheiros de documentação de handoff com trabalho da Fase 8. Sem
+autorização, apresenta o diff e deixa tudo por commitar. Quando um commit for
+autorizado, usa `git add` com caminhos explícitos (inclui ficheiros NOVOS
+untracked) e verifica:
 
 ```bash
 git diff --cached --name-only | grep -i zone
 ```
 
-Formato obrigatório:
+Nunca adiciones os três PDFs. Formato obrigatório:
 
 ```bash
 git commit -m "$(cat <<'EOF'
-Fase 7: descrição concreta da mudança
+Fase 8: descrição concreta da mudança
 
 Generated by Mistral Vibe.
 Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
@@ -417,33 +419,31 @@ EOF
 )"
 ```
 
-Não faças push/deploy sem autorização explícita (lembra: cada push dispara
-deploy automático na Vercel E na Render; o utilizador testa na PWA do
-telemóvel em produção). Não faças ações destrutivas.
+Não faças push/deploy sem autorização explícita (cada push dispara deploy
+automático na Vercel E na Render). Não faças ações destrutivas, force push ou
+reescrita de histórico.
 
 ## Entrega esperada no fim
 
 Apresenta em PT-PT:
 
 1. O que foi realmente executado e os comandos/resultados (baseline, soak,
-   axe/WCAG, E2E com números, pixel diffs com números).
-2. As decisões de scope aprovadas (e quais recomendações foram alteradas pelo
-   utilizador) — em particular a **variante D1 escolhida**.
-3. O resultado do gate: D1 aprovado, WCAG/axe, spectate incl. D12, 18 checks
-   PWA, drag/contra, pixel diffs dentro da allowlist.
+   profiler antes/depois, E2E com números e pixel diffs com números).
+2. As decisões de scope aprovadas e quais recomendações foram alteradas pelo
+   utilizador — em particular alvos E11 e cada remoção E6/preview.
+3. O resultado do gate: props estáveis, profiler, regressões, PWA, build sem
+   entradas removidas e estado HTTP da app/chat/páginas removidas.
 4. Problemas encontrados fora de scope e decisões necessárias.
-5. Reestimativa e confirmação de que o gate da Fase 7 passou, ou bloqueios
-   reais.
-6. **Uma pequena lista de testes manuais para o utilizador fazer na app**
-   (regra permanente — convenção 9 do `AGENTS.md`).
-7. Um pequeno resumo gen-ui válido (formato na secção de instruções).
+5. Reestimativa e confirmação de que o gate da Fase 8 passou, ou bloqueios reais.
+6. **Uma pequena lista de testes manuais para o utilizador fazer na app.**
+7. Um pequeno resumo gen-UI válido (formato na secção de instruções).
 
-E, **quando o utilizador disser para avançar para a Fase 8**: prepara o prompt
-da Fase 8 (este ficheiro) com commit de docs separado — **não implementes a
-Fase 8 nesta sessão**.
+E, **quando o utilizador disser para avançar para a Fase 9**: prepara o prompt
+da Fase 9 (este ficheiro) com commit de docs separado — **não implementes a
+Fase 9 nesta sessão**.
 
-Declara explicitamente: não avançaste para a Fase 8, não implementaste a
-abordagem A do flip, não implementaste chat, não ativeste B7/B9, não
-reimplementaste D12 nem o flip gate, não fizeste cleanup de timers nem
-room-sweep sem decisão, não fizeste remoções E6, não partiste as Fases 5/6
-e não fizeste commit/push/deploy sem autorização.
+Declara explicitamente: não avançaste para a Fase 9, não implementaste chat nem
+a abordagem A do flip, não ativeste B7/B9, não expandiste D12, não fizeste
+cleanup de room-sweep/timer maps nem SW/offline sem decisão, não reintroduziste
+D4/D8, não removeste código E6 sem aprovação, não partiste as Fases 5/6 e não
+fizeste commit/push/deploy sem autorização.

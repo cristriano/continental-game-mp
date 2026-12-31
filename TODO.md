@@ -6,47 +6,26 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 `IMPLEMENTATION_PLAN.md` contém o backlog completo A1–G8, decisões rejeitadas,
 dependências, riscos, referências de código e gates detalhados.
 
-- **Estado:** Fases 0, 1, 2 e 3 executadas, commitadas e pushed (Fase 3 =
-  `e912bc5`, 2026-12-30; ver secções abaixo); trigger B5 V2 na UI em produção
-  (`3be43b1`). **Fase 4 executada em 2026-12-30** (spike A8 + implementação
-  aprovada: motor partilhado sem cap de 18 com orçamento loud — ver secção
-  própria abaixo e `docs/Fase4-A8-relatorio.md`), **commitada e pushed**
-  (`fb2b045` + `52500ff`) e **verificada em produção** (Vercel 200, Render
-  /health OK, E2E PWA/HOME/CONTRA-TAP ALL OK). **Fixes do flip/AFK executados em
-  2026-12-30** (gate A5 + UI de turno + decisão B + 3 fixes flip/AFK — ver secções
-  abaixo), **todos commitados, pushed e verificados em produção** (`ee7c5da` +
-  `9270011` + `c0152eb` + `114bb4e` + `c53a0d6`). **Fase 5 (Bot AI e
-  dificuldade: A9–A14, G3, F1 expandido, F6-L1) executada em 2026-12-30** —
-  design aprovado 4/4, suite 304/304, F6 com números reais, E2E verdes — ver
-  secção própria abaixo e `IMPLEMENTATION_PLAN.md` §2.13; **commitada e pushed**
-  (`3b68020` implementação + `ceb6333` docs; follow-ups visuais `316ae91` e
-  `a6af3eb` — dropdown custom com o tema do jogo, **aprovado visualmente pelo
-  utilizador** e validado em produção 13/13; preview temporária removida no
-  commit de limpeza).
-  **Abordagem A do flip
-  (revelação progressiva) escopada em secção própria — por agendar, recomendado
-  após a Fase 5.** Fase 6 executada em 2026-12-30/31** (E1/E4/E5/E7, D9/D10 +
-  follow-ups do gate + 3 fixes landscape pré-existentes — ver secção própria
-  abaixo), **commitada e pushed** (`00daa1d..43a9f91`, 18 commits) e
-  **validada pelo utilizador em produção (PWA no telemóvel)**; suite 306/306.
-  Fases 7–9 à espera de instrução explícita do utilizador.
-- **Documentação:** deixada localmente sem commit/deploy; na nova sessão não a
-  misturar com commits da Fase 0 e perguntar se deve ter commit separado.
-- **Primeira sessão de implementação:** executou apenas a Fase 0 e apresentou o
-  respetivo gate; não avançar para a Fase 1 sem nova instrução explícita.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 7 preparado**
-  (2026-12-31; D1, UX e spectate: previews mobile D1 V1/V2/V3 para aprovação
-  antes de código de produção; depois D2–D8/D11/D13–D15; D12 só regressão;
-  decisões de scope a aprovar antes de código; lista de testes manuais no
-  gate); o prompt da Fase 8 prepara-se quando o utilizador mandar avançar
-  (regra de transição).
+- **Estado (2026-12-31):** **Fases 0–7 concluídas, commitadas e pushed**; HEAD
+  `b0f310a`. A Fase 7 foi validada pelo utilizador em produção («Testado, tudo
+  ok!»). Baseline revista no handoff: build OK, **306/306** e soak 100 **7/7**
+  (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls).
+- **Documentação:** o handoff da Fase 8 fica localmente até autorização de
+  commit separado; não misturar documentação com implementação nem com os três
+  PDFs untracked.
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — **prompt da Fase 8 preparado**
+  (2026-12-31; E11/E6 e cleanup). Primeiro entregável: profiler + inventário +
+  decisões de scope antes de código de produção. A Fase 8 não foi implementada.
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
   separado) em vez de implementar na mesma sessão.
-- **Plano detalhado:** `IMPLEMENTATION_PLAN.md`.
-- **Estimativa total:** 35–58 dias de esforço, excluindo aprovações externas;
-  reestimar depois da Fase 0.
+- **Plano detalhado:** `IMPLEMENTATION_PLAN.md`, especialmente §§2.14–2.15 e 6.
+- **Estimativa:** Fase 8 = 2–3 dias + aprovações; reestimar depois do profiler
+  e do inventário E6/previews. A estimativa total original era 35–58 dias.
+- **Nota histórica:** as secções abaixo preservam o estado à data de cada fase.
+  Para o estado atual prevalecem este topo, a secção da Fase 7 e as
+  §§2.14–2.15 do plano.
 
 ### Fases e gates
 
@@ -61,7 +40,7 @@ dependências, riscos, referências de código e gates detalhados.
 | 6 — Refactoring e CSS | 4–6 dias | E1/E4/E5/E7, D9/D10; drag por último | Drag e pixel diffs controlados; imports sem side effects |
 | 7 — D1, UX e spectate | 4–7 dias + aprovações | Nova preview D1; depois D2–D8/D11/D13–D15; D12 só regressão | Variante D1 aprovada; axe/WCAG, spectate, PWA, drag/contra |
 | 8 — Memoização e limpeza | 2–3 dias | E11/E6; cleanup de previews | Profiler e regressões verdes; remoções explicitamente aprovadas |
-| 9 — Segurança final e release | 2–4 dias | Migrar 12 E2E; depois B7/B9; release completo | Sem `window.__socket` em prod; CORS errado rejeitado; suite verde |
+| 9 — Segurança final e release | 2–4 dias | Recontar e migrar todos os E2E com `window.__socket` (41 em 2026-12-31); depois B7/B9; release completo | Sem `window.__socket` em prod; CORS errado rejeitado; suite verde |
 
 ### Fase 0 — execução real (2026-12-29; tudo por commitar, sem deploy)
 
@@ -172,7 +151,7 @@ dependências, riscos, referências de código e gates detalhados.
   regressões; deploy Vercel verificado (novo asset, preview 404).
 - Detalhe em `IMPLEMENTATION_PLAN.md` secção 2.8.
 
-### Fase 2 — execução real (2026-12-29; gate presented, sem commit/deploy)
+### Fase 2 — execução real (2026-12-29; gate apresentado, sem commit/deploy)
 
 - **A3/C6 implementados (motor):** caminho único de retirada do baralho —
   primitivo `takeFromDeck` + `drawFromDeck` em `gameEngine.js`. Baralho vazio →
@@ -180,7 +159,7 @@ dependências, riscos, referências de código e gates detalhados.
   pontuada (`endRoundByExhaustion`). Caminhos cobertos: compra de humano, bots,
   compra de contra, **penalização** (nunca mais omitida silenciosamente),
   auto-play, auto-draw da oferta inicial e **distribuição** (`dealRound` passa a
-  distribuir de `game.drawPile` pelo mesmo primitivo, com guards loud
+  distribuir de `game.drawPile` pelo mesmo primitivo, com guardas explícitas
   `INVALID_ROUND`; C4 inalterado). Removidos os fallbacks antigos
   (autoPlayTurn→descarte, continueAfterContra try/catch) e a constante
   `ERR.DECK_EMPTY` (órfã) — nenhum "Monte vazio" escapa em nenhum caminho.
@@ -310,7 +289,11 @@ Detalhe completo em `docs/Fase4-A8-relatorio.md` e `IMPLEMENTATION_PLAN.md` sec�
 - **F6-L1 re-caracterizado pós-A8:** 3 seeds persistem com valores idênticos (134623, 174218, 475140), 6 deixar de estalar por trajetória (não correção), soak sem seeds novas — taxa 3/100; scope continua Fase 5 (A11/A14). `KNOWN_LIVELOCK_SEEDS` atualizado.
 - **Pendências:** nenhuma na Fase 4 — commits feitos e pushed com autorização do utilizador (`fb2b045` implementação + `52500ff` docs) e deploy verificado em produção (Vercel HTTP 200, Render /health OK, E2E `pwa-test.cjs`/`home-test.cjs`/`contra-tap-test.cjs` ALL OK). Fase 5 só com instrução explícita (prompt a preparar na altura).
 
-### Fix do flip inicial (A5) — execução real (2026-12-30; implementado e verificado, por commitar à espera de autorização)
+### Fix do flip inicial (A5) — execução real (2026-12-30; registo histórico, commits `ee7c5da`…`c53a0d6`)
+
+> **Nota histórica:** este bloco e os três follow-ups de flip/AFK foram
+> commitados e pushed no intervalo `ee7c5da`…`c53a0d6`; a Fase 5 foi commitada
+> em `3b68020` + `ceb6333`, com follow-ups visuais `316ae91` e `a6af3eb`.
 
 Bug reportado pelo utilizador com screenshot: durante a animação do flip da ronda 0 os bots já jogavam, abriam-se janelas de contra («+ multa»/«Passo») e o timer humano corria. Expectativa do utilizador: «o jogo só começa depois de se decidir quem é o primeiro».
 
@@ -318,25 +301,25 @@ Bug reportado pelo utilizador com screenshot: durante a animação do flip da ro
 - **Opção aprovada (A, pelo utilizador):** gate no servidor — o jogo só progride depois de **todos os humanos ligados** confirmarem `opening_flip_done` (emitido pelo cliente no fim da animação), com **fallback por timeout** (animação + 15 s, `FLIP_FALLBACK_MARGIN_MS`) para clientes desligados/em background nunca deadlockarem a sala. Opção B (só timer no servidor) rejeitada pelo utilizador.
 - **Implementação:** `openingFlipPending` + `flipAcks` no motor (só ronda 0 com humanos; salas só de bots nunca pendem); `ERR.FLIP_PENDING` rejeita ações durante o pending; `runBotsIfNeeded` e `syncTurnTimer` param durante o pending (sem timer, sem bots, sem contras — a oferta inicial A2 é toda acionada por ações, fica congelada); handler `opening_flip_done` (valida sala/lugar humano/flipId, ack de todos os humanos ligados, telemetria `opening_flip_done`/`opening_flip_timeout`); `FLIP_TIMING` em `shared/constants.js` como fonte única de pacing (cliente + fallback do servidor); overlay emite o ack via `onDone`; `FLIP_GATE_ENABLED=0` desativa o gate (workflows E2E locais); revalidação anti-race dentro do loop de bots (padrão C8).
 - **Verificação executada:** suite **266/266** em 3 corridas completas (7 testes novos em `server/tests/flipGate.test.js`: estado pending no motor/DTO, rejeição FLIP_PENDING sem timer, bots parados até ack, ack de todos os humanos, ack duplicado/tardio rejeitado, spectator rejeitado, fallback loud por timeout); build do cliente OK; E2E dedicado `D:\Pessoal\tools\browser\flip-gate-test.cjs` **ALL OK 2x com o gate ativo** (overlay aparece; durante o pending: sem timer, sem contra, bots com 7 cartas e pilha com 1; ação direta por socket rejeitada `FLIP_PENDING`; gate abre por **ack 1 ms após o overlay** — não pelo fallback de 15 s; jogo arranca e evento registado); regressões com `FLIP_GATE_ENABLED=0`: `flows-test.cjs` OK e `contra-tap-test.cjs` ALL OK em 3 corridas (1 flake na 1.ª corrida, não reproduzido; caminho com gate desativado verificado inerte no código).
-- **Pendências:** commit (fix + docs) e push/deploy **à espera de autorização explícita do utilizador**. Fase 5 só com instrução explícita.
+- **Estado final:** fix e docs commitados e pushed no intervalo `ee7c5da`…`c53a0d6`; as fases seguintes foram depois concluídas. Consultar o estado atual no topo do ficheiro.
 
-### Follow-up do flip (UI de turno durante a animação) — execução real (2026-12-30; por commitar à espera de autorização)
+### Follow-up do flip (UI de turno durante a animação) — execução real (2026-12-30; registo histórico, depois commitado e pushed)
 
 Reportado pelo utilizador com screenshot: durante o flip aparecia a pill «A aguardar Bot 4…» (e o lugar do starter destacado) — não faz sentido antes de se saber quem começa. Pedido: não aparecer nada durante a fase de virar carta.
 
 - **Implementação (cliente `App.jsx` + sincronização motor):** enquanto `openingFlipPending` é true no DTO, o hint fica vazio (sem «A aguardar …»/«Pega numa carta»), nenhum lugar fica com destaque ativo (`active`) e `canDraw`/`canDiscard`/`canContra` ficam falsos (pilhas não clicáveis) — o servidor já rejeitava as ações com `FLIP_PENDING`. Supressão scoped ao pending: após o flip a UI de turno volta (verificado no E2E). Sincronização no motor: `setOpeningFlipGateEnabled` — com `FLIP_GATE_ENABLED=0` (E2E locais) o `dealRound` não regista pending (antes o DTO anunciava um pending que nada limpa e a UI ficaria suprimida a ronda inteira); `setFlipGateForTests` mantém o motor em sincronia.
 - **Verificação executada:** suite **266/266**; build OK; E2E `flip-gate-test.cjs` estendido **ALL OK com gate ativo** (durante o flip: hint vazio, 0 lugares ativos, pilhas não clicáveis; após o flip: UI de turno volta — «A aguardar Bot 3…», 1 lugar ativo); regressões com gate desativado: `flows-test` OK; `contra-tap` com flake pré-existente confirmado por experiência controlada (stash → código commitado falha com a MESMA assinatura «passar como C/D: a janela fecha» 1 em 4 corridas; uma nova janela de contra com o utilizador decididor pode abrir dentro dos 20 s de espera do script sob bots rápidos) — não causado por esta alteração.
 
-### Flip: sem counter no overlay e descarte inicial escondido (decisão B) — execução real (2026-12-30; por commitar à espera de autorização)
+### Flip: sem counter no overlay e descarte inicial escondido (decisão B) — execução real (2026-12-30; registo histórico, depois commitado e pushed)
 
 Dois bugs reportados pelo utilizador com screenshots: (1) a carta do descarte inicial aparecia no centro durante o flip — só deve ser revelada depois da decisão do Rei de Copas; (2) o counter «Carta 22 de 64» revelava em que carta calhava o Rei (o total = posição do Rei na sequência). Utilizador escolheu **B agora + A depois** (decidir antes mas não mostrar; a abordagem A — revelação progressiva — fica escopada em secção própria abaixo, por agendar).
 
 - **Implementação:** `publicGameStateFor` publica `discardTop: null` enquanto `openingFlipPending` é true (a carta só aparece no broadcast após o gate abrir; `discardCount` mantém-se público); overlay sem counter — caption fixa «A sair do baralho, uma a uma, até ao Rei de Copas» (estado `step` removido por ficar inutilizado). `spectator.test.js`: helper `inProgressGame()` limpa o pending (`clearOpeningFlipPending`) — um jogo «em curso» é pós-flip.
 - **Verificação executada:** suite **266/266**; build OK; E2E `flip-gate-test.cjs` reescrito com amostragem condicionada ao pending (cobre flips curtos de 1 carta) e asserções novas — **ALL OK em 4 corridas** (flips de 76/6/64/outros comprimentos): durante o pending `discardTop` null, slot do descarte vazio, caption sem counter; após o flip `discardTop` publicado e UI de turno de volta. Sonda de socket (`flip-dto-probe.cjs`) confirma o DTO nos dois modos: gate ativo → pending=true + discardTop=null + FLIP_PENDING; gate desativado → pending=false + discardTop publicado (inércia empiricamente verificada).
 - **Investigação do flake do contra-tap (registo honesto):** com o código B a 100 ms houve 3 falhas em 7 corridas (assinatura «janela fecha» ×3 — confirmada pré-existente no código commitado — e «mao +3» ×1); código commitado: 1 falha em 8 (mesma assinatura «janela»); a 650 ms (pacing de produção) o código B faz 2/2 ALL OK. DTO do servidor verificado idêntico ao commitado no modo desativado (sonda) e o diff do cliente é só o texto do caption — sem evidência de regressão do produto; amostras pequenas (Fisher p≈0,28). Validação decisiva: E2E contra produção após o deploy.
-- **Pendências:** commit + push/deploy à espera de autorização; scope/estimativa da abordagem A apresentado ao utilizador (tarefa separada).
+- **Estado final:** commit + push/deploy realizados no intervalo `ee7c5da`…`c53a0d6`; a abordagem A continua escopada e por agendar, fora da Fase 8 sem decisão expressa.
 
-### Três bugs do flip/AFK (mãos durante o flip, mão desaparecida após AFK, F5 repete o flip) — execução real (2026-12-30; por commitar à espera de autorização)
+### Três bugs do flip/AFK (mãos durante o flip, mão desaparecida após AFK, F5 repete o flip) — execução real (2026-12-30; registo histórico, depois commitado e pushed)
 
 Reportados pelo utilizador com screenshots. Decisões tomadas via formulário: mãos escondidas no DTO até o gate abrir (padrão B); modal «Reclamar lugar / Observar» para a tomada de lugar por AFK.
 
@@ -344,9 +327,9 @@ Reportados pelo utilizador com screenshots. Decisões tomadas via formulário: m
 - **Bug 2 — mão desaparecida após AFK (o mais grave):** mecanismo confirmado — C7 converte o lugar em bot aos 3 tempos esgotados consecutivos e limpa `seat.socketId`; o socket continuava na sala a receber DTOs sem viewer (`viewerSeatId: null`, `cards: []`, contagens reais) e o cliente caía no fallback do seatId guardado → «7 cartas» sem cartas, sem aviso. Correção (UX aprovada): servidor emite `seat_taken_over` { code, seatId, reason } ao socket afetado nos dois sites de conversão (`onTurnTimeout` timeout_strikes + `scheduleBotTakeover` reconnect_grace); cliente novo `SeatTakenOverModal` com «Reclamar lugar» (reconnect_room com o seatToken guardado — bot→humano) e «Observar como espetador» (spectate_room), mais deteção de fallback (viewerSeatId nulo + seatId guardado + não espetador + fora de lobby); `canDraw`/`canDiscard`/`canContra` gateados com o modal aberto. Auto-reclaim deliberadamente NÃO oferecida (anularia a proteção anti-AFK).
 - **Bug 3 — F5 repete o flip a meio do jogo:** `openingFlip` persiste no estado e o ref-guard reinicia no remount. Correção: o overlay (efeito + render) só existe enquanto `game.openingFlipPending` é true; refresh a meio do jogo já não reanima (refresh DURANTE o flip reanima uma vez, coberto pelo fallback do servidor).
 - **Verificação executada:** suite **266/266** (incl. asserções novas: mãos no DTO durante/após o pending em `flipGate.test.js`; evento `seat_taken_over` no teste C7 de `gameSocketTimers.test.js`); build OK; E2E `flip-gate-test.cjs` estendido **ALL OK** (durante o pending: cardCount 0 para todos, nem a própria mão publicada, zero `.hand-card` e zero backs nos stacks; após o flip: mão publicada e renderizada (DTO 7 = DOM 7); após F5: volta a entrar com a mão visível e o overlay NÃO reanima); NOVO E2E `afk-seat-test.cjs` **ALL OK** (cenário real: AFK → modal aos ~15 s com TURN_TIMEOUT_MS=4000 → «Reclamar lugar» → modal fecha e a mão volta, viewerSeatId restaurado); regressões: `flows-test` OK, `contra-tap` ALL OK a 650 ms.
-- **Pendências:** commit + push/deploy à espera de autorização.
+- **Estado final:** commit + push/deploy realizados no intervalo `ee7c5da`…`c53a0d6`.
 
-### Fase 5 — Bot AI e dificuldade (A9–A14, G3, F1 expandido, F6-L1) — execução real (2026-12-30; por commitar à espera de autorização)
+### Fase 5 — Bot AI e dificuldade (A9–A14, G3, F1 expandido, F6-L1) — execução real (2026-12-30; registo histórico, depois commitado e pushed)
 
 Missão do `NEXT_SESSION_PROMPT.md` da Fase 5, executada após baseline (266 testes + build + soak `F6_SOAK_GAMES=100`: 679 rondas, 97 game_ends, 93151 passos, 0 stalls não registados, 3 seeds conhecidas saltadas).
 
@@ -354,29 +337,30 @@ Missão do `NEXT_SESSION_PROMPT.md` da Fase 5, executada após baseline (266 tes
 - **F6-L1 — mecanismo refinado com dados (aprovado pelo utilizador):** a guarda por contador de turnos sem progresso (N=80) foi rejeitada pelos dados — rondas normais atingem 74–384 turnos sem progresso, logo falsos positivos massivos (easy N=80: 124/700 rondas terminadas prematuramente); revertida na totalidade. Aprovada a **guarda por repetição de assinatura (K=30)**: assinatura do estado do bot amostrada após CADA ação de bot (gateada por mudança de `eventSeq`); 30 repetições → `endRoundByFewestPoints` + evento `cycle_end` (env `BOT_CYCLE_REPEAT_LIMIT`). Amostragem turn-only rejeitada (seed hard 126704 evadia-a em fase CONTRA). Medições pré-guarda (para o relatório): cablagem aprovada sem guarda = easy 61/100, medium 8/100 (23/300 a n=300), hard 14/100 stalls; baseline pós-A8 ≈ 6% (ordem default 18/300 vs points 23/300, Fisher p≈0,42 — não significativo); todos os stalls eram ciclos de decisão com pilhas de compra NÃO vazias; zero stalls por exhaustão (A3 mantém-se).
 - **Verificação executada:** suite **304/304** (38 testes novos: `botRng.test.js`, `botDifficulty.test.js`, F1 expandido em `botAI.test.js`, `simulation.test.js` reescrito); build OK. Soak 100 jogos/nível com o código final: easy 0 stalls/100 gameEnds/84 cycleGuardEnds em 700 rondas, medium 0/100/8, hard 0/100/15; 0 contractExhaustions. Seeds históricas (134623, 174218, 475140, 126704) completam nos 3 níveis. Torneios 100 jogos (lugares 1,2=A / 3,4=B; determinísticos): Easy vs Medium rondas 21–679, campeonatos 0–100, pontos 813,2 vs 179,2, 5 cycleGuardEnds/700 rondas; Medium vs Hard 358–342, campeonatos 52–48, pontos 325,9 vs 322,2, 12 cycleGuardEnds; Easy vs Hard 24–676, campeonatos 0–100, pontos 825,5 vs 184,0, 4 cycleGuardEnds; todos 100/100 gameEnds, 0 stalls. Performance: p95 de decisão 0,43/0,49/0,44 ms (easy/medium/hard) vs deadline de 100 ms; zero `contract_search_exhausted`.
 - **E2E:** NOVO `difficulty-select-test.cjs` 11/11 ALL OK; `flip-gate-test.cjs` ALL OK (27 PASS, gate ativo); `flows-test.cjs` 8/8 OK com `FLIP_GATE_ENABLED=0` (falhas anteriores = erro de recipe com gate ativo — a animação aleatória de 3–38 s bloqueia as esperas iniciais do script; não é regressão); `contra-tap-test.cjs` ALL OK a 650 ms; `afk-seat-test.cjs` ALL OK. Nota honesta: 1 flake da suite (303/304) observada uma vez sob carga, não reproduzida.
-- **Pendências:** nenhuma de código — implementação commitada (`3b68020`) + docs (`ceb6333`) + follow-ups visuais (`316ae91`, `a6af3eb`), pushed com autorização; aprovação visual do seletor obtida (dropdown custom com o tema do jogo, validado em produção 13/13) e preview temporária removida. Não avançar para a Fase 6 sem instrução explícita; quando o utilizador mandar avançar, preparar o prompt da Fase 6 (commit de docs separado). Não implementada a abordagem A do flip; sem chat; sem alterações D1/B7/B9; sem reimplementação do gate do flip nem limpeza de timer-maps.
+- **Estado final:** nenhuma pendência de código — implementação (`3b68020`), docs (`ceb6333`) e follow-ups visuais (`316ae91`, `a6af3eb`) commitados e pushed; seletor aprovado em produção 13/13 e preview temporária removida. Fases 6 e 7 foram depois concluídas. Abordagem A do flip, chat, B7/B9 e cleanup de timer-maps continuam fora de scope sem decisão explícita.
 
-### Fase 6 — Refatoração estrutural e CSS (E1/E4/E5/E7, D9/D10) — execução real (2026-12-30/31; gate apresentado, tudo local sem push)
+### Fase 6 — Refatoração estrutural e CSS (E1/E4/E5/E7, D9/D10) — registo histórico, depois commitado e pushed
 
 Missão do `NEXT_SESSION_PROMPT.md` da Fase 6, executada após baseline (304 testes + build + soak `F6_SOAK_GAMES=100` 7/7) e com as 5 decisões de scope aprovadas pelo utilizador ANTES de código de produção (5 views + ferramenta de pixel diff própria sem dependências; aprovação visual de D9/D10 por screenshots antes de commit; inventário E4; corte E7 em 5 módulos + ctx; ordem E1 com drag por último).
 
-- **Commits (todos locais, sem push):** `33c7ed0` Ás=25 (alteração do utilizador validada) → E1 7/7 extrações (`999c4e5` session, `57f19bf` room list, `8a29cb1` spectate, `c7c870b` flights, `3978951` animations, `fcf4a4b` selectors, `6f5c464` drag por último; App.jsx 1593→608 linhas) → `b400b7c` E7 (gameSocket.js 727 linhas → `server/src/socket/{shared,timers,bots,handlers}.js` + entry; gate imports sem side effects 4/4) → `6dc74e8` E4 (`shared/scoring.js` cardPoints Ás=25 + `shared/ranking.js` cascata C2; `server/src/engine/scoring.js` removido; fallback do cliente usa a cascata partilhada) → `dc63874` E5 (tokens `--r-pill`/`--r-chip`; bloco morto do drag ghost removido; blocos landscape fundidos) → `b7c56fc` D9 (tier tablet portrait 601–999px: md 58×86, hand 104px, avatar 44px) → `ddc2307` D10 (`.table-felt` max-width 720px centrado em landscape curto). D9/D10 aprovados visualmente pelo utilizador antes dos commits.
+- **Commits da execução (depois pushed para `main`):** `33c7ed0` Ás=25 (alteração do utilizador validada) → E1 7/7 extrações (`999c4e5` session, `57f19bf` room list, `8a29cb1` spectate, `c7c870b` flights, `3978951` animations, `fcf4a4b` selectors, `6f5c464` drag por último; App.jsx 1593→608 linhas) → `b400b7c` E7 (gameSocket.js 727 linhas → `server/src/socket/{shared,timers,bots,handlers}.js` + entry; gate imports sem side effects 4/4) → `6dc74e8` E4 (`shared/scoring.js` cardPoints Ás=25 + `shared/ranking.js` cascata C2; `server/src/engine/scoring.js` removido; fallback do cliente usa a cascata partilhada) → `dc63874` E5 (tokens `--r-pill`/`--r-chip`; bloco morto do drag ghost removido; blocos landscape fundidos) → `b7c56fc` D9 (tier tablet portrait 601–999px: md 58×86, hand 104px, avatar 44px) → `ddc2307` D10 (`.table-felt` max-width 720px centrado em landscape curto). D9/D10 aprovados visualmente pelo utilizador antes dos commits.
 - **Gate:** suite 304/304 + build OK; soak 100 7/7; E2E todos verdes (flows, flip-gate com gate ativo, contra-tap 650 ms, afk-seat, difficulty 13/13, home, drag unified+anim); pixel diffs 5 views × 4 viewports com diferenças APENAS em 768×1024 (D9) e 844×390 (D10), resto 0 píxeis; imports do servidor sem side effects ALL OK. Achado honesto: 1 flake intermitente no teste de reprodutibilidade do soak sob carga — mecanismo identificado (deadline wall-clock do `contractSearch`, da Fase 4) e resolvido no follow-up 4 abaixo.
 - **Follow-ups do gate approved e implementados (2026-12-31):** (1) `ghost-test.cjs` atualizado para a expectativa 58px do tier tablet a 1280×800 — ALL OK; (2) `d1d2ffe` bloco morto `.hand-actions` 56px removido (pixel-idêntico, 0 diffs); (3) `686bb0f` `wentOutByRound` exposto no DTO público (fallback do cliente aplica a cascata C2 completa); (4) `1297caf` modo determinístico por orçamento de trabalho no `contractSearch` (`setContractSearchWorkBudgetForTests(200000)` em `simulation.test.js`; produção mantém wall-clock; suite 306/306 com 2 testes novos; soak 100 DUAS vezes com resumos idênticos); (5) **room-sweep** (`roomManager.js:67`, side effect de módulo) **agendado para o scope E10** — não implementar antes de E10 ser escalado.
 - **Regra permanente adicionada (pedido do utilizador, 2026-12-31):** no gate final de cada fase, além do resumo, enviar uma **pequena lista de testes manuais para o utilizador fazer na app** — registada em `AGENTS.md` (convenção 9 e prompt-modelo de arranque).
-- **Pendências:** nenhuma de código na Fase 6. Prompt da Fase 7 preparado em `NEXT_SESSION_PROMPT.md` (2026-12-31, commit de docs separado) — a implementação só começa na sessão seguinte, com esse prompt. Continuam fora de scope: abordagem A do flip, chat, B7/B9, previews D1/chat (a D1 é o primeiro entregável da Fase 7), cleanup de timer-maps; room-sweep parqueado para E10/Fase 8.
+- **Estado final:** nenhuma pendência de código na Fase 6; fase commitada e pushed. Fase 7 concluída e aceite; prompt da Fase 8 preparado em `NEXT_SESSION_PROMPT.md`. Abordagem A do flip, chat e B7/B9 continuam fora de scope; cleanup de previews, room-sweep e timer maps exige decisões explícitas na Fase 8.
 
-### Fase 7 — D1, UX e spectate — execução real (2026-12-31; commits pushed, deploy verificado na Vercel)
+### Fase 7 — D1, UX e spectate — execução real (2026-12-31; concluída e aceite pelo utilizador)
 
-Missão do `NEXT_SESSION_PROMPT.md` da Fase 7, com approval prévio do utilizador para avancar com D5, D6, D8, D11, D13–D15 e o gate T06 (D4 cancelado — ver decisões). Variantes visuais aprovadas pelo utilizador depois de as ver no telemóvel (previews na Vercel ou teste pós-push).
+Missão do prompt da Fase 7, executada e pushed. D1 V1 foi implementada, D4 foi cancelado e D8 foi posteriormente revertido. As variantes visuais foram aprovadas pelo utilizador; no fim, depois da correção de melds e da limpeza, o utilizador testou a app e declarou **«Testado, tudo ok!»**.
 
-- **Commits (todos pushed para `main`, deploy verificado por marcadores nos assets de produção):** `0de085b` D1 (tamanhos de carta mobile) → `25d03fe` D2+D7 → `e64acd7` D3 (alvos de toque 32px) + popup de password (62 scripts E2E codemoddos) → `9cdcb9f` bugfix landscape + remoção «✓ abriu» → `3c9261c` diag-viewport → `15fa57a` botão fullscreen + tier legível → previews `14c6418` `c76506a` `19af207` `9442b8d` `af7bcdb` `f3d3a1d` → `185d9d4` bugfixes popup/teclado/zoom mobile/botão ⛶ (margem `:last-child` do lobby, `FineFocusInput` só em `pointer:fine`, input 16px em `pointer:coarse`, gate do ⛶ pela existência da API porque `fullscreenEnabled` pode ser false em PWA Android) → scroll estilo Torofun `7161411`/`1bce81a`/`767e41d` (**v3 aprovada**: spacer 140px + topbar sticky em browser mobile landscape ≤500px; v1 bloqueava swipes em cartas (`touch-action:none` global) e v2 desalinhava botões — não reintroduzir) → `6b3f2f1` UI do contra em landscape (aprovada) → `b28010c` fix do flip ao rodar o ecrã (aprovado) → `b57e62e` preview de announcements (estático) → **`35c3177` lote D5–D15 (código)** + este commit de docs.
+- **Commits (todos pushed para `main`, deploy verificado por marcadores nos assets de produção):** `0de085b` D1 (naipe nos cantos: V1 mobile + proposta A) → `25d03fe` D2+D7 → `e64acd7` D3 (alvos de toque 32px) + popup de password (62 scripts E2E codemoddos) → `9cdcb9f` bugfix landscape + remoção «✓ abriu» → `3c9261c` diag-viewport → `15fa57a` botão fullscreen + tier legível → previews `14c6418` `c76506a` `19af207` `9442b8d` `af7bcdb` `f3d3a1d` → `185d9d4` bugfixes popup/teclado/zoom mobile/botão ⛶ (margem `:last-child` do lobby, `FineFocusInput` só em `pointer:fine`, input 16px em `pointer:coarse`, gate do ⛶ pela existência da API porque `fullscreenEnabled` pode ser false em PWA Android) → scroll estilo Torofun `7161411`/`1bce81a`/`767e41d` (**v3 aprovada**: spacer 140px + topbar sticky em browser mobile landscape ≤500px; v1 bloqueava swipes em cartas (`touch-action:none` global) e v2 desalinhava botões — não reintroduzir) → `6b3f2f1` UI do contra em landscape (aprovada) → `b28010c` fix do flip ao rodar o ecrã (aprovado) → `b57e62e` preview de announcements (estático) → **`35c3177` lote D5–D15 (código)** → `31cec8a` docs → `a3ec7c7` reversão D8 + scroll de melds → hotfixes `04a6c17`, `95ca911`, `95dedf9`, `557f512` → previews `9a4de24`, `b712bc5`, `8555f91`, `01dd528` → **`30fc858` melds legíveis 5/3 (app final)** → **`b0f310a` remoção das quatro previews autorizadas**.
 - **Decisões do utilizador (2026-12-31):** (1) **D4 CANCELADO** — «não precisamos de nada disso. deixamos ficar apenas o do link»: sem toasts novos nem announcements aria-live; mantém-se apenas o toast de «link copiado» (com `role="status"`). (2) **Fullscreen em iOS/iPadOS é impossível** — não existe Fullscreen API para elementos (verificado, incl. iOS 26) e `display:"fullscreen"` do manifest não é suportado; o hack de fullscreen de vídeo foi rejeitado (o player nativo toma o ecrã e os toques não chegam ao DOM). O botão ⛶ só aparece onde `requestFullscreen` existe; em iOS a alternativa é o scroll que esconde as barras (estilo Torofun). (3) Scroll Torofun aprovado na v3. (4) D12 é apenas regressão — a entrada «Ver jogo» para salas em jogo já existia; alargar spectate a salas em lobby NÃO foi aprovado. (5) Exceção ao D3: o «Passo» do contra fica a 24px em landscape baixo (abaixo dos 32px do D3) — se falharem toques no dispositivo, subir para 28px.
-- **Lote `35c3177` (D5–D15), tudo verificado localmente antes do push:** D5 modais acessíveis (novo `useDialogA11y`: focus trap, Escape, foco devolvido ao opener só em `pointer:fine`; `role="dialog"`/`aria-modal` em todos; axe **0 violações** em 12 vistas); D6 `prefers-reduced-motion` (`motionUtils.js`, ramos em `useFlights`/`OpeningFlipOverlay`, bloco CSS no fim do `game.css`; jogo real com bots: 14 flights em normal vs 0 em reduce com o jogo a progredir); D8 fallback offline (`offline.html` + `sw.js` com navegações network-first `cache:"no-store"` e fallback em falha de rede ou 5xx; descoberta de metodologia: `page.setOfflineMode()` do CDP NÃO emula offline no target do Service Worker — o teste funcional simula servidor em baixo de verdade); D11 fim do takeover por nome em `addHuman` (lugar humano protegido ligado **ou** desligado; reentrada só por `reconnect_room` com seatToken; «Substituir bot» inalterado; suite 306/306 + check live 7/7); D13 `ConfirmLeaveModal` ao sair a meio do jogo (lobby e espetador saem direto; Escape/overlay = cancelar; cabe em 734×283); D14 indicador de jogador desligado em `PlayerSeat` (badge «desligado» + escurecimento; **zero shift de layout** medido; em landscape ≤500px todos os seats mostram um ponto de 11px no canto do avatar porque não há ~18px livres para o pill entre topbar/melds/mão); D15 métricas de badge unificadas via vars `--badge-*` em `theme.css` (hand-actions e topbar de espetador continuam numa só linha). Smoke pré-push ALL OK: home, flows, pwa 20/20, room-list, difficulty 13/13, ghost, drag-unified, drag-anim. Scripts E2E em `D:\Pessoal\tools\browser` atualizados em disco (não são repo): `pwa-test` (+2 asserções D8), `drag-unified-test`, `drag-unified-prod`, `multiroom-test` (clique de confirmação D13) + checks novos `fase7-d5/d6/d8/d11/d13/d14/d15*`.
-- **Issues pré-existentes conhecidas (não corrigidas, não bloqueantes):** `layout-test.cjs`/`melds-e2e.cjs` stale (classes inexistentes); flakes RNG do `ux-fixes-test` (hand-card×hand-timer, double-click) e timing do `drag-anim-test` TEST 2 — provados pré-existentes por stash-dance; `multiroom-test.cjs` stale (ramo morto que depende do hint «Descarte» removido da UI a pedido do utilizador + race pré-existente: após «Sair» + reload o `voluntaryLeaveRef` em memória perde-se e o `tryReconnect` volta a entrar na sala antiga com o seatToken guardado — propor flag de storage para suprimir auto-rejoin após Sair explícito); rank «10» clipa em tiras de 17px; banner do flip sobrepõe o centro da topbar em ecrãs baixos; páginas de preview continuam vivas em produção (limpeza final a agendar).
-- **Pendências:** gate **T06** (regressão completa: suite 306/306 + build + batch E2E standard + soak `F6_SOAK_GAMES=100` + axe + E2E contra a URL de produção pós-push + pixel diffs), apresentação do gate com decisões pendentes, reestimativa e **checklist de testes manuais** (convenção 9), resumo gen-ui e `progress_finish` do run Paseo. Fase 8 só com instrução explícita do utilizador (preparar prompt, não implementar).
+- **Lote `35c3177` (D5–D15), tudo verificado localmente antes do push:** D5 modais acessíveis (novo `useDialogA11y`: focus trap, Escape, foco devolvido ao opener só em `pointer:fine`; `role="dialog"`/`aria-modal` em todos; axe **0 violações** em 12 vistas); D6 `prefers-reduced-motion` (`motionUtils.js`, ramos em `useFlights`/`OpeningFlipOverlay`, bloco CSS no fim do `game.css`; jogo real com bots: 14 flights em normal vs 0 em reduce com o jogo a progredir); D8 fallback offline (`offline.html` + `sw.js` com navegações network-first `cache:"no-store"` e fallback em falha de rede ou 5xx; descoberta de metodologia: `page.setOfflineMode()` do CDP NÃO emula offline no target do Service Worker — o teste funcional simula servidor em baixo de verdade); **D8 estado final:** revertido em `a3ec7c7`, que apagou `offline.html` e removeu a intercetação de navegações do `sw.js` por partir o recolher das barras no iOS; estado atual sem fallback offline e com PWA de 18 checks, não reimplementar sem nova decisão; D11 fim do takeover por nome em `addHuman` (lugar humano protegido ligado **ou** desligado; reentrada só por `reconnect_room` com seatToken; «Substituir bot» inalterado; suite 306/306 + check live 7/7); D13 `ConfirmLeaveModal` ao sair a meio do jogo (lobby e espetador saem direto; Escape/overlay = cancelar; cabe em 734×283); D14 indicador de jogador desligado em `PlayerSeat` (badge «desligado» + escurecimento; **zero shift de layout** medido; em landscape ≤500px todos os seats mostram um ponto de 11px no canto do avatar porque não há ~18px livres para o pill entre topbar/melds/mão); D15 métricas de badge unificadas via vars `--badge-*` em `theme.css` (hand-actions e topbar de espetador continuam numa só linha). Smoke pré-push ALL OK: home, flows, pwa 20/20 na altura (atual 18 após a reversão D8), room-list, difficulty 13/13, ghost, drag-unified, drag-anim. Scripts E2E em `D:\Pessoal\tools\browser` atualizados em disco (não são repo): `pwa-test` (+2 asserções D8), `drag-unified-test`, `drag-unified-prod`, `multiroom-test` (clique de confirmação D13) + checks novos `fase7-d5/d6/d8/d11/d13/d14/d15*`.
+- **Melds final (`30fc858`, apenas `game.css` + `Melds.jsx`):** sequências com janela de 5 cartas e trios com 3; `needsScroll` acima de 5/3 e hooks `data-meld-type`/`data-meld-scroll`; scroll nativo apenas no `.meld-cards` do grupo, nunca na zona, com labels/vizinhos imóveis e última carta totalmente visível no fim. Matriz local e de produção: 28/28 rondas mínimas e seq 5/6/10 + trios 3/4/8/10 nos 4 layouts, zero scroll de zona, zero símbolos sobrepostos e zero colisões entre grupos. `b0f310a` removeu depois as quatro previews autorizadas.
+- **Issues pré-existentes conhecidas (não corrigidas, não bloqueantes):** `layout-test.cjs`/`melds-e2e.cjs` stale (classes inexistentes); flakes RNG do `ux-fixes-test` (hand-card×hand-timer, double-click) e timing do `drag-anim-test` TEST 2 — provados pré-existentes por stash-dance; `multiroom-test.cjs` stale (ramo morto que depende do hint «Descarte» removido da UI a pedido do utilizador + race pré-existente: após «Sair» + reload o `voluntaryLeaveRef` em memória perde-se e o `tryReconnect` volta a entrar na sala antiga com o seatToken guardado — propor flag de storage para suprimir auto-rejoin após Sair explícito); rank «10» clipa em tiras de 17px; banner do flip sobrepõe o centro da topbar em ecrãs baixos; previews: `b0f310a` removeu `preview-rounds`, `preview-rounds-fixed`, `preview-melds-scroll` e `preview-melds-5-3` (404); continuam vivas `preview.html`, `preview-d1.html`, `diag-viewport.html`, `preview-announcements.html`, `preview-compact-landscape.html`, `preview-d2d3.html`, `preview-landscape-fix.html`, `preview-popup.html` e `preview-chat.html`; `offline.html` está removido desde `a3ec7c7`. Cleanup restante é decisão da Fase 8, com chat intocável.
+- **Gate/T06 e handoff (estado atual):** o registo anterior deixava T06 pendente. O utilizador testou a app final e declarou **«Testado, tudo ok!»** antes deste handoff, fechando o aceite da Fase 7. No handoff da Fase 8 foram repetidos build, **306/306**, soak 100 **7/7** (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls), matriz de produção das 7 rondas e dos sete cenários de melds, e PWA 18 checks antes/depois da limpeza. O batch E2E/pixel diffs histórico não foi todo repetido neste handoff; as issues acima continuam pré-existentes e não bloqueantes. O prompt da Fase 8 está preparado, sem implementação nesta sessão. Decisões que transitam: profiler/props estáveis E11, alvos E6 e previews por aprovar e `ContraModal`/motor/`RulesModal`. A remoção do side effect `room-sweep` no import e o cleanup dos três mapas `turnTimers`/`flipFallbackTimers`/`disconnectTimers` estão **ambos por aprovar** e exigem decisões separadas.
 
-### Abordagem A — revelação progressiva do flip (ESCOPADA, por agendar; recomendado: sessão própria DEPOIS da Fase 5; variante recomendada A2)
+### Abordagem A — revelação progressiva do flip (ESCOPADA, por agendar; variante recomendada A2; fora da Fase 8 sem decisão expressa)
 
 **Problema que resolve (o que a decisão B NÃO fecha):** enquanto o flip está pendente, o broadcast `game_state` contém a sequência completa do flip (`openingFlip.cards` com carta + lugar de cada carta) e o `starterSeatId` — visíveis via devtools/Network a qualquer jogador técnico, que sabe assim quando calha o Rei de Copas e quem começa antes da animação terminar. A decisão B escondeu apenas o que é MOSTRADO na UI (counter removido; mãos e descarte escondidos no DTO durante o pending). Fecha-lo a sério exige que cartas futuras nunca sejam enviadas.
 
@@ -394,30 +378,25 @@ Missão do `NEXT_SESSION_PROMPT.md` da Fase 7, com approval prévio do utilizado
 
 **Decisões a tomar quando agendar:** pacing (cliente vs servidor); comportamento de refresh/reconnect a meio do flip; semântica do fallback; se `openingFlip` deixa de existir no DTO; tratamento de spectators; deal atómico com gating (recomendado) vs deal adiado (A1).
 
-**Recomendação de agendamento:** sessão própria DEPOIS da Fase 5, com gate próprio — não misturar com a Fase 5 (gate já definido) nem fazer agora (experiência visível já correta; vazamento só via devtools). Alternativa de agendamento: Fase 9 (segurança final e release), pelo tema. Relação com a Fase 5: a A2 mantém o deal atómico e a semântica do gate, pelo que o trabalho de bots não precisa de rework.
+**Recomendação de agendamento (revista em 2026-12-31):** sessão própria por agendar, com gate próprio; **não incluir na Fase 8 por omissão** (experiência visível já correta e aceite; vazamento só via devtools). Alternativa de agendamento: Fase 9 (segurança final e release), pelo tema, sempre com decisão explícita. A A2 mantém o deal atómico e a semântica do gate, pelo que o trabalho de bots não precisa de rework.
 
 ### Restrições que não podem ser perdidas
 
 - **Chat G4:** adiado; não implementar. Preview visual apenas em
   https://continental-game-mp.vercel.app/preview-chat.html (commit `41655c9`).
 - **D1 desktop:** proposta A, rank + naipe nos dois cantos e pip central.
-- **D1 mobile:** a proposta B atual está rejeitada por ter dois naipes sobrepostos
-  abaixo do rank. É obrigatório criar nova preview V1/V2/V3 com exatamente um
-  indicador por faixa visível e obter aprovação antes de implementar. Preview de
-  referência: https://continental-game-mp.vercel.app/preview-d1.html (`aae3bcd`).
-- **A8:** não remover a rejeição de 18 cartas antes do spike e gate da Fase 4.
-- **B7/B9:** ficam para a Fase 9. Migrar os 12 scripts que usam
-  `window.__socket`; confirmar `CLIENT_ORIGIN`; ativar CORS fail-closed no mesmo
-  deploy; health checks sem `Origin` continuam permitidos.
+- **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` ainda existe, mas está stale; a remoção é decisão de cleanup da Fase 8.
+- **D4/D8:** D4 cancelado (sem toasts novos nem announcements `aria-live`); D8 revertido em `a3ec7c7` (`offline.html` apagado e SW sem intercetação de navegações). Não reintroduzir sem nova decisão.
+- **A8:** concluído na Fase 4 (`fb2b045` + `52500ff`); não reintroduzir o cap de 18.
+- **B7/B9:** ficam para a Fase 9. Inventário direto em 2026-12-31: 145 scripts `.cjs`, 41 com `window.__socket`; recontar antes de migrar. Confirmar `CLIENT_ORIGIN`; ativar CORS fail-closed no mesmo deploy; health checks sem `Origin` continuam permitidos.
 - **D11:** nunca permitir claim por cima de lugares humanos ligados ou desligados.
 - **D12:** `Ver jogo` na lista do lobby para salas em jogo já existe, incluindo
   password; apenas regressão. Não alargar a salas em lobby sem nova decisão.
-- **B6:** grupo inexistente já é rejeitado; na Fase 1 validar inteiro, gama e
-  chaves inválidas de `groupIndex`, sem duplicar a verificação existente.
-- **E10:** não inclui cleanup de `turnTimers`/`disconnectTimers` por sala; esse
-  achado continua separado e não aprovado.
-- **E6:** `ContraModal`/popup e `preview.jsx` só são removidos com confirmação
-  explícita.
+- **Melds:** preservar janelas de 5/3, scroll apenas no `.meld-cards` marcado, hooks `data-meld-type`/`data-meld-scroll`, legibilidade de valor/naipe e imobilidade de zonas/vizinhos.
+- **B6:** implementado na Fase 1 (`b75ccbf`); validar inteiro, gama e chaves inválidas antes do acesso, sem duplicar a verificação de existência.
+- **E10/timers:** `startCleanup()` existe, mas `registerCleanupTask("room-sweep")` continua no import de `roomManager.js:67`. Não há cleanup no reap de `turnTimers`, `flipFallbackTimers` e `disconnectTimers`; qualquer alteração destes side effects/mapas continua separada e não aprovada.
+- **E6:** `ContraModal`/popup e `preview.jsx` só são removidos com confirmação explícita; no popup há ramos no cliente, motor e `RulesModal`, e a flag `CONTRA_MODE` tem de ser decidida.
+- **Previews:** `b0f310a` removeu apenas as quatro previews autorizadas. Continuam `preview.html`/`preview.jsx`, entrada D1, `diag-viewport.html`, `preview-announcements.html`, `preview-compact-landscape.html`, `preview-d2d3.html`, `preview-landscape-fix.html` e `preview-popup.html`; cada remoção exige inventário e aprovação. `preview-chat.html` intocável.
 - **A15:** teclado fora de scope; toque e rato apenas.
 - Achados não aprovados — timer-map cleanup, SW cache versioning, privacidade da
   room list, performance CSS, zoom/tipografia/`pendingAction` e CI — exigem
