@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 // The client imports shared game constants from ../shared (repo root).
 // fs.allow lets the dev server serve files outside client/.
-// Multi-page build: index.html = live game, preview.html = isolated rebuild preview.
+// Single-page build: index.html = live game.
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -16,7 +16,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: fileURLToPath(new URL("./index.html", import.meta.url)),
-        previewD1: fileURLToPath(new URL("./preview-d1.html", import.meta.url)),
       },
     },
   },
