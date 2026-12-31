@@ -969,3 +969,11 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   scrollbar-width: thin;
   scrollbar-color: var(--metal-3) transparent;
 }
+
+/* No landscape baixo as zonas laterais começam a 84px do feltro. Uma placa
+   com nome comprido podia ocupar 110px e invadir 34px dessa zona; limitar só
+   os nomes laterais a 52px mantém a placa em 72px e deixa 4px de folga.
+   Nomes curtos não mudam; o excesso continua com ellipsis. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .seat-left .seat-name, .seat-right .seat-name { max-width: 52px; }
+}
