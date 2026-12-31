@@ -836,7 +836,7 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
    A top-bar fica sticky e a felt compensa a altura da top-bar via
    --topbar-h (ResizeObserver na App) — geometria a scrollY=0 idêntica
    à anterior. Como a mesa usa 100dvh, estica quando as barras recolhem;
-   a App limita o scroll a 24px após cada mudança de visualViewport.
+   a App repõe o scroll no topo após cada mudança de visualViewport.
    ============================================================ */
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
   html.browser-chrome body {

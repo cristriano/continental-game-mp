@@ -99,10 +99,14 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [game ? game.roomCode : "lobby"]);
-  // Fase 7 v2 — quando as barras do browser recolhem/expandem (visualViewport
-  // muda de altura), limita o scroll a 24px: a mesa fica enquadrada sem a
-  // faixa grande abaixo da mao. Scroll programático não reexpande as barras
-  // (confirmado pelo utilizador). Só no modo browser-chrome landscape.
+  // Fase 7 v3 — quando as barras do browser recolhem/expandem (visualViewport
+  // muda de altura), repõe o scroll no topo: a mesa fica exatamente enquadrada
+  // (100dvh = viewport), sem offset que desalinhasse os botões nem scroll de
+  // foco ao tocar neles (feedback do utilizador: tocar num botão fazia as
+  // barras voltarem; as cartas são divs e não focam, por isso nelas não).
+  // Scroll programático não reexpande as barras (confirmado pelo utilizador).
+  // Não mexe quando um input está focado (teclado aberto). Só no modo
+  // browser-chrome landscape.
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return undefined;
@@ -110,14 +114,32 @@ export default function App() {
     const onResize = () => {
       clearTimeout(t);
       t = setTimeout(() => {
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
         const mq = window.matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 500px)");
-        if (mq.matches && document.documentElement.classList.contains("browser-chrome") && window.scrollY > 24) {
-          window.scrollTo(0, 24);
+        if (mq.matches && document.documentElement.classList.contains("browser-chrome") && window.scrollY > 0) {
+          window.scrollTo(0, 0);
         }
       }, 250);
     };
     vv.addEventListener("resize", onResize);
     return () => { clearTimeout(t); vv.removeEventListener("resize", onResize); };
+  }, []);
+  // Fase 7 v3 — seguro extra: se o foco de um botão mesmo assim provocar
+  // scroll (scroll-into-view nativo do browser), repõe a posição anterior.
+  useEffect(() => {
+    const onFocusIn = () => {
+      const mq = window.matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 500px)");
+      if (!mq.matches || !document.documentElement.classList.contains("browser-chrome")) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) return;
+      const y = window.scrollY;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (window.scrollY !== y) window.scrollTo(0, y);
+      }));
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
   }, []);
   // E1 extracao 4 (flights): mecanica de voos de cartas em useFlights.
   // getMe/getViewerSeatId sao lazy (avaliados so em handlers/efeitos, depois
