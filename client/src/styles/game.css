@@ -977,3 +977,37 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   .seat-left .seat-name, .seat-right .seat-name { max-width: 52px; }
 }
+
+/* Landscape baixo: a safe area inferior desloca as ações e as melds próprias
+   para cima. Sem a dica no fluxo, as pilhas sobem 20px e libertam esse espaço;
+   sem melds próprias ou sem safe area, a dica e o layout mantêm-se. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.safe-area-bottom .game-root.has-my-melds .center-piles .table-hint { display: none; }
+}
+
+/* Lobby em landscape baixo: uma só área de scroll, sem a grelha aninhada que
+   deixava salas e botões inacessíveis. Safe areas entram no padding para o
+   conteúdo não ficar debaixo do notch nem do home indicator. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .lobby-screen {
+    height: 100dvh; min-height: 0; gap: 6px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+  }
+  .lobby-screen > :first-child, .lobby-screen > :last-child { margin-top: 0; margin-bottom: 0; }
+  .lobby-title { font-size: 1.1rem; }
+  .lobby-status { font-size: .6rem; }
+  .lobby-panel.wide { max-width: 900px; padding: 10px; gap: 8px; }
+  .lobby-toprow { flex-wrap: nowrap; gap: 6px; }
+  .lobby-toprow .input { min-width: 0; padding: 6px 10px; }
+  .lobby-toprow .btn { flex-shrink: 0; padding: 6px 10px; font-size: .7rem; }
+  .lobby-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 8px; }
+  .lobby-card { min-width: 0; padding: 8px; gap: 6px; }
+  .lobby-card-top { flex-wrap: wrap; gap: 4px; }
+  .lobby-card-code { font-size: .9rem; }
+  .lobby-card-meta { font-size: .6rem; }
+  .lobby-card .btn { min-height: 32px; padding: 4px 8px; font-size: .68rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) {
+  .lobby-toprow { flex-wrap: wrap; }
+  .lobby-cards { grid-template-columns: minmax(0, 1fr); }
+}

@@ -99,6 +99,25 @@ export default function App() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [game ? game.roomCode : "lobby"]);
+  // Em landscape, a safe area inferior desloca as ações e a faixa de melds
+  // para cima. Publica esse fator no html para o CSS só compactar a coluna
+  // central quando também existirem melds próprias.
+  useEffect(() => {
+    const root = document.documentElement;
+    const updateSafeArea = () => {
+      const el = document.querySelector(".game-root");
+      const bottom = el ? parseFloat(getComputedStyle(el).paddingBottom) || 0 : 0;
+      root.classList.toggle("safe-area-bottom", bottom > 0);
+    };
+    updateSafeArea();
+    window.addEventListener("resize", updateSafeArea);
+    window.addEventListener("orientationchange", updateSafeArea);
+    return () => {
+      window.removeEventListener("resize", updateSafeArea);
+      window.removeEventListener("orientationchange", updateSafeArea);
+      root.classList.remove("safe-area-bottom");
+    };
+  }, [game ? game.roomCode : "lobby"]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [game ? game.roomCode : "lobby"]);
@@ -471,7 +490,7 @@ export default function App() {
         : waitHint;
 
   return (
-    <div className="game-root" data-phase={game?.phase || ""} data-contra-decider={inContraWindow && contraIsDecider ? "true" : "false"} data-contra-role={inContraWindow && contraIsDecider ? (contraIsPending ? "pending" : "other") : ""}>
+    <div className={`game-root${me?.meldedGroups?.length ? " has-my-melds" : ""}`} data-phase={game?.phase || ""} data-contra-decider={inContraWindow && contraIsDecider ? "true" : "false"} data-contra-role={inContraWindow && contraIsDecider ? (contraIsPending ? "pending" : "other") : ""}>
       <div className="top-bar">
         <span className="title">CONTINENTAL</span>
         <span className="round-info">{inLobby ? `Sala ${game.roomCode}` : `${round.label} · ${round.goalPT} · ${round.cards} cartas`}</span>
