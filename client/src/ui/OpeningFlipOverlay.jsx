@@ -57,6 +57,8 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
   onDoneRef.current = onDone;
   const stackRef = useRef({});
   const timersRef = useRef([]);
+  const deckRef = useRef(null);
+  const resizeCleanupRef = useRef(null);
 
   useEffect(() => {
     // User-reported bug (F5 mid-game replayed the whole flip): the overlay must
@@ -80,13 +82,23 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
     const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
 
     // Let the table layout settle, then resolve the deck and seat targets.
+    // User-reported bug: rotating the screen mid-flip deformed the animation —
+    // deck/seat targets were captured once in viewport pixels and landed cards
+    // keep fixed left/top, so after a rotation everything stayed at stale
+    // coordinates (cards scattered/off-screen). Now every target is computed
+    // fresh at call time (window dims + live rects) and a debounced
+    // resize/orientationchange listener re-lays-out in-flight and landed
+    // cards with the new layout.
     later(() => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const deckEl = document.querySelector(".draw-pile .pile-card-wrap") || document.querySelector(".draw-pile");
-      const deck = centerOf(deckEl?.getBoundingClientRect()) || { x: vw / 2, y: 90 };
+      const deckNow = () => {
+        const vw = window.innerWidth;
+        const deckEl = document.querySelector(".draw-pile .pile-card-wrap") || document.querySelector(".draw-pile");
+        return centerOf(deckEl?.getBoundingClientRect()) || { x: vw / 2, y: 90 };
+      };
 
       const seatTarget = (seatId, seatIndex) => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
         const el = document.querySelector(`[data-player-seat="${seatId}"]`);
         const c = centerOf(el?.getBoundingClientRect());
         if (c) {
@@ -104,20 +116,49 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
         return idx >= 0 ? idx : 0;
       };
 
+      deckRef.current = deckNow();
+
       cards.forEach((entry, i) => {
         later(() => {
           const to = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
           const key = `${flipId}-${i}`;
-          setFlights((f) => [...f, { key, card: entry.card, from: deck, to }]);
+          setFlights((f) => [...f, { key, card: entry.card, seatId: entry.seatId, from: deckRef.current, to }]);
           later(() => {
             setFlights((f) => f.filter((x) => x.key !== key));
             const stack = Math.min(stackRef.current[entry.seatId] || 0, STACK_CAP);
             stackRef.current[entry.seatId] = (stackRef.current[entry.seatId] || 0) + 1;
-            setLanded((l) => [...l, { key, card: entry.card, seatId: entry.seatId, stack, x: to.x, y: to.y }]);
+            // Land on a FRESH target: if the screen rotated between launch and
+            // landing, the launch-time `to` is stale.
+            const land = seatTarget(entry.seatId, seatIndexOf(entry.seatId));
+            setLanded((l) => [...l, { key, card: entry.card, seatId: entry.seatId, stack, x: land.x, y: land.y }]);
             if (isKingOfHearts(entry.card)) setDone(true);
           }, FLIGHT_MS);
         }, LEAD_MS + i * STEP_MS);
       });
+
+      // Re-layout on resize/orientationchange (rotate mid-flip): recompute the
+      // deck and every target with the new layout. Debounced so the rotation
+      // settles first.
+      let resizeT = 0;
+      const onResize = () => {
+        clearTimeout(resizeT);
+        resizeT = setTimeout(() => {
+          deckRef.current = deckNow();
+          const deck = deckRef.current;
+          setFlights((f) => f.map((fl) => ({ ...fl, from: deck, to: seatTarget(fl.seatId, seatIndexOf(fl.seatId)) })));
+          setLanded((l) => l.map((ld) => {
+            const to = seatTarget(ld.seatId, seatIndexOf(ld.seatId));
+            return { ...ld, x: to.x, y: to.y };
+          }));
+        }, 250);
+      };
+      window.addEventListener("resize", onResize);
+      window.addEventListener("orientationchange", onResize);
+      resizeCleanupRef.current = () => {
+        clearTimeout(resizeT);
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener("orientationchange", onResize);
+      };
 
       later(() => setFading(true), LEAD_MS + total * STEP_MS + FINAL_MS);
       later(() => {
@@ -133,6 +174,8 @@ export function OpeningFlipOverlay({ game, meId, onDone }) {
     return () => {
       timers.forEach(clearTimeout);
       timers.length = 0;
+      resizeCleanupRef.current?.();
+      resizeCleanupRef.current = null;
     };
   }, [flipId]); // eslint-disable-line react-hooks/exhaustive-deps
 
