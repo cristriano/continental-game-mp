@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Announcements (D4)</title>
+<style>
+  :root{
+    --felt-0:#0a3038; --felt-1:#07262b; --felt-2:#03151a; --felt-3:#010809;
+    --metal-0:#c8f0f2; --metal-2:#7fd4d8; --metal-3:#3d5a66; --metal-4:#23383f;
+    --text-0:#e6f4f5; --text-1:#b8d4d8; --text-2:#5a8a90; --gold:#7fd4d8;
+    --ok:#86efac; --warn:#fca5a5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--felt-3);color:var(--text-0);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding:14px 12px 40px}
+  header{max-width:460px;margin:0 auto 14px}
+  h1{font-size:20px;color:var(--gold);letter-spacing:.06em;margin:0 0 8px}
+  header p{font-size:14px;line-height:1.5;color:var(--text-1);margin:6px 0}
+  header b{color:var(--text-0)}
+  .phone{max-width:460px;margin:0 auto 18px;border:2px solid var(--metal-3);border-radius:14px;
+    overflow:hidden;background:var(--felt-2);box-shadow:0 8px 30px rgba(0,0,0,.6)}
+  .mock-topbar{display:flex;align-items:center;gap:8px;padding:8px 10px;
+    background:linear-gradient(90deg,#161618,#0e0e10 55%,#000);border-bottom:2px solid var(--metal-3);
+    font-size:11px;flex-wrap:wrap}
+  .mock-title{color:var(--gold);font-weight:900;letter-spacing:.12em;font-size:13px}
+  .mock-online{color:var(--ok);font-weight:700}
+  .mock-btns{margin-left:auto;color:var(--text-1)}
+  .mock-felt{position:relative;min-height:300px;padding:14px 10px 96px;
+    background:radial-gradient(ellipse at 50% 38%,var(--felt-0) 0%,var(--felt-1) 45%,var(--felt-2) 75%,var(--felt-3) 100%)}
+  .mock-seat{position:absolute;font-size:11px;color:var(--text-1);background:rgba(0,0,0,.55);
+    border:1px solid var(--metal-4);border-radius:8px;padding:3px 8px;font-weight:700}
+  .mock-seat.top{top:10px;left:50%;transform:translateX(-50%)}
+  .mock-seat.left{top:44%;left:8px}
+  .mock-seat.right{top:44%;right:8px}
+  .mock-piles{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);display:flex;gap:10px}
+  .mock-card{width:34px;height:50px;border-radius:5px;border:1px solid #888;flex-shrink:0}
+  .mock-card.back{background:repeating-linear-gradient(45deg,#0e1f3d 0 4px,#16406e 4px 8px);border-color:#060f20}
+  .mock-hand{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:2px;padding:8px 6px;
+    background:linear-gradient(180deg,transparent,rgba(1,8,9,.92) 40%)}
+  .mock-hand .mock-card{width:40px;height:58px;background:linear-gradient(180deg,#eef0ea,#c8c8bc);
+    color:#15151a;font-weight:900;font-size:15px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;line-height:1.1;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .mock-hand .mock-card.red{color:#a01818}
+  .mock-hand .mock-card span{font-size:13px}
+  .toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:5;
+    max-width:92%;padding:8px 14px;border-radius:8px;background:rgba(3,21,26,.95);
+    border:1px solid var(--metal-3);color:var(--text-0);font-size:12px;font-weight:700;
+    text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.6);transition:opacity .25s}
+  .sr{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);z-index:5;max-width:92%;
+    padding:8px 12px;border-radius:8px;background:rgba(3,21,26,.92);border:1px dashed var(--gold);
+    color:var(--text-1);font-size:12px;font-style:italic;text-align:center;transition:opacity .25s}
+  .hidden{opacity:0;pointer-events:none}
+  section{max-width:460px;margin:0 auto 20px}
+  h2{font-size:15px;color:var(--gold);margin:18px 0 4px;letter-spacing:.03em}
+  .sect-note{font-size:12px;color:var(--text-2);margin:0 0 10px;line-height:1.45}
+  .item{display:block;width:100%;text-align:left;background:var(--felt-1);color:var(--text-0);
+    border:1px solid var(--metal-4);border-radius:10px;padding:10px 12px;margin:7px 0;
+    font-family:inherit;font-size:14px;cursor:pointer;transition:border-color .15s,background .15s}
+  .item:hover{border-color:var(--metal-3)}
+  .item.active{border-color:var(--gold);background:var(--felt-0)}
+  .item .letter{display:inline-block;min-width:28px;color:var(--gold);font-weight:900;font-size:15px}
+  .item .when{display:block;color:var(--text-2);font-size:12px;margin:3px 0 0 28px}
+  .item .sample{display:block;color:var(--text-1);font-style:italic;font-size:13px;margin:3px 0 0 28px}
+  .tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px;
+    margin-left:6px;vertical-align:middle}
+  .tag.exists{background:rgba(134,239,172,.14);color:var(--ok);border:1px solid var(--ok)}
+  .tag.noisy{background:rgba(252,165,165,.12);color:var(--warn);border:1px solid var(--warn)}
+  footer{max-width:460px;margin:0 auto;font-size:12px;color:var(--text-2);line-height:1.55;
+    border-top:1px solid var(--metal-4);padding-top:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>D4 — Preview de Announcements</h1>
+  <p><b>Toca num item</b> para veres como aparece no ecrã de exemplo. No fim, <b>responde com as letras e números que queres implementar</b> (ex.: <b>A, B, D, F, 1, 2, 4</b>). Os que não escolheres ficam de fora.</p>
+</header>
+
+<div class="phone">
+  <div class="mock-topbar">
+    <span class="mock-title">CONTINENTAL</span>
+    <span class="mock-online">● online</span>
+    <span class="mock-btns">Regras · Link · Sair</span>
+  </div>
+  <div class="mock-felt">
+    <div class="mock-seat top">Bot 3</div>
+    <div class="mock-seat left">Bot 2</div>
+    <div class="mock-seat right">Bot 4</div>
+    <div class="mock-piles"><div class="mock-card back"></div><div class="mock-card back"></div></div>
+    <div id="toast" class="toast hidden"></div>
+    <div id="sr" class="sr hidden"></div>
+    <div class="mock-hand">
+      <div class="mock-card red">4<span>♥</span></div>
+      <div class="mock-card">7<span>♣</span></div>
+      <div class="mock-card red">9<span>♦</span></div>
+      <div class="mock-card">J<span>♠</span></div>
+      <div class="mock-card red">K<span>♥</span></div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <h2>1) Toasts visuais — aparecem no ecrã e desaparecem sozinhos (~4s)</h2>
+  <p class="sect-note">Estilo igual ao toast atual do jogo («link copiado»). No ecrã real aparecem no topo, por cima da mesa.</p>
+
+  <button class="item" data-kind="toast" data-text="Sala X7K2P9 criada">
+    <span class="letter">A</span> Sala criada
+    <span class="when">Quando crias uma sala (com ou sem password)</span>
+    <span class="sample">«Sala X7K2P9 criada»</span>
+  </button>
+
+  <button class="item" data-kind="toast" data-text="Entraste na sala X7K2P9">
+    <span class="letter">B</span> Entrada na sala
+    <span class="when">Quando entras por código, lista ou link</span>
+    <span class="sample">«Entraste na sala X7K2P9»</span>
+  </button>
+
+  <button class="item" data-kind="toast" data-text="Link da sala copiado.">
+    <span class="letter">C</span> Link copiado <span class="tag exists">JÁ EXISTE</span>
+    <span class="when">Quando carregas em «Link» — mantém-se como está</span>
+    <span class="sample">«Link da sala copiado.»</span>
+  </button>
+
+  <button class="item" data-kind="toast" data-text="Abriste o jogo! Boa sorte.">
+    <span class="letter">D</span> Abriste o jogo
+    <span class="when">Quando baixás os teus primeiros melds (trios/sequências)</span>
+    <span class="sample">«Abriste o jogo! Boa sorte.»</span>
+  </button>
+
+  <button class="item" data-kind="toast" data-text="Aceitaste a carta — +1 carta de multa">
+    <span class="letter">E</span> Contra (aceite ou passado)
+    <span class="when">Quando decides na janela de contra</span>
+    <span class="sample">«Aceitaste a carta — +1 carta de multa» / «Passaste»</span>
+  </button>
+
+  <button class="item" data-kind="toast" data-text="Mão 1 terminada — vê a pontuação">
+    <span class="letter">F</span> Mão terminada
+    <span class="when">Quando acaba uma mão e aparece o quadro de pontos</span>
+    <span class="sample">«Mão 1 terminada — vê a pontuação»</span>
+  </button>
+
+  <button class="item" data-kind="toast" data-text="Fim do jogo — 1.º lugar: Ana">
+    <span class="letter">G</span> Fim do jogo
+    <span class="when">Quando acaba o jogo completo</span>
+    <span class="sample">«Fim do jogo — 1.º lugar: Ana»</span>
+  </button>
+
+  <button class="item" data-kind="toast" data-text="Compraste 1 carta do monte">
+    <span class="letter">H</span> Cada jogada <span class="tag noisy">RUIDOSO</span>
+    <span class="when">Um toast por ação: comprar, descartar, baixar cartas…</span>
+    <span class="sample">«Compraste 1 carta do monte» / «Descartaste o 4 de espadas» — um toast por jogada enche o ecrã</span>
+  </button>
+</section>
+
+<section>
+  <h2>2) Announcements aria-live — o que o leitor de ecrã diria</h2>
+  <p class="sect-note">Isto é para acessibilidade: quem usa leitor de ecrã ouve estes avisos. <b>No jogo real não aparecem visualmente</b> — aqui mostro-os numa faixa tracejada para poderes ler e decidir.</p>
+
+  <button class="item" data-kind="sr" data-text="É a tua vez.">
+    <span class="letter">1</span> Vez de jogar
+    <span class="sample">«É a tua vez.» / «Vez de Bot 2.»</span>
+  </button>
+
+  <button class="item" data-kind="sr" data-text="Compraste 1 carta do monte. Tens 8 cartas.">
+    <span class="letter">2</span>Comprar do monte
+    <span class="sample">«Compraste 1 carta do monte. Tens 8 cartas.»</span>
+  </button>
+
+  <button class="item" data-kind="sr" data-text="Descartaste o 4 de espadas.">
+    <span class="letter">3</span> Descartes
+    <span class="sample">«Descartaste o 4 de espadas.»</span>
+  </button>
+
+  <button class="item" data-kind="sr" data-text="Abriste o jogo com 2 grupos.">
+    <span class="letter">4</span> Abertura de jogo
+    <span class="sample">«Abriste o jogo com 2 grupos.»</span>
+  </button>
+
+  <button class="item" data-kind="sr" data-text="Bot 3 pegou na carta do descarte e leva 1 carta de multa.">
+    <span class="letter">5</span> Contra dos outros
+    <span class="sample">«Bot 3 pegou na carta do descarte e leva 1 carta de multa.»</span>
+  </button>
+
+  <button class="item" data-kind="sr" data-text="Decide em 10 segundos: pegas na carta ou passas?">
+    <span class="letter">6</span> Janela de decisão (contra)
+    <span class="sample">«Decide em 10 segundos: pegas na carta ou passas?»</span>
+  </button>
+
+  <button class="item" data-kind="sr" data-text="Mão terminada. Pontuações: Ana 12, Bot 2 8, Bot 3 15, Bot 4 5.">
+    <span class="letter">7</span> Fim de mão com pontuações
+    <span class="sample">«Mão terminada. Pontuações: Ana 12, Bot 2 8, Bot 3 15, Bot 4 5.»</span>
+  </button>
+
+  <button class="item" data-kind="sr" data-text="Fim do jogo. Classificação: 1.º Ana, 2.º Bot 3, 3.º Bot 2, 4.º Bot 4.">
+    <span class="letter">8</span> Fim de jogo com classificação
+    <span class="sample">«Fim do jogo. Classificação: 1.º Ana, 2.º Bot 3, 3.º Bot 2, 4.º Bot 4.»</span>
+  </button>
+</section>
+
+<footer>
+  Notas: os toasts (secção 1) usam o estilo atual do jogo e desaparecem sozinhos; na implementação real só aparece um de cada vez. Os announcements (secção 2) são lidos pelo leitor de ecrã e não ocupam ecrã no jogo real. O toast «C» (link copiado) já existe e mantém-se em qualquer caso.
+</footer>
+
+<script>
+(function () {
+  var toastEl = document.getElementById('toast');
+  var srEl = document.getElementById('sr');
+  var toastTimer = null, srTimer = null;
+  var items = document.querySelectorAll('.item');
+  for (var i = 0; i < items.length; i++) {
+    items[i].addEventListener('click', function () {
+      var active = document.querySelectorAll('.item.active');
+      for (var j = 0; j < active.length; j++) active[j].classList.remove('active');
+      this.classList.add('active');
+      var text = this.getAttribute('data-text');
+      if (this.getAttribute('data-kind') === 'toast') {
+        toastEl.textContent = text;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.add('hidden'); }, 4000);
+      } else {
+        srEl.textContent = 'Leitor de ecrã diria: «' + text + '»';
+        srEl.classList.remove('hidden');
+        clearTimeout(srTimer);
+        srTimer = setTimeout(function () { srEl.classList.add('hidden'); }, 6000);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
