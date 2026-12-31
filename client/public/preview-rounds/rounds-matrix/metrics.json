@@ -1,0 +1,1094 @@
+[
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r1-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      }
+    ]
+  },
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r1-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      }
+    ]
+  },
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r1-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 1,
+    "label": "Mão 1",
+    "goal": "2 Trios",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r1-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r2-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r2-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r2-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 2,
+    "label": "Mão 2",
+    "goal": "1 Trio + 1 Sequência",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r2-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r3-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 108,
+        "visibleW": 108
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 108,
+        "visibleW": 108
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r3-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r3-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      }
+    ]
+  },
+  {
+    "round": 3,
+    "label": "Mão 3",
+    "goal": "2 Sequências",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r3-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 2,
+      "seat2": 2,
+      "seat3": 2,
+      "seat4": 2
+    },
+    "expectedPerPlayer": 2,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r4-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r4-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r4-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 4,
+    "label": "Mão 4",
+    "goal": "3 Trios",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r4-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r5-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r5-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r5-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 5,
+    "label": "Mão 5",
+    "goal": "2 Trios + 1 Sequência",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r5-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r6-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r6-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 72,
+        "visibleW": 72
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r6-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 6,
+    "label": "Mão 6",
+    "goal": "1 Trio + 2 Sequências",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r6-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 50,
+        "visibleW": 50
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "desktop",
+    "width": 1440,
+    "height": 900,
+    "filename": "r7-desktop.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 108,
+        "visibleW": 108
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 108,
+        "visibleW": 108
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "tablet",
+    "width": 1024,
+    "height": 768,
+    "filename": "r7-tablet.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 2,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": false,
+    "browserChrome": false,
+    "hintDisplay": "block",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 88,
+        "visibleW": 88
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "iphone-safari",
+    "width": 852,
+    "height": 393,
+    "filename": "r7-iphone-safari.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": true,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      }
+    ]
+  },
+  {
+    "round": 7,
+    "label": "Mão 7",
+    "goal": "3 Sequências",
+    "layout": "iphone-pwa",
+    "width": 852,
+    "height": 393,
+    "filename": "r7-iphone-pwa.png",
+    "contractValid": true,
+    "byPlayer": {
+      "seat1": 3,
+      "seat2": 3,
+      "seat3": 3,
+      "seat4": 3
+    },
+    "expectedPerPlayer": 3,
+    "visiblePlayers": 4,
+    "clippedGroups": 0,
+    "overlaps": [],
+    "handCardsPastSafe": 0,
+    "documentOverflowX": 0,
+    "safeAreaClass": true,
+    "browserChrome": false,
+    "hintDisplay": "none",
+    "jokerGroups": [
+      {
+        "player": "seat3",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      },
+      {
+        "player": "seat1",
+        "index": 0,
+        "groupW": 60,
+        "visibleW": 60
+      }
+    ]
+  }
+]
