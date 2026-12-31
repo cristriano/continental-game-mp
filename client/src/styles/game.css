@@ -950,3 +950,22 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
     border-radius: 50%; border: 1.5px solid #02181a; overflow: hidden;
   }
 }
+
+/* ============================================================
+   Bugfix (reporte do utilizador — iPhone PWA landscape, com muitas
+   melds abertas): as zonas de melds têm max-height mas sem overflow,
+   por isso os grupos transbordavam a caixa e sobrepunham pilhas,
+   seats, ações e mão. A zona passa a ser o contentor de scroll:
+   overflow-y:auto funciona com max-height (a caixa mantém o tamanho,
+   o conteúdo excedente faz scroll em vez de transbordar) — sem cortar
+   cartas nem mudar tamanhos. A zona mantém pointer-events:none (drops
+   no feltro atravessam a área vazia); os toques caem em .melds
+   (pointer-events:auto, regra existente) e fazem scroll da zona.
+   overscroll-contain evita que o scroll das melds arraste a página.
+   ============================================================ */
+.melds-zone {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--metal-3) transparent;
+}
