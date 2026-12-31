@@ -2,6 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { socket } from "../socket.js";
 import { seatStore, globalStore } from "../storage.js";
 
+function reconnectErrorKind(res) {
+  const code = res?.code || "";
+  const msg = String(res?.error || "").toLowerCase();
+  if (code === "SEAT_CONNECTED_ELSEWHERE" ||
+      (!code && (msg.includes("seat already") || msg.includes("já ligado")))) {
+    return "connected_elsewhere";
+  }
+  if (code === "RECONNECT_FAILED" ||
+      (!code && (msg.includes("reconnect") || msg.includes("reconex")))) {
+    return "failed";
+  }
+  return "";
+}
+
 /**
  * useSession — session identity, socket connection lifecycle and room
  * actions (create/join/reconnect/leave/action). Extracted from App.jsx
@@ -107,20 +121,20 @@ export function useSession() {
     if (!res?.ok) {
       const msg = res?.error || "Unknown error";
       setError(msg);
-      const lowerMsg = String(msg).toLowerCase();
-      // E3 dual-format: prefer the structured error code; keep the legacy
-      // EN+PT string match as fallback while frontend and backend deploy
-      // independently (either wording can arrive during the transition).
-      const errCode = res?.code || "";
-      const isReconnectFailure = errCode === "RECONNECT_FAILED" || errCode === "SEAT_CONNECTED_ELSEWHERE" ||
-        (!errCode && (lowerMsg.includes("reconnect") || lowerMsg.includes("reconex") ||
-          lowerMsg.includes("seat already") || lowerMsg.includes("já ligado")));
-      if (isReconnectFailure) {
-        seatStore.removeItem("continental_seatId");
-        seatStore.removeItem("continental_seatToken");
-        setSeatId(null);
-        setSeatToken(null);
+      // E3 dual-format: the stable code is preferred, with the legacy PT/EN
+      // string fallback while frontend and backend deploy independently.
+      const kind = reconnectErrorKind(res);
+      if (kind) {
         reconnectAttemptedRef.current = false;
+        if (kind === "failed") {
+          seatStore.removeItem("continental_seatId");
+          seatStore.removeItem("continental_seatToken");
+          setSeatId(null);
+          setSeatToken(null);
+        }
+        // connected_elsewhere keeps the credentials: the token is still
+        // valid and only the old socket is holding the seat. The lobby can
+        // offer «Voltar a entrar» once that socket has disconnected.
       }
       return;
     }
