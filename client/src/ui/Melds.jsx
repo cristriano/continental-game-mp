@@ -17,6 +17,8 @@ import { PlayingCard } from "./PlayingCard.jsx";
  * Layout is controlled entirely by the zone CSS; this block is just
  * caption + wrapped groups.
  */
+const needsScroll = (group) => (group.cards || []).length > (group.type === "seq" ? 5 : 3);
+
 export function Melds({ player, owner, className = "", onGroupDrop, onGroupClick, tappable = false, dropTarget }) {
   if (!player?.hasDropped || !player?.meldedGroups?.length) return null;
   return (
@@ -29,6 +31,8 @@ export function Melds({ player, owner, className = "", onGroupDrop, onGroupClick
             className={`meld-group ${dropTarget?.playerId === player.id && dropTarget?.groupIndex === gi ? "drag-over" : ""} ${tappable && onGroupClick ? "tappable" : ""}`}
             data-meld-player-id={player.id}
             data-meld-group-index={gi}
+            data-meld-type={group.type}
+            data-meld-scroll={needsScroll(group) ? "true" : undefined}
             onDragOver={(e) => { if (onGroupDrop) e.preventDefault(); }}
             onDrop={(e) => onGroupDrop?.(e, player.id, gi)}
             onClick={tappable && onGroupClick ? (e) => { e.stopPropagation(); onGroupClick(player.id, gi, e.currentTarget); } : undefined}

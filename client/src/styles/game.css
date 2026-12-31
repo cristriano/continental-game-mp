@@ -1018,3 +1018,80 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
   html.browser-chrome .lobby-screen { height: auto; min-height: 100dvh; overflow: visible; }
 }
+
+/* Melds legíveis: valor e naipe no canto superior, sem símbolos redundantes
+   sobrepostos. A sobreposição entre cartas é limitada para preservar esses
+   símbolos; o joker mantém a estrela e oculta a palavra JOKER. */
+.meld-cards .card.joker { width: 18px; }
+.meld-cards .card.joker .joker-word { display: none; }
+.meld-cards .card.joker .joker-star { font-size: 14px; }
+.melds-zone-left, .melds-zone-right { width: 116px; }
+.melds-zone .meld-cards .card.face .pip,
+.melds-zone .meld-cards .card.face .corner.bottom { display: none; }
+.melds-zone .meld-cards .card.face .corner.top .s { display: block; margin-top: 1px; font-size: 8px; }
+.melds-zone .meld-cards .card,
+.melds-zone .meld-cards .card.joker { margin-left: -3px; }
+.melds-zone .meld-cards .card:first-child { margin-left: 0; }
+.melds-zone .meld-cards .card.joker + .card { margin-left: 2px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .melds-zone-left, .melds-zone-right { width: 108px; }
+  .melds-zone-top { width: min(42%, 460px); }
+  .melds-zone-me-overlay { left: 50%; right: auto; transform: translateX(-50%); width: min(42%, 460px); }
+}
+
+@media (min-width: 1000px) and (min-height: 501px) {
+  .meld-cards .card.joker { width: 30px; }
+  .meld-cards .card.joker .joker-star { font-size: 20px; }
+  .melds-zone-left, .melds-zone-right { width: 180px; max-height: 240px; }
+  .melds-zone .meld-cards .card,
+  .melds-zone .meld-cards .card.joker { margin-left: -8px; }
+  .melds-zone .meld-cards .card.face .corner.top .s { font-size: 12px; }
+  .melds-zone-me:has(.meld-group[data-meld-scroll="true"]) { left: 50%; right: auto; transform: translateX(-50%); width: min(62%, 900px); }
+}
+
+@media (min-width: 1000px) and (max-width: 1399px) and (min-height: 501px) {
+  .meld-cards .card.joker { width: 24px; }
+  .meld-cards .card.joker .joker-star { font-size: 16px; }
+  .melds-zone-left, .melds-zone-right { width: 144px; max-height: 220px; }
+  .melds-zone .meld-cards .card,
+  .melds-zone .meld-cards .card.joker { margin-left: -6px; }
+  .melds-zone .meld-cards .card.face .corner.top .s { font-size: 10px; }
+}
+
+/* Janelas por tipo: 5 cartas em sequências e 3 em trios. Acima desses
+   limites, apenas .meld-cards faz scroll; zonas, labels e vizinhos ficam imóveis. */
+.melds-zone { --meld-seq-box: 116px; --meld-trio-box: 74px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .melds-zone { --meld-seq-box: 106px; --meld-trio-box: 68px; }
+  .melds-zone-me-overlay:has(.meld-group[data-meld-scroll="true"]) { padding-left: 0; padding-right: 0; }
+}
+
+@media (min-width: 1000px) and (min-height: 501px) {
+  .melds-zone { --meld-seq-box: 168px; --meld-trio-box: 108px; }
+}
+
+@media (min-width: 1000px) and (max-width: 1399px) and (min-height: 501px) {
+  .melds-zone { --meld-seq-box: 136px; --meld-trio-box: 88px; }
+}
+
+.melds-zone:has(.meld-group[data-meld-scroll="true"]) { overflow: visible; }
+.melds-zone:has(.meld-group[data-meld-scroll="true"]) .melds,
+.melds-zone:has(.meld-group[data-meld-scroll="true"]) .melds-groups { width: 100%; }
+.melds-zone-top:has(.meld-group[data-meld-scroll="true"]) .melds-groups,
+.melds-zone-me:has(.meld-group[data-meld-scroll="true"]) .melds-groups,
+.melds-zone-me-overlay:has(.meld-group[data-meld-scroll="true"]) .melds-groups { flex-wrap: nowrap; }
+.meld-group[data-meld-scroll="true"][data-meld-type="seq"] { width: var(--meld-seq-box); max-width: 100%; min-width: 0; }
+.meld-group[data-meld-scroll="true"][data-meld-type="trio"] { width: var(--meld-trio-box); max-width: 100%; min-width: 0; }
+.melds-zone-left .meld-group[data-meld-scroll="true"],
+.melds-zone-right .meld-group[data-meld-scroll="true"] { flex: 0 0 auto; }
+.melds-zone-top .meld-group[data-meld-scroll="true"],
+.melds-zone-me .meld-group[data-meld-scroll="true"],
+.melds-zone-me-overlay .meld-group[data-meld-scroll="true"] { flex: 0 1 auto; }
+.meld-group[data-meld-scroll="true"] .meld-cards {
+  width: 100%; max-width: 100%; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
+  touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: var(--metal-3) transparent;
+  -webkit-overflow-scrolling: touch;
+}
