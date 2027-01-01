@@ -25,7 +25,9 @@ export const socket = io(URL, {
   transports: ["websocket", "polling"],
 });
 
-// Debug handle (harmless in production; used by the E2E scripts).
-if (typeof window !== "undefined") window.__socket = socket;
+// Debug handle — DEV ONLY (B7, Fase 9): exposed only under `vite dev`
+// (import.meta.env.DEV) so Dev E2E scripts can inject/observe state.
+// Never in production builds: no opt-in query param, no substitute global.
+if (typeof window !== "undefined" && import.meta.env.DEV) window.__socket = socket;
 
 export const SOCKET_URL = URL;
