@@ -1,23 +1,27 @@
 # Plano de implementação aprovado — Continental Multiplayer
 
-> **Atualização T11 — 2027-01-01T20:41Z (prevalece sobre os instantâneos de
-> estado abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> **Estado T11 — correção Q15 A, 2027-01-01 (prevalece sobre os snapshots
+> abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
 > preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
-> Os quatro commits locais autorizados são B7 `6079883`, B9 `535582b`, matriz
-> `fc62fa9` e este commit de documentação. **Não houve push/deploy**; na última
-> sonda read-only, produção continuava pré-B7/B9 e `/api/rooms` estava vazio.
-> T11 continua aberto: push/deploy exige nova autorização explícita; depois
-> seguem-se validação read-only, rollback se necessário e checklist manual.
-> Referências abaixo a «por commitar», «sem NODE_ENV», «VITE_SERVER_URL por
-> confirmar» ou «sem commits» são anteriores a esta atualização.
+> Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
+> (documentação anterior), `6079883` (B7), `535582b` (B9), `fc62fa9` (matriz),
+> `940252e` (documentação) e o commit de correção Q15 A que contém esta nota.
+> **Não houve push/deploy**; na última sonda read-only, produção continuava
+> pré-B7/B9 e `/api/rooms` estava vazio. T11 aguarda autorização explícita para
+> push/deploy, seguida de validação read-only, rollback se necessário e
+> checklist manual. Confirmar com `git rev-list --count origin/main..HEAD`
+> imediatamente antes do push. Referências abaixo a HEAD `f08dff5`, «por
+> commitar», «sem NODE_ENV», «VITE_SERVER_URL por confirmar», «matriz por
+> validar», «sem commits» ou ao prompt da Fase 8 como atual são snapshots
+> históricos, não o estado deste commit.
 
 ## 1. Estado deste documento
 
 - O utilizador aprovou o plano de 10 fases apresentado nesta sessão de planeamento.
 - Este documento é a referência principal para o backlog aprovado, ordem de implementação, dependências, gates e riscos.
 - **Estado do código da app (2026-12-31):** Fases 0–8 concluídas, commitadas e pushed. HEAD `29a9177`, incluindo o hotfix de reconexão `8259290` e o fix do joker `29a9177`; a preview temporária `59e8803` foi removida no commit final. O utilizador validou manualmente os dois hotfixes.
-- **Estado local atual (2027-01-01, pós-T10):** `NEXT_SESSION_PROMPT.md` e `FASE9_E2E_MATRIX.md` foram validados (Q1 A) e executados por instrução explícita. T01–T10 estão concluídos localmente, com 20 migrações, 19 Dev, B7/B9 e regressões; Q1–Q12 estão respondidas. HEAD local `f08dff5`, `origin/main` em `29a9177`; app e docs estão por commitar. **T11 release aguarda autorização explícita** e production continua pré-B7/B9. Não foi iniciada qualquer fase posterior.
+- **Estado local atual (2027-01-01, pós-T10 e correção Q15 A):** `NEXT_SESSION_PROMPT.md` e `FASE9_E2E_MATRIX.md` foram validados (Q1 A) e executados por instrução explícita. T01–T10 estão concluídos localmente, com 20 migrações, 19 Dev, B7/B9 e regressões; Q1–Q12 estão respondidas. O HEAD local está no commit de correção Q15 A que contém esta nota e `origin/main` está em `29a9177`; app, matriz e docs estão commitados localmente. **T11 release aguarda autorização explícita de push/deploy** e production continua pré-B7/B9. Não foi iniciada qualquer fase posterior.
 - A nova sessão só avançará quando o respetivo gate estiver cumprido, com instrução explícita do utilizador e o prompt da fase seguinte preparado para uma sessão nova (regra de transição abaixo).
 - As instruções duradouras continuam em `AGENTS.md`. Este plano não substitui essas instruções nem decisões mais recentes do utilizador.
 - **Regra de transição de fases (decidida pelo utilizador em 2026-12-29):** cada
@@ -697,7 +701,7 @@ apresentado como repetido depois de cada hotfix.
 ### Fase 9 — Segurança final e release
 
 **Esforço:** reestimativa Q2 A de **6–12 dias úteis**; T11 resta com cerca de **0,5–1 dia de esforço**, excluindo esperas e janela externa.
-**Estado local (pós-T10):** T01–T10 concluídos, com B7/B9 e regressões provadas; Q11 A/Q12 A registadas. **T11 release pendente de autorização explícita**; production continua pré-B7/B9 e não houve commit/push/deploy nesta sessão.
+**Estado local (pós-T10 e correção Q15 A):** T01–T10 concluídos, com B7 `6079883`, B9 `535582b` e regressões provadas; Q11 A/Q12 A registadas. **T11 release aguarda autorização explícita de push/deploy**; production continua pré-B7/B9. Os commits locais e a env confirmada estão na nota no topo; não houve push/deploy.
 **Dependência cumprida:** Fase 8 e hotfixes publicados; matriz validada (Q1 A) e execução autorizada por instruções explícitas.
 
 Scope aprovado original (preservado como histórico):
@@ -792,8 +796,8 @@ As referências de linhas abaixo vêm da auditoria e podem mudar; confirmar com 
 - `server/src/socket/gameSocket.js`: `turnTimers` perto da linha 33; `disconnectTimers` perto da linha 123; rate limit atual por `socket.id`; `reconnect_room` sem limite equivalente; cleanup module-level por `setInterval` perto das linhas 167–173; `runBotsIfNeeded` captura `current` antes de await perto das linhas 254–255; falha de timeout pode rearmar perto das linhas 100–121.
 - `server/src/rooms/roomManager.js`: `createRoom` sem collision check perto da linha 60; password plaintext perto da linha 76; sweep interval module-level perto das linhas 33–44; `spectateRoom` aceita password mas não inviteToken; `listRooms()` expõe metadados públicos.
 - `server/src/engine/gameEngine.js`: `addToMeld` e `addToMeldMany` já rejeitam grupo inexistente perto das linhas 504–505 e 527–528. B6 deve validar tipo/gama antes de `target.meldedGroups?.[groupIndex]`, incluindo chaves herdadas como `__proto__`/`constructor`, e não duplicar a verificação de existência.
-- `server/src/server.js` + `server/src/cors.js`: B9 local implementado e por commitar — allowlist estrita, fail-closed sem `CLIENT_ORIGIN` em produção, 403 JSON limpo e `allowRequest` para polling/WebSocket; 25 testes, suite 327/327. Production ainda tem o fallback antigo e devolve 500 para origem inválida até T11. Env real: Render sem `NODE_ENV`, `CLIENT_ORIGIN` com três origins; definir `NODE_ENV=production` só com autorização no release.
-- `client/src/socket.js`: B7 local implementado e por commitar — `window.__socket` só com `import.meta.env.DEV`, sem opt-in; build local sem handle, preview `undefined`, dev positivo. Production ainda expõe o handle até T11; repetir a prova runtime depois de deploy autorizado.
+- `server/src/server.js` + `server/src/cors.js`: B9 implementada no commit `535582b` — allowlist estrita, fail-closed sem `CLIENT_ORIGIN` em produção, 403 JSON limpo e `allowRequest` para polling/WebSocket; 25 testes, suite 327/327. Production ainda tem o fallback antigo e devolve 500 para origem inválida até push autorizado. Env confirmada pelo utilizador: Render `NODE_ENV=production`, `CLIENT_ORIGIN` com três origins; Vercel `VITE_SERVER_URL=https://continental-game-mp.onrender.com`.
+- `client/src/socket.js`: B7 implementada no commit `6079883` — `window.__socket` só com `import.meta.env.DEV`, sem opt-in; build local sem handle, preview `undefined`, dev positivo. Production ainda expõe o handle até push autorizado; repetir a prova runtime depois do deploy.
 
 ### 7.4 Cliente, CSS e D1 — estado atual
 
@@ -862,7 +866,8 @@ Cada fase deve:
 
 1. Depois de instrução explícita do utilizador, foram preparados localmente,
    em 2027-01-01, `FASE9_E2E_MATRIX.md` e o prompt da Fase 9 em
-   `NEXT_SESSION_PROMPT.md`. As alterações estão por commitar.
+   `NEXT_SESSION_PROMPT.md`. Na altura as alterações estavam por commitar; agora
+   estão commitadas localmente, com o intervalo de seis commits na nota no topo.
 2. A matriz propõe 20 migrações, 19 testes em `vite dev` e 3 arquivamentos,
    com o núcleo histórico de 27 e estimativa inicial de **8–16 dias úteis**.
    O prompt exige validação antes da baseline, cópia de todos os scripts

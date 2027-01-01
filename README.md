@@ -1,16 +1,20 @@
 # Continental Multiplayer
 
-> **Atualização T11 — 2027-01-01T20:41Z (prevalece sobre os instantâneos de
-> estado abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> **Estado T11 — correção Q15 A, 2027-01-01 (prevalece sobre os snapshots
+> abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
 > preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
-> Os quatro commits locais autorizados são B7 `6079883`, B9 `535582b`, matriz
-> `fc62fa9` e este commit de documentação. **Não houve push/deploy**; na última
-> sonda read-only, produção continuava pré-B7/B9 e `/api/rooms` estava vazio.
-> T11 continua aberto: push/deploy exige nova autorização explícita; depois
-> seguem-se validação read-only, rollback se necessário e checklist manual.
-> Referências abaixo a «por commitar», «sem NODE_ENV», «VITE_SERVER_URL por
-> confirmar» ou «sem commits» são anteriores a esta atualização.
+> Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
+> (documentação anterior), `6079883` (B7), `535582b` (B9), `fc62fa9` (matriz),
+> `940252e` (documentação) e o commit de correção Q15 A que contém esta nota.
+> **Não houve push/deploy**; na última sonda read-only, produção continuava
+> pré-B7/B9 e `/api/rooms` estava vazio. T11 aguarda autorização explícita para
+> push/deploy, seguida de validação read-only, rollback se necessário e
+> checklist manual. Confirmar com `git rev-list --count origin/main..HEAD`
+> imediatamente antes do push. Referências abaixo a HEAD `f08dff5`, «por
+> commitar», «sem NODE_ENV», «VITE_SERVER_URL por confirmar», «matriz por
+> validar», «sem commits» ou ao prompt da Fase 8 como atual são snapshots
+> históricos, não o estado deste commit.
 
 Jogo Continental multiplayer com cliente React/Vite, servidor Node/Socket.IO
 autoritativo e regras partilhadas em `shared/`.
@@ -19,10 +23,11 @@ autoritativo e regras partilhadas em `shared/`.
 
 - Frontend: https://continental-game-mp.vercel.app
 - Backend: https://continental-game-mp.onrender.com
-- Repositório: `cristriano/continental-game-mp`, branch `main`; HEAD local em
-  `f08dff5` (documentação), à frente de `origin/main` em `29a9177`. A Fase 8 e
-  os hotfixes estão publicados; a implementação local da Fase 9 (B7/B9, testes
-  e documentação) está por commitar e T11 aguarda autorização de release.
+- Repositório: `cristriano/continental-game-mp`, branch `main`; HEAD local no
+  commit de correção Q15 A que contém esta nota, com `origin/main` em `29a9177`.
+  A Fase 8 e os hotfixes estão publicados; a implementação local da Fase 9
+  (B7/B9, testes e documentação) está commitada localmente e T11 aguarda
+  autorização explícita de push/deploy.
 - Web app em Windows, Android e iOS, incluindo PWA; app Android nativa removida
   por decisão do utilizador.
 - Modo espectador, drag unificado por pointer events, contra em modo tap, bots,
@@ -35,8 +40,9 @@ autoritativo e regras partilhadas em `shared/`.
   hotfixes `8259290` (credenciais na reconexão) e `29a9177` (joker nas melds),
   ambos validados manualmente pelo utilizador. Na Fase 9, **T01–T10 estão
   executados localmente**: 20 migrações, B7/B9 e regressões completas, com
-  Q1–Q12 respondidas. **T11 release está pendente de autorização explícita**;
-  não houve commit, push, deploy ou alteração de ambiente externa nesta sessão.
+  Q1–Q12 respondidas. **T11 release aguarda autorização explícita de
+  push/deploy**; os commits locais estão registados na nota no topo e não houve
+  push/deploy nem alteração de ambiente externa feita pelo agente.
 - Commits de implementação da Fase 8: `97bcf7e` (seis previews estáticas),
   `a533738` (entrada D1), `5462d3e` (preview geral), `94503d4` (HTML5 legado) e
   `d2cf3b5` (popup/tap), seguidos da documentação `cbbc9ee`, do hotfix
@@ -148,14 +154,15 @@ em HTTP, polling e WebSocket, 403 limpo e 25 testes novos). O gate local T10
 ficou satisfeito com as decisões residuais registadas: Q3/Q6/Q7 anteriores, **Q11 A**
 (flake do double-click) e **Q12 A** (diffs visuais documentados).
 
-**Produção ainda está pré-B7/B9.** O release T11 exige paragem obrigatória para
-autorização de commits separados, confirmação de `VITE_SERVER_URL`, definição de
-`NODE_ENV=production` na Render, manutenção da `CLIENT_ORIGIN` real com três
-origens, janela sem salas ativas e rollback Vercel/Render/env. A reestimativa
-Q2 A é **6–12 dias úteis**; para T11 restam cerca de **0,5–1 dia de esforço**,
-excluindo esperas e a janela de deploy.
+**Produção ainda está pré-B7/B9.** O release T11 aguarda autorização explícita
+de push/deploy para o intervalo de seis commits indicado no topo, com a env já
+confirmada (`NODE_ENV=production`, `VITE_SERVER_URL=https://continental-game-mp.onrender.com`
+e a lista de três origins), janela sem salas ativas e rollback Vercel/Render/env.
+A reestimativa Q2 A é **6–12 dias úteis**; para T11 restam cerca de **0,5–1 dia
+de esforço**, excluindo esperas e a janela de deploy.
 
 A Abordagem A/A2 do flip, chat e as restantes exclusões de Q23 A continuam fora
-do scope. Nenhum commit, push, deploy ou alteração de ambiente externa foi feito.
-A evidência por script, logs e limitações está em `FASE9_E2E_MATRIX.md`, Lotes
-1–16; o estado operacional está em `TODO.md`.
+do scope. Os commits locais estão registados na nota no topo; não houve push/deploy
+nem alteração de ambiente externa feita pelo agente. A evidência por script, logs
+e limitações está em `FASE9_E2E_MATRIX.md`, Lotes 1–16; o estado operacional está
+em `TODO.md`.

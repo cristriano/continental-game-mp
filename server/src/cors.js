@@ -8,7 +8,7 @@
 //   2027-01-01), reversing the 12/2026 "degrade-and-allow" incident response
 //   now that CLIENT_ORIGIN is confirmed set in Render and documented;
 // - strict allowlist wins whenever CLIENT_ORIGIN is configured, regardless of
-//   NODE_ENV (decision Q9 B: NODE_ENV is not set in Render today).
+//   NODE_ENV (decision Q9 B; confirmed environment values live in DEPLOYMENT.md).
 
 export const DEV_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/;
 

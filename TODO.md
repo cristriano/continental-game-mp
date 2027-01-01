@@ -1,16 +1,20 @@
 # To-do / ideias futuras
 
-> **Atualização T11 — 2027-01-01T20:41Z (prevalece sobre os instantâneos de
-> estado abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> **Estado T11 — correção Q15 A, 2027-01-01 (prevalece sobre os snapshots
+> abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
 > preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
-> Os quatro commits locais autorizados são B7 `6079883`, B9 `535582b`, matriz
-> `fc62fa9` e este commit de documentação. **Não houve push/deploy**; na última
-> sonda read-only, produção continuava pré-B7/B9 e `/api/rooms` estava vazio.
-> T11 continua aberto: push/deploy exige nova autorização explícita; depois
-> seguem-se validação read-only, rollback se necessário e checklist manual.
-> Referências abaixo a «por commitar», «sem NODE_ENV», «VITE_SERVER_URL por
-> confirmar» ou «sem commits» são anteriores a esta atualização.
+> Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
+> (documentação anterior), `6079883` (B7), `535582b` (B9), `fc62fa9` (matriz),
+> `940252e` (documentação) e o commit de correção Q15 A que contém esta nota.
+> **Não houve push/deploy**; na última sonda read-only, produção continuava
+> pré-B7/B9 e `/api/rooms` estava vazio. T11 aguarda autorização explícita para
+> push/deploy, seguida de validação read-only, rollback se necessário e
+> checklist manual. Confirmar com `git rev-list --count origin/main..HEAD`
+> imediatamente antes do push. Referências abaixo a HEAD `f08dff5`, «por
+> commitar», «sem NODE_ENV», «VITE_SERVER_URL por confirmar», «matriz por
+> validar», «sem commits» ou ao prompt da Fase 8 como atual são snapshots
+> históricos, não o estado deste commit.
 
 ## Plano de implementação — APROVADO
 
@@ -18,12 +22,13 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 `IMPLEMENTATION_PLAN.md` contém o backlog completo A1–G8, decisões rejeitadas,
 dependências, riscos, referências de código e gates detalhados.
 
-- **Estado local (2027-01-01, pós-T10):** **Fases 0–8 concluídas, commitadas e
-  publicadas**; `origin/main` está em `29a9177` e o HEAD local em `f08dff5`.
-  Na Fase 9, **T01–T10 foram executados localmente**: migrações, B7, B9 e
-  regressões estão implementados e provados, com Q1–Q12 respondidas. **T11
-  release continua pendente de autorização explícita**; não houve commit, push,
-  deploy ou alteração de ambiente externa nesta sessão.
+- **Estado local (2027-01-01, pós-T10 e correção Q15 A):** **Fases 0–8 concluídas,
+  commitadas e publicadas**; `origin/main` está em `29a9177` e o HEAD local está
+  no commit de correção Q15 A que contém esta nota. Na Fase 9, **T01–T10 foram
+  executados localmente**: migrações, B7, B9 e regressões estão implementados e
+  provados, com Q1–Q12 respondidas. **T11 release aguarda autorização explícita
+  de push/deploy**; não houve push/deploy nem alteração de ambiente feita pelo
+  agente.
   Última verificação local: **327/327** testes, build de **78 módulos**, soak
   **7/7** (100 jogos/700 rondas/110 046 passos/0 stalls), PWA **20/20**, 20
   migrados + 19 Dev executados e jogo de quatro clientes **2/2** até `GAME_END`.
@@ -33,14 +38,14 @@ dependências, riscos, referências de código e gates detalhados.
   aceita o flake pré-existente do double-click e **Q12 A** aceita os diffs
   visuais documentados como nonce/limitação não bloqueante. Guards e asserções
   intactas; detalhe e logs no `FASE9_E2E_MATRIX.md`, **Lote 16**.
-- **Documentação:** esta atualização é feita localmente e fica em commit
-  separado, somente com autorização explícita. Não misturar documentação com
-  implementação nem com os três PDFs untracked.
+- **Documentação:** as correções Q15 A ficam no commit local atual, separado
+  da implementação e somente com autorização explícita. Não misturar documentação
+  com implementação nem com os três PDFs untracked.
 - **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` contém a missão da Fase 9 que
   foi validada (Q1 A) e executada por instrução explícita. Continua a ser a
-  referência de scope e gates, **não uma autorização para T11**: commits, env,
-  push e deploy exigem nova autorização nesse passo. Não foi preparada nem
-  iniciada qualquer fase posterior.
+  referência de scope e gates, **não uma autorização para T11**: push e deploy
+  exigem nova autorização nesse passo; commits e env já estão registados na nota
+  no topo. Não foi preparada nem iniciada qualquer fase posterior.
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
@@ -77,9 +82,9 @@ dependências, riscos, referências de código e gates detalhados.
 - **Processos:** servidores locais parados no fim; portas 3001/5173/4173
   verificadas sem listener. Produção apenas read-only; `/api/rooms` vazio na
   verificação final.
-- **Pendente:** T11 — apresentação de commits/ficheiros, env e responsável,
-  rollback Vercel/Render/env, autorização explícita e checklist manual. A Fase 9
-  **não está fechada nem publicada**.
+- **Pendente:** T11 — autorização explícita de push/deploy para o intervalo de
+  seis commits indicado no topo, validação read-only pós-deploy, rollback se
+  necessário e checklist manual. A Fase 9 **não está fechada nem publicada**.
 
 ### Decisões de scope da Fase 9 — registo histórico de planeamento (2027-01-01)
 
@@ -100,7 +105,7 @@ secção anterior e nos Lotes 1–16 da matriz. Expressões como «ainda não fe
 | Q21 A | Abordagem A/A2 do flip fora da Fase 9, em sessão própria quando agendada. | Não incluir no prompt da Fase 9. |
 | Q22 A | Release env-primeiro, rollback Vercel/Render/env documentado e reestimativa depois da matriz. | Proposta inicial de 8–16 dias úteis; confirmar nos pilotos e na validação. |
 | Q23 A | Manter as exclusões expressas fora da Fase 9, salvo exceção expressa. | Chat, D4/D8/SW, room-sweep/timers, D12, privacidade, CSS, zoom/tipografia/`pendingAction` e CI fora. |
-| Q24 A | Commit local separado apenas dos seis Markdown, sem PDFs, push ou deploy. | Autorização limitada ao commit `f08dff5`; as novas alterações ficam por commitar. |
+| Q24 A | Commit local separado apenas dos seis Markdown, sem PDFs, push ou deploy. | Autorização limitada ao commit `f08dff5`; alterações posteriores têm commits próprios. |
 
 ### Fases e gates
 
@@ -115,7 +120,7 @@ secção anterior e nos Lotes 1–16 da matriz. Expressões como «ainda não fe
 | 6 — Refactoring e CSS | 4–6 dias | E1/E4/E5/E7, D9/D10; drag por último | Drag e pixel diffs controlados; imports sem side effects |
 | 7 — D1, UX e spectate | 4–7 dias + aprovações | Nova preview D1; depois D2–D8/D11/D13–D15; D12 só regressão | Variante D1 aprovada; axe/WCAG, spectate, PWA, drag/contra |
 | 8 — Memoização e limpeza | 2–3 dias | E11/E6; cleanup de previews | Profiler e regressões verdes; remoções explicitamente aprovadas |
-| 9 — Segurança final e release | Reestimativa Q2 A: 6–12 dias úteis; T11: 0,5–1 dia + janela externa | T01–T10 executados localmente; T11 release/rollback pendente de autorização | Gate local consolidado; produção ainda pré-B7/B9; sem commit/push/deploy nesta sessão |
+| 9 — Segurança final e release | Reestimativa Q2 A: 6–12 dias úteis; T11: 0,5–1 dia + janela externa | T01–T10 executados localmente e commits locais criados; T11 push/deploy pendente de autorização | Gate local consolidado; produção ainda pré-B7/B9; sem push/deploy |
 
 ### Fase 0 — execução real (2026-12-29; tudo por commitar, sem deploy)
 
@@ -666,7 +671,7 @@ atualizados. Nada disto autoriza implementação, push ou deploy nesta sessão.
 - **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` foi removida na Fase 8 com aprovação explícita e `preview-d1.html` foi verificado com 404 em produção em 2026-12-31.
 - **D4/D8:** D4 cancelado (sem toasts novos nem announcements `aria-live`); D8 revertido em `a3ec7c7` (`offline.html` apagado e SW sem intercetação de navegações). Não reintroduzir sem nova decisão.
 - **A8:** concluído na Fase 4 (`fb2b045` + `52500ff`); não reintroduzir o cap de 18.
-- **B7/B9:** implementados e provados localmente, por commitar; production continua pré-B7/B9 até T11. Inventário final: 146 `.cjs` + 4 `.mjs`, 22 handles = 19 Dev + 3 A0. B9 tem 403 limpo, fail-closed e testes HTTP/polling/WebSocket; health checks sem `Origin` continuam permitidos. Env real: Render sem `NODE_ENV` e `CLIENT_ORIGIN` com três origins; T11 exige autorização para definir `NODE_ENV=production`, confirmar `VITE_SERVER_URL`, commitar e fazer push/deploy na mesma janela.
+- **B7/B9:** implementados e provados localmente nos commits `6079883` e `535582b`; production continua pré-B7/B9 até push autorizado. Inventário final: 146 `.cjs` + 4 `.mjs`, 22 handles = 19 Dev + 3 A0. B9 tem 403 limpo, fail-closed e testes HTTP/polling/WebSocket; health checks sem `Origin` continuam permitidos. Env confirmada pelo utilizador: Render `NODE_ENV=production` e `CLIENT_ORIGIN` com três origins; Vercel `VITE_SERVER_URL=https://continental-game-mp.onrender.com`. T11 aguarda autorização explícita de push/deploy na mesma janela de release.
 - **D11:** nunca permitir claim por cima de lugares humanos ligados ou desligados.
 - **D12:** `Ver jogo` na lista do lobby para salas em jogo já existe, incluindo
   password; apenas regressão. Não alargar a salas em lobby sem nova decisão.

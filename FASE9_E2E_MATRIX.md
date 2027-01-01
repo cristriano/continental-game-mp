@@ -19,16 +19,20 @@
 > — 146 `.cjs` + 4 `.mjs` do topo, `SHA256SUMS.txt` com 150/150 OK, amostras
 > `cmp` 6/6 OK, `MANIFEST.md` com instruções de recuperação; originais intactos.
 
-> **Atualização T11 — 2027-01-01T20:38Z:** o utilizador confirmou
-> `NODE_ENV=production` na Render e
+> **Estado T11 — correção Q15 A, 2027-01-01 (prevalece sobre os snapshots
+> abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
 > mantendo `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
-> Os commits locais B7 `6079883` e B9 `535582b` foram criados com autorização
-> explícita; esta matriz e a documentação têm commits separados autorizados.
-> **Não houve push/deploy** e produção continua pré-B7/B9. T11 aguarda
-> autorização explícita para push/deploy, validação pós-deploy, rollback e
-> checklist manual. As formulações de «por commitar» ou «env por confirmar»
-> nos Lotes abaixo são o registo histórico do momento de cada execução.
+> Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
+> (documentação anterior), `6079883` (B7), `535582b` (B9), `fc62fa9` (matriz),
+> `940252e` (documentação) e o commit de correção Q15 A que contém esta nota.
+> **Não houve push/deploy**; na última sonda read-only, produção continuava
+> pré-B7/B9 e `/api/rooms` estava vazio. T11 aguarda autorização explícita para
+> push/deploy, seguida de validação read-only, rollback se necessário e
+> checklist manual. Confirmar com `git rev-list --count origin/main..HEAD`
+> imediatamente antes do push. Os Lotes abaixo preservam o estado do momento de
+> cada execução, incluindo «por commitar», «sem NODE_ENV» e «env por confirmar»;
+> essas formulações são históricas, não o estado deste commit.
 
 ## 1. Perímetro e método
 
@@ -884,22 +888,26 @@ a `socket.connected` sem handle da página.
   6–14 pixels (≤0,0011 %) em bboxes minúsculos — nonces de renderização
   (mesma família do d2d3), dentro de qualquer allowlist razoável.
 - **Logs:** `Temp/fase9-b7-{probe,b5-preview,lobby-preview,d14-dev,d14-preview,gate-posB7}.log`.
-- **Estado:** edição **não commitada** (commit só com autorização explícita na
-  etapa de release); Servidores reiniciados para as provas (backend
+- **Estado nessa altura:** edição **ainda não commitada**; B7 foi depois
+  commitado em `6079883`. Servidores reiniciados para as provas (backend
   `…340d07a7ed51243870c5262a`, dev `…8936fb317d8e4298fcace4cf`, preview
   `…e971605a61ca2ade8f81f042`).
+
+> **Nota temporal:** o pré-voo do Lote 15 regista o estado antes da confirmação
+> posterior do utilizador. Os valores atuais de `NODE_ENV` e `VITE_SERVER_URL`
+> estão na nota de correção Q15 A no topo; não repetir esse pré-voo.
 
 ### Lote 15 — B9 (T09): CORS fail-closed incl. WebSocket (2027-01-01)
 
 - **Pré-voo (Q8/Q9/Q10, respostas do utilizador):** Render `CLIENT_ORIGIN` =
   `https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`
   (lista de 3 origins separadas por vírgula — o código já a parseava assim);
-  **`NODE_ENV` NÃO está definido no Render** (confirmado pelo utilizador +
-  docs do Render: não é automático) → o modo estrito é chaveado pela presença
+  **Naquele pré-voo, `NODE_ENV` NÃO estava definido no Render** (estado antes da
+  confirmação posterior; docs do Render: não é automático) → o modo estrito é chaveado pela presença
   de `CLIENT_ORIGIN` (Q9 B); Vercel `VITE_SERVER_URL` definida como **Secret**
-  (Production+Preview, valor write-only — presumido
-  `https://continental-game-mp.onrender.com`, a confirmar para o doc de
-  release). **Q10 A:** fail-closed estrito em produção sem `CLIENT_ORIGIN`
+  (Production+Preview, valor write-only — presumido nessa altura como
+  `https://continental-game-mp.onrender.com`; posteriormente confirmado pelo
+  utilizador). **Q10 A:** fail-closed estrito em produção sem `CLIENT_ORIGIN`
   (403 + log alto), **revertendo a decisão de 12/2026** «degrade-and-allow».
 - **Mudanças:** novo módulo puro `server/src/cors.js` (`parseConfiguredOrigins`,
   `DEV_ORIGIN_RE`, `createOriginChecker` — sem listen/efeitos); `server/src/server.js`
@@ -935,19 +943,21 @@ a `socket.connected` sem handle da página.
   abrupto (RST)** de uma ligação WS estabelecida crasha o processo com
   `ECONNRESET` não tratado — **não introduzido pelo B9**; fechos graciosos
   estão bem; fica sinalizado para revisão de robustez pós-release (fora do
-  scope B9); (3) **recomendação para o release:** definir `NODE_ENV=production`
+  scope B9); (3) **recomendação nessa altura:** definir `NODE_ENV=production`
   no Render (mudança de env — autorização necessária nessa etapa) para que o
   ramo fail-closed «prod sem CLIENT_ORIGIN» fique alcançável no deployment
-  real, e documentar no DEPLOYMENT.md; (4) edições **não commitadas**.
+  real, e documentar no DEPLOYMENT.md; (4) edições **ainda não commitadas nessa
+  altura**; B9 foi depois commitado em `535582b`.
 - **Logs:** `Temp/fase9-b9-{debug,debug-old,b5-preview,d14-dev,afk-dev}.log`;
   saída da suite em `npm.cmd test`.
 
 ### Lote 16 — T10: regressões completas pós-B7/B9 (2027-01-01)
 
-- **Estado:** bateria local executada e decisões residuais registadas (**Q11 A** e
-  **Q12 A**). O gate local está pronto para a decisão de release T11; **não há
-  commit, push, deploy ou alteração de ambiente externa**. A Fase 9 não está
-  publicada nem fechada.
+- **Estado nessa altura:** bateria local executada e decisões residuais registadas
+  (**Q11 A** e **Q12 A**). O gate local estava pronto para a decisão de release
+  T11; **ainda não havia commits nem push/deploy**. A Fase 9 não estava publicada
+  nem fechada. O estado atual e o intervalo de seis commits estão na nota Q15 A
+  no topo.
 - **Ambiente comum:** backend local :3001 com o código B9, `BOT_DELAY_MS=100`,
   `FLIP_GATE_ENABLED=0`, `RATE_LIMIT_*=200` e timers por omissão; Vite dev em
   `http://localhost:5173/`; preview do build pós-B7 em
@@ -1110,7 +1120,7 @@ voto unânime de todos em cada `nextRound`.
   D4/D8/SW, room-sweep/timers, expansão D12, privacidade, CSS, zoom/tipografia/
   `pendingAction` e CI ficaram intocados; não se reintroduziu popup/HTML5 drag;
   não houve push/deploy nem alteração de ambiente externa feita pelo agente.
-  Os commits locais autorizados estão registados na nota T11 no topo.
+  O intervalo de seis commits está registado na nota de correção Q15 A no topo.
 
 ## 8. Registo de arquivamentos A0 (Fase 9 — 2027-01-01; SÓ registo)
 

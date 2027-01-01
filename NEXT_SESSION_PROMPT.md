@@ -1,25 +1,30 @@
 # Prompt autónomo — Fase 9
 
-> **Atualização T11 — 2027-01-01T20:41Z (prevalece sobre os instantâneos de
-> estado abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> **Estado T11 — correção Q15 A, 2027-01-01 (prevalece sobre os snapshots
+> abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
 > preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
-> Os quatro commits locais autorizados são B7 `6079883`, B9 `535582b`, matriz
-> `fc62fa9` e este commit de documentação. **Não houve push/deploy**; na última
-> sonda read-only, produção continuava pré-B7/B9 e `/api/rooms` estava vazio.
-> T11 continua aberto: push/deploy exige nova autorização explícita; depois
-> seguem-se validação read-only, rollback se necessário e checklist manual.
-> Referências abaixo a «por commitar», «sem NODE_ENV», «VITE_SERVER_URL por
-> confirmar» ou «sem commits» são anteriores a esta atualização.
+> Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
+> (documentação anterior), `6079883` (B7), `535582b` (B9), `fc62fa9` (matriz),
+> `940252e` (documentação) e o commit de correção Q15 A que contém esta nota.
+> **Não houve push/deploy**; na última sonda read-only, produção continuava
+> pré-B7/B9 e `/api/rooms` estava vazio. T11 aguarda autorização explícita para
+> push/deploy, seguida de validação read-only, rollback se necessário e
+> checklist manual. Confirmar com `git rev-list --count origin/main..HEAD`
+> imediatamente antes do push. Referências abaixo a HEAD `f08dff5`, «por
+> commitar», «sem NODE_ENV», «VITE_SERVER_URL por confirmar», «matriz por
+> validar», «sem commits» ou ao prompt da Fase 8 como atual são snapshots
+> históricos, não o estado deste commit.
 
-> **Estado local em 2027-01-01, pós-T10: EXECUÇÃO LOCAL CONCLUÍDA ATÉ T10;
-> RELEASE T11 PENDENTE DE AUTORIZAÇÃO.** A matriz foi validada (Q1 A) e a missão
-> foi executada por instruções explícitas: migrações, B7, B9 e regressões estão
-> feitos localmente, com Q1–Q12 respondidas. Production continua pré-B7/B9 e não
-> houve commit, push, deploy ou alteração externa de ambiente. Este ficheiro
-> preserva a missão, o scope e os gates; a cláusula de validação abaixo está
-> cumprida e é histórica. **Não repetir migrações ou edições B7/B9 por omissão.**
-> T11 exige paragem e nova autorização expressa para commits, env, push/deploy.
+> **Estado local em 2027-01-01, após T10 e commits locais:** a matriz foi
+> validada (Q1 A) e a missão foi executada por instruções explícitas: migrações,
+> B7 `6079883`, B9 `535582b` e regressões estão feitos localmente, com Q1–Q12
+> respondidas. A env está confirmada pelo utilizador e production continua
+> pré-B7/B9; não houve push/deploy. Este ficheiro preserva a missão, o scope e
+> os gates; a cláusula de validação abaixo está cumprida e é histórica.
+> **Não repetir migrações ou edições B7/B9 por omissão.** T11 aguarda autorização
+> expressa para push/deploy, seguida de validação read-only, rollback se
+> necessário e checklist manual; o alcance de seis commits está na nota no topo.
 
 ## Missão
 
@@ -66,11 +71,12 @@ decisões pendentes, a reestimativa e uma lista curta de testes manuais.
    git -C /d/Pessoal/projects/continental-game-mp log --oneline -8
    ```
 
-4. O último commit de código da app conhecido é `29a9177`; `f08dff5` é um
-   commit apenas documental, a confirmar com `git show --stat f08dff5`. A
-   preparação da matriz e deste prompt pode estar por commitar. Não presumas
-   que o repositório está limpo nem que estes hashes continuam a ser o HEAD:
-   confirma o estado real.
+4. No estado de referência deste prompt, o último commit de código da app
+   publicado é `29a9177`; `f08dff5` é um commit documental anterior, e B7/B9
+   estão nos commits locais `6079883`/`535582b`. A matriz e este prompt estão
+   commitados localmente. Não presumas que o repositório está limpo nem que
+   estes hashes continuam a ser o HEAD: confirma `git status` e
+   `git log origin/main..HEAD` antes de qualquer ação.
 5. Preserva sempre estes PDFs por rastrear e nunca os adiciones ao index do Git:
    `Auditoria-Continental-MP.pdf`, `Avaliacao-Pendente-Completa.pdf` e
    `Plano-Acao-Pendente.pdf`. Não adiciones ficheiros `Zone.Identifier` ao index.
@@ -245,7 +251,7 @@ controlos de build, bundle e runtime em vez de inventar um comando de suite.
 
 ## 6. B9 — CORS fail-closed, HTTP, polling e WebSocket
 
-### 6.1 Pré-voo de ambiente
+### 6.1 Pré-voo de ambiente — já executado (registo do gate original)
 
 Antes de alterar B9, pede ao utilizador a confirmação dos valores reais na
 Render:
@@ -254,10 +260,12 @@ Render:
 - `CLIENT_ORIGIN`, incluindo qualquer domínio personalizado;
 - variáveis relevantes na Vercel, sem expor segredos nos logs.
 
-Q18 B regista apenas `https://continental-game-mp.vercel.app` como origem
-presumida e assume ausência de domínio próprio. **Isso não confirma o ambiente
-real.** `npm start` não define `NODE_ENV`; sem `NODE_ENV=production`, o ramo de
-produção não é ativado. Não alteres ambiente sem autorização própria.
+O pré-voo já foi executado: o utilizador confirmou `NODE_ENV=production`,
+`CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`
+e `VITE_SERVER_URL=https://continental-game-mp.onrender.com`. Q18 B é apenas o
+registo histórico da origem presumida e não deve ser usado para repetir o
+pré-voo. `npm start` não define `NODE_ENV`; a env já foi definida pelo
+utilizador. Não alteres ambiente sem autorização própria.
 
 ### 6.2 Implementação e testes locais
 
