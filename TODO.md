@@ -6,26 +6,53 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 `IMPLEMENTATION_PLAN.md` contém o backlog completo A1–G8, decisões rejeitadas,
 dependências, riscos, referências de código e gates detalhados.
 
-- **Estado (2026-12-31):** **Fases 0–7 concluídas, commitadas e pushed**; HEAD
-  de início da Fase 8 `85882e9`. A Fase 7 foi validada pelo utilizador em
-  produção («Testado, tudo ok!»). A Fase 8 está commitada localmente por alvo
-  até `97bcf7e`, sem push/deploy: **302/302** testes, build 78 módulos e soak 100 7/7.
-- **Documentação:** a implementação foi commitada por alvo e a documentação fica
-  em commit separado; push/deploy exige nova autorização. Não misturar documentação
-  com implementação nem com os três PDFs untracked.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` — prompt que originou a Fase 8
-  (E11/E6 e cleanup). A Fase 9 não foi preparada nem iniciada; exige nova
-  instrução explícita e prompt próprio.
+- **Estado (2026-12-31, pós-deploy):** **Fases 0–8 concluídas, commitadas e
+  pushed**; HEAD `29a9177`. A Fase 8 e os hotfixes posteriores `8259290`
+  (credenciais na reconexão) e `29a9177` (joker nas melds) estão em produção.
+  Última verificação registada: **302/302** testes, build de **78 módulos**,
+  PWA **20/20**, flows/home/flip gate OK e verificações read-only de produção
+  verdes. O utilizador validou manualmente o hotfix do joker («Testado e tudo
+  ok do que vi»).
+- **Documentação:** esta atualização é feita localmente e fica em commit
+  separado, somente com autorização explícita. Não misturar documentação com
+  implementação nem com os três PDFs untracked.
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` está marcado como **histórico da
+  Fase 8** e não deve ser usado para iniciar uma nova sessão. A Fase 9 tem o
+  scope validado em 2027-01-01, mas não está iniciada nem autorizada para
+  implementação; o prompt final só será preparado com instrução explícita separada.
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
   separado) em vez de implementar na mesma sessão.
-- **Plano detalhado:** `IMPLEMENTATION_PLAN.md`, especialmente §§2.14–2.15 e 6.
-- **Estimativa:** a Fase 8 não precisa de trabalho E11 adicional; a Fase 9
-  mantém 2–4 dias, com 0,5–1 dia adicional se a migração dos scripts históricos
-  for feita fora do seu scope. A estimativa total original era 35–58 dias.
+- **Plano detalhado:** `IMPLEMENTATION_PLAN.md`, especialmente §§2.14–2.15, 6 e
+  o registo de scope validado da Fase 9 abaixo.
+- **Estimativa:** Q22 A exige reestimar depois da matriz; a estimativa original
+  de 2–4 dias não deve ser prometida antes dessa medição. A matriz dos 42
+  scripts, os 19 com injeção de estado, os 16 com emissão direta e os testes
+  B7/B9 podem alterar o esforço. A estimativa total original era 35–58 dias.
 - **Nota histórica:** as secções abaixo preservam o estado à data de cada fase.
-  Para o estado atual prevalecem este topo e a secção de execução da Fase 8.
+  Para o estado atual prevalecem este topo, a secção «Deploy da Fase 8 e
+  hotfixes» e o registo de scope da Fase 9 abaixo.
+
+### Decisões de scope da Fase 9 — registadas em 2027-01-01
+
+As respostas Q7–Q24 validam a direção do scope, **não autorizam implementação,
+push ou deploy**. O prompt final continua por preparar e só deve ser criado com
+uma instrução explícita separada.
+
+| Resposta | Decisão registada | Estado / limite |
+|---|---|---|
+| Q7 A | B7 estrito com `import.meta.env.DEV`, sem opt-in ou global substituto; testes com handle em `vite dev`. | Scope validado; alteração ainda não feita. |
+| Q13 A | Produção apenas read-only: assets, health, CORS, PWA e ligação Socket.IO, sem criar salas. | Testes funcionais ficam locais e manuais; nova autorização necessária para salas em produção. |
+| Q16 A | Preparar a matriz dos 42 scripts e propor a disposição de cada um dos 27 históricos. | **Validar a matriz antes de qualquer migração**; não migrar ainda. |
+| Q17 A | Injeção `.onevent` apenas em `vite dev`; produção usa UI/DOM ou cliente Socket.IO próprio. | Scope validado; captures e testes ainda por migrar. |
+| Q18 B | Registar apenas `https://continental-game-mp.vercel.app` como origem presumida, assumir ausência de domínio próprio e pedir confirmação final antes do deploy. | Não confirma os valores reais de `NODE_ENV`/`CLIENT_ORIGIN` na Render. |
+| Q19 A | B9 cobre WebSocket: avaliar `allowRequest` e, se necessário, `io.use` com a mesma allowlist; testes HTTP, polling e WebSocket. | Scope validado; implementação e testes ainda por fazer. |
+| Q20 A | Resposta 403 limpa, extração de `corsOrigin` para módulo testável e criação de `cors.test.js`. | Scope validado; refactor e testes ainda por fazer. |
+| Q21 A | Abordagem A/A2 do flip fora da Fase 9, em sessão própria quando agendada. | Não incluir no prompt da Fase 9. |
+| Q22 A | Release env-primeiro, rollback Vercel/Render/env documentado e reestimativa depois da matriz. | Não prometer 2–4 dias antes da medição. |
+| Q23 A | Manter as exclusões expressas fora da Fase 9, salvo exceção expressa. | Chat, D4/D8/SW, room-sweep/timers, D12, privacidade, CSS, zoom/tipografia/`pendingAction` e CI fora. |
+| Q24 A | Commit local separado apenas dos seis Markdown, sem PDFs, push ou deploy. | Autorização limitada a este commit de documentação. |
 
 ### Fases e gates
 
@@ -40,7 +67,7 @@ dependências, riscos, referências de código e gates detalhados.
 | 6 — Refactoring e CSS | 4–6 dias | E1/E4/E5/E7, D9/D10; drag por último | Drag e pixel diffs controlados; imports sem side effects |
 | 7 — D1, UX e spectate | 4–7 dias + aprovações | Nova preview D1; depois D2–D8/D11/D13–D15; D12 só regressão | Variante D1 aprovada; axe/WCAG, spectate, PWA, drag/contra |
 | 8 — Memoização e limpeza | 2–3 dias | E11/E6; cleanup de previews | Profiler e regressões verdes; remoções explicitamente aprovadas |
-| 9 — Segurança final e release | 2–4 dias | Recontar e migrar todos os E2E com `window.__socket` (42 no inventário atual); depois B7/B9; release completo | Sem `window.__socket` em prod; CORS errado rejeitado; suite verde |
+| 9 — Segurança final e release | Reestimar depois da matriz (original: 2–4 dias) | Apresentar e validar a matriz dos E2E com `window.__socket` (42 no inventário atual); migrar só depois dessa validação; depois B7/B9 e release completo | Matriz validada; sem `window.__socket` em prod; CORS errado rejeitado; suite verde |
 
 ### Fase 0 — execução real (2026-12-29; tudo por commitar, sem deploy)
 
@@ -317,7 +344,7 @@ Dois bugs reportados pelo utilizador com screenshots: (1) a carta do descarte in
 - **Implementação:** `publicGameStateFor` publica `discardTop: null` enquanto `openingFlipPending` é true (a carta só aparece no broadcast após o gate abrir; `discardCount` mantém-se público); overlay sem counter — caption fixa «A sair do baralho, uma a uma, até ao Rei de Copas» (estado `step` removido por ficar inutilizado). `spectator.test.js`: helper `inProgressGame()` limpa o pending (`clearOpeningFlipPending`) — um jogo «em curso» é pós-flip.
 - **Verificação executada:** suite **266/266**; build OK; E2E `flip-gate-test.cjs` reescrito com amostragem condicionada ao pending (cobre flips curtos de 1 carta) e asserções novas — **ALL OK em 4 corridas** (flips de 76/6/64/outros comprimentos): durante o pending `discardTop` null, slot do descarte vazio, caption sem counter; após o flip `discardTop` publicado e UI de turno de volta. Sonda de socket (`flip-dto-probe.cjs`) confirma o DTO nos dois modos: gate ativo → pending=true + discardTop=null + FLIP_PENDING; gate desativado → pending=false + discardTop publicado (inércia empiricamente verificada).
 - **Investigação do flake do contra-tap (registo honesto):** com o código B a 100 ms houve 3 falhas em 7 corridas (assinatura «janela fecha» ×3 — confirmada pré-existente no código commitado — e «mao +3» ×1); código commitado: 1 falha em 8 (mesma assinatura «janela»); a 650 ms (pacing de produção) o código B faz 2/2 ALL OK. DTO do servidor verificado idêntico ao commitado no modo desativado (sonda) e o diff do cliente é só o texto do caption — sem evidência de regressão do produto; amostras pequenas (Fisher p≈0,28). Validação decisiva: E2E contra produção após o deploy.
-- **Estado final:** commit + push/deploy realizados no intervalo `ee7c5da`…`c53a0d6`; a abordagem A continua escopada e por agendar, fora da Fase 8 sem decisão expressa.
+- **Estado final:** commit + push/deploy realizados no intervalo `ee7c5da`…`c53a0d6`; a abordagem A continua escopada e por agendar, fora da Fase 9 sem decisão expressa.
 
 ### Três bugs do flip/AFK (mãos durante o flip, mão desaparecida após AFK, F5 repete o flip) — execução real (2026-12-30; registo histórico, depois commitado e pushed)
 
@@ -358,9 +385,12 @@ Missão do prompt da Fase 7, executada e pushed. D1 V1 foi implementada, D4 foi 
 - **Lote `35c3177` (D5–D15), tudo verificado localmente antes do push:** D5 modais acessíveis (novo `useDialogA11y`: focus trap, Escape, foco devolvido ao opener só em `pointer:fine`; `role="dialog"`/`aria-modal` em todos; axe **0 violações** em 12 vistas); D6 `prefers-reduced-motion` (`motionUtils.js`, ramos em `useFlights`/`OpeningFlipOverlay`, bloco CSS no fim do `game.css`; jogo real com bots: 14 flights em normal vs 0 em reduce com o jogo a progredir); D8 fallback offline (`offline.html` + `sw.js` com navegações network-first `cache:"no-store"` e fallback em falha de rede ou 5xx; descoberta de metodologia: `page.setOfflineMode()` do CDP NÃO emula offline no target do Service Worker — o teste funcional simula servidor em baixo de verdade); **D8 estado final:** revertido em `a3ec7c7`, que apagou `offline.html` e removeu a intercetação de navegações do `sw.js` por partir o recolher das barras no iOS; estado atual sem fallback offline e com PWA de 18 checks, não reimplementar sem nova decisão; D11 fim do takeover por nome em `addHuman` (lugar humano protegido ligado **ou** desligado; reentrada só por `reconnect_room` com seatToken; «Substituir bot» inalterado; suite 306/306 + check live 7/7); D13 `ConfirmLeaveModal` ao sair a meio do jogo (lobby e espetador saem direto; Escape/overlay = cancelar; cabe em 734×283); D14 indicador de jogador desligado em `PlayerSeat` (badge «desligado» + escurecimento; **zero shift de layout** medido; em landscape ≤500px todos os seats mostram um ponto de 11px no canto do avatar porque não há ~18px livres para o pill entre topbar/melds/mão); D15 métricas de badge unificadas via vars `--badge-*` em `theme.css` (hand-actions e topbar de espetador continuam numa só linha). Smoke pré-push ALL OK: home, flows, pwa 20/20 na altura (atual 18 após a reversão D8), room-list, difficulty 13/13, ghost, drag-unified, drag-anim. Scripts E2E em `D:\Pessoal\tools\browser` atualizados em disco (não são repo): `pwa-test` (+2 asserções D8), `drag-unified-test`, `drag-unified-prod`, `multiroom-test` (clique de confirmação D13) + checks novos `fase7-d5/d6/d8/d11/d13/d14/d15*`.
 - **Melds final (`30fc858`, apenas `game.css` + `Melds.jsx`):** sequências com janela de 5 cartas e trios com 3; `needsScroll` acima de 5/3 e hooks `data-meld-type`/`data-meld-scroll`; scroll nativo apenas no `.meld-cards` do grupo, nunca na zona, com labels/vizinhos imóveis e última carta totalmente visível no fim. Matriz local e de produção: 28/28 rondas mínimas e seq 5/6/10 + trios 3/4/8/10 nos 4 layouts, zero scroll de zona, zero símbolos sobrepostos e zero colisões entre grupos. `b0f310a` removeu depois as quatro previews autorizadas.
 - **Issues pré-existentes conhecidas (não corrigidas, não bloqueantes):** `layout-test.cjs`/`melds-e2e.cjs` stale (classes inexistentes); flakes RNG do `ux-fixes-test` (hand-card×hand-timer, double-click) e timing do `drag-anim-test` TEST 2 — provados pré-existentes por stash-dance; `multiroom-test.cjs` stale (ramo morto que depende do hint «Descarte» removido da UI a pedido do utilizador + race pré-existente: após «Sair» + reload o `voluntaryLeaveRef` em memória perde-se e o `tryReconnect` volta a entrar na sala antiga com o seatToken guardado — propor flag de storage para suprimir auto-rejoin após Sair explícito); rank «10» clipa em tiras de 17px; banner do flip sobrepõe o centro da topbar em ecrãs baixos; previews: `b0f310a` removeu `preview-rounds`, `preview-rounds-fixed`, `preview-melds-scroll` e `preview-melds-5-3` (404); continuam vivas `preview.html`, `preview-d1.html`, `diag-viewport.html`, `preview-announcements.html`, `preview-compact-landscape.html`, `preview-d2d3.html`, `preview-landscape-fix.html`, `preview-popup.html` e `preview-chat.html`; `offline.html` está removido desde `a3ec7c7`. Cleanup restante é decisão da Fase 8, com chat intocável.
-- **Gate/T06 e handoff (estado atual):** o registo anterior deixava T06 pendente. O utilizador testou a app final e declarou **«Testado, tudo ok!»** antes deste handoff, fechando o aceite da Fase 7. No handoff da Fase 8 foram repetidos build, **306/306**, soak 100 **7/7** (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls), matriz de produção das 7 rondas e dos sete cenários de melds, e PWA 18 checks antes/depois da limpeza. O batch E2E/pixel diffs histórico não foi todo repetido neste handoff; as issues acima continuam pré-existentes e não bloqueantes. O prompt da Fase 8 está preparado, sem implementação nesta sessão. Decisões que transitam: profiler/props estáveis E11, alvos E6 e previews por aprovar e `ContraModal`/motor/`RulesModal`. A remoção do side effect `room-sweep` no import e o cleanup dos três mapas `turnTimers`/`flipFallbackTimers`/`disconnectTimers` estão **ambos por aprovar** e exigem decisões separadas.
+- **Gate/T06 e handoff (registo histórico da Fase 7):** o registo anterior deixava T06 pendente. O utilizador testou a app final e declarou **«Testado, tudo ok!»** antes deste handoff, fechando o aceite da Fase 7. No handoff da Fase 8 foram repetidos build, **306/306**, soak 100 **7/7** (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls), matriz de produção das 7 rondas e dos sete cenários de melds, e PWA 18 checks antes/depois da limpeza. O batch E2E/pixel diffs histórico não foi todo repetido neste handoff; as issues acima continuam pré-existentes e não bloqueantes. O prompt da Fase 8 está preparado, sem implementação nesta sessão. Decisões que transitam: profiler/props estáveis E11, alvos E6 e previews por aprovar e `ContraModal`/motor/`RulesModal`. A remoção do side effect `room-sweep` no import e o cleanup dos três mapas `turnTimers`/`flipFallbackTimers`/`disconnectTimers` estão **ambos por aprovar** e exigem decisões separadas.
 
 ### Fase 8 — Memoização e limpeza — execução local (2026-12-31; commits locais, sem push/deploy)
+
+> Registo histórico anterior ao deploy; para o estado atual ver «Deploy da Fase
+> 8 e hotfixes» abaixo.
 
 - **Baseline antes de editar:** 306/306 testes, build com 83 módulos e soak `F6_SOAK_GAMES=100` 7/7 (100 jogos, 700 rondas, 110 046 passos, 12 cycle-guard, 0 stalls). HEAD inicial `85882e9`; os três PDFs untracked foram preservados.
 - **Commits locais e verificação no HEAD:** `d2cf3b5` (popup/tap), `94503d4` (HTML5), `5462d3e` (preview geral), `a533738` (D1) e `97bcf7e` (seis estáticas). Depois destes commits, a suite **302/302**, o build de **78 módulos** e o soak **7/7** foram repetidos no HEAD com os mesmos resultados.
@@ -372,7 +402,179 @@ Missão do prompt da Fase 7, executada e pushed. D1 V1 foi implementada, D4 foi 
 - **Reestimativa:** não há trabalho E11 adicional. A Fase 9 mantém a estimativa de 2–4 dias; migrar agora os 27 scripts históricos e os blocos popup-only acrescenta aproximadamente 0,5–1 dia, ou pode ser tratado no scope de migração da Fase 9, por decisão explícita.
 - **Checklist manual proposto:** (1) em Android PWA 390×844, criar sala com três bots e confirmar que não aparece «Queres a carta?», testando compra, «Passo», «+ multa» e auto-draw; (2) em toque e rato, arrastar para descarte, feltro e meld e reordenar a mão; (3) abrir as regras e confirmar apenas instruções tap; (4) depois do deploy, abrir a app e `preview-chat.html` e confirmar 404 apenas nas previews removidas.
 
-### Abordagem A — revelação progressiva do flip (ESCOPADA, por agendar; variante recomendada A2; fora da Fase 8 sem decisão expressa)
+### Deploy da Fase 8 e hotfixes — estado atual (2026-12-31)
+
+- A implementação da Fase 8 (`d2cf3b5`, `94503d4`, `5462d3e`, `a533738`,
+  `97bcf7e`) e a documentação `cbbc9ee` foram posteriormente pushed. O hotfix
+  `8259290` preservou as credenciais na reconexão; `59e8803` publica apenas a
+  preview temporária do joker; `29a9177` aplica o CSS final e remove essa
+  preview. HEAD e `origin/main`: `29a9177`.
+- Assets de produção verificados depois do deploy final:
+  `assets/index-CkKVWsjA.js` e `assets/index-PNEeg89d.css`. O CSS público tem o
+  mesmo SHA-256 do build local validado. Os marcadores do hotfix de reconexão
+  continuam presentes no bundle.
+- Verificações read-only em produção: app e assets 200; `preview-joker.html`
+  404; `preview-chat.html` 200; Render `/health` 200; `/api/rooms` 200 com
+  `{"rooms":[]}`; Socket.IO ligado sem erros de página; PWA 20/20. Não foi
+  criada qualquer sala nem iniciado qualquer jogo em produção. O Render não
+  expõe o hash do commit, pelo que a prova do backend é limitada a estes
+  comportamentos observáveis.
+- URLs verificados em 2026-12-31: `preview.html`, `preview-d1.html`,
+  `diag-viewport.html`, `preview-announcements.html`,
+  `preview-compact-landscape.html`, `preview-d2d3.html`,
+  `preview-landscape-fix.html`, `preview-popup.html`, `preview-joker.html`,
+  `preview-rounds.html`, `preview-rounds-fixed.html`,
+  `preview-melds-scroll.html`, `preview-melds-5-3.html` e `offline.html`
+  devolvem 404; apenas `preview-chat.html` permanece 200 entre as previews.
+- Aceite manual registado: reconexão «Testado, a funcionar» e joker «Testado e
+  tudo ok do que vi». A limitação de ecrãs muito curtos (450×360) permanece
+  pré-existente e fora deste hotfix.
+
+### Fase 9 — scope validado; implementação não autorizada
+
+O scope validado em 2027-01-01 mantém **B7/B9 e release final**, com as
+decisões Q7–Q24 registadas no topo deste ficheiro. O texto abaixo define o
+trabalho futuro e os gates; não significa que a matriz, as migrações, o B7/B9
+ou o release já tenham sido executados. Uma revisão independente read-only
+confirmou o inventário e identificou os riscos de WebSocket, `NODE_ENV`,
+`vite preview` e testabilidade do B9, integrados abaixo.
+
+#### 1. Baseline e matriz de migração E2E
+
+- Na sessão de implementação, repetir baseline real antes de editar: suite
+  atual (**302 + novos**), build, soak `F6_SOAK_GAMES=100`, PWA e inventário
+  E2E. O inventário read-only desta revisão continua em **146 `.cjs`, 42 com
+  `window.__socket`**, mas deve ser recontado na sessão. O perímetro desta
+  contagem é apenas o topo de `D:\Pessoal\tools\browser` com extensão `.cjs`;
+  existem 4 `.mjs` sem referências ao handle e pastas de backup/artefactos fora
+  do perímetro, que devem ser declarados no prompt.
+- As categorias abaixo são contagens por ficheiro e substring, não por linha;
+  4 scripts usam alias (`const s = window.__socket`), pelo que a matriz final
+  deve declarar o método e rever manualmente esses casos.
+- Criar uma matriz por script com: ficheiro, tipo de uso, ambiente pretendido,
+  substituição proposta, teste que prova a migração e estado. Não usar apenas a
+  contagem global como gate.
+- Categorias medidas nesta revisão (sobrepostas, não somáveis): **19** scripts
+  com `.onevent` para injeção de estado, **16** com `.emit` direto e **15** com
+  `.on` para escutar eventos. `check-prod-lobby-pt.cjs`,
+  `prod-hover-check.cjs` e `pwa-rotation-reconnect-test.cjs` têm referências
+  explícitas a produção.
+- Q17 A mantém a injeção por `.onevent` apenas em `vite dev`; os testes de
+  produção passam a UI/DOM ou a um cliente Socket.IO próprio. Não criar outro
+  global de produção para contornar o B7.
+- Q16 A exige apresentar a disposição proposta para cada um dos 27 ficheiros
+  históricos com URLs de previews removidas e blocos popup-only: migrar,
+  arquivar ou excluir com justificação. **Validar a matriz antes de qualquer
+  migração**; não apagar nem reescrever scripts históricos por omissão.
+- Critério de conclusão por script: referência de produção removida ou exclusão
+  aprovada, `node --check`, execução aplicável sem asserções enfraquecidas e
+  evidência registada. A migração externa fica em `D:\Pessoal\tools\browser`,
+  fora do repo.
+
+#### 2. B7 — socket de debug apenas em development
+
+- Só depois de o utilizador validar a matriz e de as migrações necessárias
+  estarem concluídas, alterar `client/src/socket.js` para expor
+  `window.__socket` apenas em development com `import.meta.env.DEV` (Q7 A),
+  sem opt-in ou global substituto. Preservar os exports `socket` e `SOCKET_URL`
+  e o comportamento da app; atualizar também o comentário que atualmente diz
+  que o handle é inofensivo em produção.
+- `import.meta.env.DEV` é falso em `vite preview` e no build de produção. A
+  recipe local que serve o build com `npm.cmd run preview` deixa portanto de
+  expor o handle: testes que ainda precisem dele devem usar `vite dev` ou ser
+  migrados para UI/DOM/cliente Socket.IO próprio. Não adicionar flag de opt-in
+  nem global substituto acessível em produção.
+- Prova exigida no gate futuro: build e grep de `dist/assets` sem `__socket`,
+  asserção runtime `typeof window.__socket === "undefined"` em produção e
+  controlo positivo em `vite dev`. Não existe script `test` no
+  `client/package.json`; registar estes checks explicitamente no gate.
+- Verificar separadamente o bundle de development e o de produção e procurar
+  referências remanescentes nos scripts e no código. Correr os E2E migrados
+  antes e depois; qualquer teste que ainda dependa do handle no ambiente
+  previsto bloqueia o B7.
+
+#### 3. B9 — CORS fail-closed e configuração Render
+
+- No pré-voo env-primeiro, confirmar na Render os valores reais de
+  `NODE_ENV=production` e `CLIENT_ORIGIN`. Q18 B regista apenas
+  `https://continental-game-mp.vercel.app` como origem presumida, assume que
+  não existe domínio personalizado e exige confirmação final antes do deploy;
+  isto **não confirma** os valores atuais. A variável aceita uma lista separada
+  por vírgulas. `npm start` executa apenas `node src/server.js` e não define
+  `NODE_ENV`; sem essa env, o ramo de produção do B9 não é ativado.
+- Q19 A exige cobrir o handshake WebSocket, não apenas HTTP/polling. A opção
+  `cors` do Socket.IO não garante essa validação; avaliar `allowRequest` e, se
+  necessário, `io.use` com a mesma allowlist, com testes HTTP, polling e
+  WebSocket antes do deploy.
+- Q20 A aprova extrair `corsOrigin` de `server.js`, que atualmente faz `listen`
+  no import, para um módulo testável e criar `cors.test.js` com a matriz de
+  origens e ambientes. É scope validado, **não uma alteração já feita**.
+- O código atual (`server/src/server.js`) ainda **permite origens em produção
+  quando `CLIENT_ORIGIN` falta**. Portanto, o B9 exige alterar esse fallback
+  para fail-closed e adicionar testes; confirmar apenas a env não fecha esse
+  ramo.
+- Manter health checks e pedidos sem `Origin` permitidos. Definir e testar o
+  comportamento para origem permitida, origem errada e env em falta, tanto no
+  Express/HTTP como no Socket.IO. Q20 A aprova uma resposta 403 limpa; a sonda
+  read-only atual devolveu 500 para `https://example.invalid`, pelo que essa
+  mudança ainda está por implementar.
+- Sonda read-only em 2026-12-31: `/health` com origem
+  `https://continental-game-mp.vercel.app` devolveu 200 e o header CORS
+  correspondente; `https://example.invalid` devolveu 500. Isto sugere que uma
+  allowlist já está configurada na camada HTTP, mas não prova o valor na
+  Render nem o comportamento Socket.IO; confirmar antes do deploy.
+- Ativar código B9 e env na mesma janela de release, depois de testes locais
+  com a matriz de origens e de confirmação final do utilizador. Q13 A limita a
+  verificação em produção a sondas read-only; não criar salas sem nova
+  autorização explícita nesse passo.
+
+#### 4. Release, regressões e rollback
+
+- Ordem validada como direção, ainda não executada: apresentar e validar a
+  matriz → migrações locais autorizadas → B7 e verificação dos bundles →
+  pré-voo de env (`NODE_ENV` e `CLIENT_ORIGIN`) → sondas read-only → push do
+  código B7/B9, coordenando código e env para ficarem ativos na mesma janela de
+  release (a env da Render não está no git) → suite/build/soak/E2E/PWA → sondas
+  read-only de produção → testes manuais do utilizador. Q22 A exige reestimar
+  depois da matriz; não prometer 2–4 dias antes dessa medição.
+- Regressões aplicáveis: flows, home, room-list, flip gate ativo, AFK,
+  dificuldade, contra a 650 ms, drag unificado/anim/ghost, D12/spectate e PWA.
+  Acrescentar testes específicos de B7/B9; não apresentar todo o lote histórico
+  como executado se não o tiveres corrido.
+- Documentar rollback de frontend (deployment Vercel anterior), backend
+  (deployment Render e env anterior) e validação pós-rollback. Reverter apenas o
+  código B9 com a env mantida **não reabre origens**, porque a allowlist
+  continua a ganhar; uma origem legítima bloqueada corrige-se editando a env na
+  Render, não apenas com revert. Registar que o restart/sleep da Render perde as
+  salas em memória. Testes destrutivos ou de rollback em produção exigem
+  autorização própria.
+- Verificar assets e marcadores em produção sem polling apertado. Testes que
+  criem salas em produção continuam a exigir autorização explícita nesse passo.
+
+#### 5. Decisões registadas e validações ainda pendentes
+
+As decisões Q7–Q24 já estão registadas no topo. Antes da implementação e do
+release ainda é necessário:
+
+1. Apresentar a matriz dos 42 scripts e a disposição proposta para os 27
+   históricos e obter a validação do utilizador antes de migrar (Q16 A).
+2. Confirmar os valores reais de `NODE_ENV` e `CLIENT_ORIGIN` na Render e
+   obter a confirmação final antes do deploy (Q18 B); a origem Vercel é apenas
+   uma presunção registada, não uma confirmação do ambiente.
+3. Preparar o prompt final apenas com uma instrução explícita separada. A
+   Abordagem A/A2 do flip fica fora da Fase 9 por Q21 A; as exclusões de Q23 A
+   mantêm-se.
+4. Reestimar o esforço depois da matriz (Q22 A), sem prometer os 2–4 dias
+   originais antes dessa medição.
+
+**Gate validado como direção, com execução pendente:** perímetro e decisões
+documentadas para todos os scripts; bundle e runtime públicos sem
+`window.__socket`, com controlo positivo em `vite dev`; B7/B9 com `NODE_ENV`
+confirmado e testes HTTP, polling e WebSocket verdes; suite/build/soak/E2E/PWA
+verdes; release e rollback documentados; documentação e checklist manual
+atualizados. Nada disto autoriza implementação, push ou deploy nesta sessão.
+
+### Abordagem A — revelação progressiva do flip (sessão própria por agendar; Q21 A; fora da Fase 9)
 
 **Problema que resolve (o que a decisão B NÃO fecha):** enquanto o flip está pendente, o broadcast `game_state` contém a sequência completa do flip (`openingFlip.cards` com carta + lugar de cada carta) e o `starterSeatId` — visíveis via devtools/Network a qualquer jogador técnico, que sabe assim quando calha o Rei de Copas e quem começa antes da animação terminar. A decisão B escondeu apenas o que é MOSTRADO na UI (counter removido; mãos e descarte escondidos no DTO durante o pending). Fecha-lo a sério exige que cartas futuras nunca sejam enviadas.
 
@@ -390,17 +592,17 @@ Missão do prompt da Fase 7, executada e pushed. D1 V1 foi implementada, D4 foi 
 
 **Decisões a tomar quando agendar:** pacing (cliente vs servidor); comportamento de refresh/reconnect a meio do flip; semântica do fallback; se `openingFlip` deixa de existir no DTO; tratamento de spectators; deal atómico com gating (recomendado) vs deal adiado (A1).
 
-**Recomendação de agendamento (revista em 2026-12-31):** sessão própria por agendar, com gate próprio; **não incluir na Fase 8 por omissão** (experiência visível já correta e aceite; vazamento só via devtools). Alternativa de agendamento: Fase 9 (segurança final e release), pelo tema, sempre com decisão explícita. A A2 mantém o deal atómico e a semântica do gate, pelo que o trabalho de bots não precisa de rework.
+**Decisão de agendamento (Q21 A, 2027-01-01):** sessão própria por agendar, com gate próprio; **ficar fora da Fase 9** (experiência visível já correta e aceite; vazamento só via devtools). Só preparar uma proposta separada quando a sessão for agendada. A A2 mantém o deal atómico e a semântica do gate, pelo que o trabalho de bots não precisa de rework.
 
 ### Restrições que não podem ser perdidas
 
 - **Chat G4:** adiado; não implementar. Preview visual apenas em
   https://continental-game-mp.vercel.app/preview-chat.html (commit `41655c9`).
 - **D1 desktop:** proposta A, rank + naipe nos dois cantos e pip central.
-- **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` foi removida no working tree da Fase 8 com aprovação explícita; verificar 404 somente depois de deploy autorizado.
+- **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` foi removida na Fase 8 com aprovação explícita e `preview-d1.html` foi verificado com 404 em produção em 2026-12-31.
 - **D4/D8:** D4 cancelado (sem toasts novos nem announcements `aria-live`); D8 revertido em `a3ec7c7` (`offline.html` apagado e SW sem intercetação de navegações). Não reintroduzir sem nova decisão.
 - **A8:** concluído na Fase 4 (`fb2b045` + `52500ff`); não reintroduzir o cap de 18.
-- **B7/B9:** ficam para a Fase 9. Inventário atual: 146 scripts `.cjs`, 42 com `window.__socket` (baseline 145/41 antes do profiler); recontar antes de migrar. Confirmar `CLIENT_ORIGIN`; ativar CORS fail-closed no mesmo deploy; health checks sem `Origin` continuam permitidos.
+- **B7/B9:** scope validado em 2027-01-01, com implementação ainda não autorizada. Inventário read-only atual: 146 scripts `.cjs`, 42 com `window.__socket`; apresentar a matriz e obter a validação antes de migrar (Q16 A). Confirmar os valores reais de `NODE_ENV`/`CLIENT_ORIGIN` e a origem presumida de Q18 B antes do deploy; alterar o fallback de produção que atualmente permite origens quando a env falta; ativar CORS fail-closed na mesma janela de release, com testes HTTP, polling e WebSocket (Q19 A), resposta 403 e `cors.test.js` (Q20 A). Health checks sem `Origin` continuam permitidos.
 - **D11:** nunca permitir claim por cima de lugares humanos ligados ou desligados.
 - **D12:** `Ver jogo` na lista do lobby para salas em jogo já existe, incluindo
   password; apenas regressão. Não alargar a salas em lobby sem nova decisão.
@@ -408,7 +610,7 @@ Missão do prompt da Fase 7, executada e pushed. D1 V1 foi implementada, D4 foi 
 - **B6:** implementado na Fase 1 (`b75ccbf`); validar inteiro, gama e chaves inválidas antes do acesso, sem duplicar a verificação de existência.
 - **E10/timers:** `startCleanup()` existe, mas `registerCleanupTask("room-sweep")` continua no import de `roomManager.js:67`. Não há cleanup no reap de `turnTimers`, `flipFallbackTimers` e `disconnectTimers`; qualquer alteração destes side effects/mapas continua separada e não aprovada.
 - **E6:** `ContraModal`/popup, `CONTRA_MODE`, `PHASE.BOT` e `preview.jsx` foram removidos na Fase 8 com confirmação explícita; o contra fica apenas em tap. Qualquer reintrodução ou nova remoção exige inventário e aprovação próprios.
-- **Previews:** `b0f310a` removeu as quatro previews autorizadas; a Fase 8 removeu depois `preview.html`/`preview.jsx`, a entrada D1 e as seis previews públicas aprovadas no working tree. `preview-chat.html` permanece intocável. Até deploy autorizado, a produção pode ainda servir as versões anteriores; cada outra remoção exige inventário e aprovação.
+- **Previews:** `b0f310a` removeu as quatro previews autorizadas; a Fase 8 removeu depois `preview.html`/`preview.jsx`, a entrada D1 e as seis previews públicas aprovadas. O deploy final foi verificado em 2026-12-31: todas essas URLs devolvem 404, tal como `preview-joker.html` e `offline.html`; `preview-chat.html` permanece intocável e com 200. Cada outra remoção exige inventário e aprovação.
 - **A15:** teclado fora de scope; toque e rato apenas.
 - Achados não aprovados — timer-map cleanup, SW cache versioning, privacidade da
   room list, performance CSS, zoom/tipografia/`pendingAction` e CI — exigem
@@ -510,7 +712,7 @@ confundidos com os IDs D1–D18 do plano aprovado.
 
 Fica só a **web app em todas as plataformas** (Windows, Android e iOS via
 browser + PWA instalável). A PWA está no ar e validada em produção
-(`node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]`, 18 checks):
+(`node /d/Pessoal/tools/browser/pwa-test.cjs [baseUrl]`, 20 checks em 2026-12-31):
 manifest, service worker (só cacheia `/assets/`), ícones e meta tags iOS.
 
 A app Android nativa (APK/Capacitor) foi **removida** por decisão do

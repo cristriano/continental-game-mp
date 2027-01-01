@@ -1,23 +1,25 @@
 # Prompt autónomo para a nova sessão
 
-> **Estado (2026-12-31):** as Fases 0–7 estão concluídas, commitadas e com
-> push; HEAD `b0f310a`. A Fase 7 foi aceite pelo utilizador em produção
-> («Testado, tudo ok!»). Baseline revista neste handoff: build do cliente OK,
-> **306/306 testes do servidor**, soak `F6_SOAK_GAMES=100` **7/7** (100 jogos,
-> 700 rondas, 110 046 passos, 12 cycle-guard, **0 stalls**) e PWA **18 checks**
-> antes e depois da limpeza. **Este prompt é para a Fase 8 — Memoização e
-> limpeza (E11/E6 e cleanup aprovado). A Fase 8 não foi implementada.**
+> **Estado atual (2026-12-31): ARQUIVO HISTÓRICO — NÃO EXECUTAR.**
+> As Fases 0–8 estão concluídas, commitadas e com push; HEAD `29a9177`,
+> incluindo os hotfixes `8259290` e `29a9177`. A última verificação registada é
+> **302/302 testes**, build de **78 módulos** e PWA **20/20** local e em produção.
+>
+> O conteúdo abaixo conserva o prompt que originou a Fase 8, apenas para
+> referência histórica. A Fase 9 tem o scope validado em `TODO.md` e
+> `IMPLEMENTATION_PLAN.md` desde 2027-01-01, mas não está iniciada nem autorizada
+> para implementação. Este ficheiro só será substituído por um prompt autónomo
+> da Fase 9 depois de uma instrução explícita separada, com commit de docs separado.
 >
 > **Regra de transição de fases:** as fases são SEMPRE executadas em sessões
-> diferentes. No fim desta sessão, quando o utilizador disser para avançar para
-> a Fase 9, **não a implementes aqui** — prepara o prompt da Fase 9 (este
-> ficheiro) para a sessão seguinte, com commit de docs separado.
-
-Copiar todo o conteúdo abaixo da linha `---` para a nova sessão.
+> diferentes. Não implementes a Fase 9 na sessão de revisão nem uses o texto
+> histórico abaixo como instrução atual.
 
 ---
 
-## Missão desta sessão
+## Arquivo histórico — prompt da Fase 8 (não executar)
+
+## Missão histórica da Fase 8 — não executar
 
 Vais trabalhar no projeto **Continental Multiplayer**, em
 `D:\Pessoal\projects\continental-game-mp` (`/d/Pessoal/projects/continental-game-mp`
