@@ -1,7 +1,26 @@
 # Deployment Guide
 
-> **T11 state — Q15 A correction, 2027-01-01 (supersedes the snapshots below):**
-> the user confirmed `NODE_ENV=production` on Render and
+> **Current T11 state — code release published and validated, 2027-01-01
+> (supersedes the snapshots below):** Q16 A authorized pushing the six commits
+> `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` and `edad235`;
+> `29a9177..edad235` succeeded and `origin/main` is at
+> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Production serves
+> `index-CjwTsvy-.js` + `index-PNEeg89d.css`, with zero `__socket` occurrences;
+> runtime confirmed `typeof window.__socket === "undefined"` while the app stayed
+> online, with a real Socket.IO connection, PWA 20/20 and green HTTP/polling/
+> WebSocket CORS checks (`POST_PUSH_CORS: ALL OK`). At 2027-01-01T21:35:28Z,
+> `/health` returned 200 and `/api/rooms` returned `{"rooms":[]}`; the agent
+> created no rooms, bots or games in production. The user completed manual
+> checklist points 1–4, including `window.__socket === undefined` returning
+> `true` and confirmation that the app still works. **Q17 A authorizes only this
+> local documentation commit**: no push, deploy or env change; after it,
+> `origin/main..HEAD` is 1, and publishing this documentation/formally closing
+> T11 awaits a new decision. Detailed evidence is in matrix Lot 17; accepted
+> limitations and deferred items remain out of scope. Historical records below
+> preserve the state at their respective dates.
+
+> **Historical snapshot — Q15 A correction, 2027-01-01 (pre-push; superseded by
+> the current note above):** the user confirmed `NODE_ENV=production` on Render and
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` on Vercel, while
 > preserving `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
 > In this local state, `origin/main..HEAD` contains **six commits**: `f08dff5`
@@ -33,20 +52,26 @@ the builds fail with "module not found" on the shared imports.**
   B9 are implemented and proven. Final local checks: **327/327 tests**, 78
   client modules, soak 7/7 (100 games/700 rounds/110,046 steps/0 stalls), PWA
   20/20 and two complete four-client games through `GAME_END`.
-- Application changes are committed locally: B7 `6079883`, B9 `535582b`;
-  matrix `fc62fa9`, documentation `940252e` and the Q15 A correction in this
-  commit. `f08dff5` is the earlier documentation commit included in the same
-  publication interval. No push/deploy has occurred; see the top note for the
-  exact six-commit interval and read-only production state.
-- **Production is still pre-B7/B9**: Vercel serves `index-CkKVWsjA.js` with
-  `window.__socket` present; Render returns the old 500 for a denied origin.
-  The local post-B7 bundle is `index-CVTXtH6G.js` and has zero `__socket` hits.
-- T11 is a mandatory stop for explicit push/deploy authorization and rollback.
-  Env and local commits are recorded in the top note; read-only production checks
-  found `/api/rooms` empty; Render restart/sleep still loses in-memory rooms.
+- Q16 A authorized the push of `f08dff5`, B7 `6079883`, B9 `535582b`, matrix
+  `fc62fa9`, documentation `940252e` and Q15 A correction `edad235`. The push
+  `29a9177..edad235` succeeded; `origin/main` is at
+  `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`.
+- **Production is post-B7/B9**: Vercel serves `index-CjwTsvy-.js` with zero
+  `__socket` occurrences and `index-PNEeg89d.css`. Runtime is `undefined` while
+  the app stays online. Render returns clean 403 for denied HTTP/polling and 400
+  `Forbidden` for a denied WebSocket; allowed real connections pass.
+- Automated post-deploy checks and manual checklist points 1–4 are complete,
+  including PWA 20/20 and production console proof. At 2027-01-01T21:35:28Z,
+  `/health` returned 200 and `/api/rooms` returned `{"rooms":[]}`; the agent
+  created no rooms, bots or games. This is timestamped evidence, not a current
+  guarantee; repeat the rooms check before any new push.
+- Q17 A authorizes only this local documentation commit, with no push/deploy/env
+  change. After it, `origin/main..HEAD` is 1; publishing the documentation and
+  formally closing T11 await a new decision. No rollback was executed. Render
+  restart/sleep still loses in-memory rooms.
 - Evidence and residual decisions Q11 A/Q12 A are in `FASE9_E2E_MATRIX.md`,
-  Lots 14–16. The sections below preserve setup instructions and historical
-  scope; this block and the final release block below describe current state.
+  Lots 14–17. The sections below preserve setup instructions and historical
+  scope except where a current block explicitly says otherwise.
 
 ## Frontend: Vercel
 
@@ -97,31 +122,33 @@ without exposing the secret in logs. No further env change is required for this
 release; preserve the three-origin `CLIENT_ORIGIN` list and activate code and
 env in the same release window.
 
-`CLIENT_ORIGIN` is the CORS allowlist. With it set, only your frontend origin
-can connect. **Local Fase 9 B9 code (committed in 535582b, not yet deployed):** requests
+`CLIENT_ORIGIN` is the CORS allowlist. With it set, only configured frontend
+origins can connect. **Fase 9 B9 code (committed in 535582b and deployed):** requests
 without `Origin` and health checks remain allowed; development uses the
 localhost/LAN regex; a strict allowlist is keyed on `CLIENT_ORIGIN` presence and
 production without it fails closed. Denied HTTP origins receive a clean JSON
 403, and Socket.IO `allowRequest` covers both polling and WebSocket upgrades.
-The previous production degrade-and-allow fallback is replaced only in this
-local committed code; production still exhibits the old behavior until an authorized push.
+The previous production degrade-and-allow fallback is replaced in the published
+code; post-deploy probes confirmed the new behavior.
 
-**B9 local proof (Lots 15–16):** new pure `server/src/cors.js`, wiring in
+**B9 proof (Lots 15–17):** new pure `server/src/cors.js`, wiring in
 `server/src/server.js` and 25 tests in `server/tests/cors.test.js`. Real spawned
 servers cover HTTP, OPTIONS preflight, polling and WebSocket upgrade handshakes
-in four env scenarios. Old → new local behavior: denied HTTP 500 → clean JSON
-403; denied polling 400 → 403; denied WebSocket upgrade is refused (400
+in four env scenarios. Old-to-new local behavior: denied HTTP 500 to clean JSON
+403; denied polling 400 to 403; denied WebSocket upgrade is refused (400
 `Forbidden` from the `ws` abort path). Allowed origins and requests without
 `Origin` are unchanged. Q10 A deliberately reverses the 12/2026
 degrade-and-allow incident response to strict fail-closed. The complete suite is
-327/327. These changes are committed locally in 535582b and the Q15 A correction;
-do not assume they are active in production before an authorized push.
+327/327. The changes were published in 535582b and the Q15 A correction `edad235`;
+Lot 17 records the post-deploy proof.
 
-Read-only production baseline repeated on 2027-01-01: `/health` with Origin
+Read-only production validation after the authorized push: `/health` with Origin
 `https://continental-game-mp.vercel.app` returned 200 with the matching CORS
-header; `https://example.invalid` returned 500, confirming that production is
-still running the old code. Render env values are now confirmed as above;
-`VITE_SERVER_URL` was confirmed by the user as `https://continental-game-mp.onrender.com` for the release document.
+header; `https://example.invalid` returned 403 with the clean JSON error; a
+request without `Origin` returned 200. Denied polling returned 403 and denied
+WebSocket returned 400 `Forbidden`; allowed real polling and WebSocket clients
+both connected. Render env values are confirmed as above; `VITE_SERVER_URL` was
+confirmed by the user as `https://continental-game-mp.onrender.com`.
 
 6. Deploy.
 
@@ -149,22 +176,22 @@ cleanup: 100 games, 700 rounds, 110,046 steps, 12 cycle-guard endings and 0
 stalls. The client build passed with 78 modules. The current `pwa-test.cjs`
 has **20/20 checks**; the older 18-check handoff count was stale.
 
-The historical post-hotfix verification passed **302/302**. The current local
-Fase 9 T10 verification passed **327/327**, the 78-module build, zero
-`__socket` bundle hits, soak 7/7 (100 games, 700 rounds, 110,046 steps, 12
-cycle-guard endings and 0 stalls), applicable E2E, PWA 20/20 and two complete
-four-client games. Production read-only checks still show the old pre-B7/B9
-behavior: Render `/health` 200, `/api/rooms` 200 with `{"rooms":[]}`, old
-wrong-origin 500, Socket.IO WebSocket connected and production PWA 20/20.
-No rooms were created. See matrix Lots 15–16 for commands and evidence.
+The historical post-hotfix verification passed **302/302**. The local Fase 9
+T10 verification passed **327/327**, the 78-module build, zero `__socket`
+bundle hits, soak 7/7 (100 games, 700 rounds, 110,046 steps, 12 cycle-guard
+endings and 0 stalls), applicable E2E, PWA 20/20 and two complete four-client
+games. Production post-deploy checks show the new B7/B9 behavior: Render
+`/health` 200, clean wrong-origin 403, allowed Socket.IO WebSocket connected and
+production PWA 20/20. At 2027-01-01T21:35:28Z, `/api/rooms` returned
+`{"rooms":[]}` and the agent had created no rooms. See matrix Lots 15–17 for
+commands and evidence.
 
-Current production assets after the final deploy: `index-CkKVWsjA.js` and
+Current production assets after the Fase 9 deploy: `index-CjwTsvy-.js` and
 `index-PNEeg89d.css`. The deployed CSS has the same SHA-256 as the validated
 local build. A local JS hash can differ because `VITE_SERVER_URL` is applied at
 build time; verify deployed content and behavior rather than expecting identical
-hashes across environments. The Fase 8 deploy and the subsequent reconnect and
-joker hotfixes have been made and verified. The local post-B7 build is
-`index-CVTXtH6G.js` with zero `__socket` hits; it is **not yet deployed**.
+hashes across environments. The local post-B7 build is `index-CVTXtH6G.js` and
+the deployed JS is `index-CjwTsvy-.js`; both have zero `__socket` hits.
 
 The Vite dev server allows imports from `../shared` via `client/vite.config.js`
 (`server.fs.allow`). A game requires all 4 seats filled — add bots for empty seats.
@@ -184,47 +211,47 @@ versioning without a new explicit decision.
 Render free tier sleeps after inactivity. The first request after sleeping may
 take 30-60 seconds, and in-memory rooms are lost when the instance sleeps.
 
-## Implementation handoff and final release sequence — current T11 stop
+## Release execution and future publication/rollback rules
 
-Local T01–T10 are complete and the application changes are committed locally.
-**No push, deploy or external env change is authorized by this document.** T11
-requires an explicit user decision at each step:
+The Q16 A code release has been executed and validated; see matrix Lot 17. Q17 A
+authorizes only the current local documentation commit. **Any new push, deploy
+or external env change requires a new explicit user decision at that step.**
 
-1. **Exact publication interval:** the top note lists the six commits in
-   `origin/main..HEAD`, including the earlier `f08dff5` documentation commit and
-   the Q15 A correction commit. Application files are `client/src/socket.js`,
-   `server/src/server.js`, `server/src/cors.js` and `server/tests/cors.test.js`;
-   docs include `FASE9_E2E_MATRIX.md`, `TODO.md`, `README.md`, `DEPLOYMENT.md`,
-   `AGENTS.md`, `IMPLEMENTATION_PLAN.md` and `NEXT_SESSION_PROMPT.md`. Before
-   pushing, verify `git rev-list --count origin/main..HEAD` and
-   `git log --oneline origin/main..HEAD`. External E2E scripts stay outside Git.
-   Never add the three PDFs or `Zone.Identifier` files; use explicit `git add`
-   paths and inspect the staged list.
+1. **Current Git state:** the code release is published at `edad235`; after this
+   Q17 A documentation commit, `origin/main..HEAD` is 1. Before any new push,
+   verify `git rev-list --count origin/main..HEAD`,
+   `git log --oneline origin/main..HEAD` and the exact staged files. This
+   documentation commit contains only the seven Markdown files listed in its
+   staged diff. External E2E scripts stay outside Git. Never add the three PDFs
+   or `Zone.Identifier` files; use explicit `git add` paths and inspect the list.
 2. **Env and owner:** the user confirmed `NODE_ENV=production` on Render and
-   `VITE_SERVER_URL=https://continental-game-mp.onrender.com` on Vercel. No
-   further env change is required; preserve
+   `VITE_SERVER_URL=https://continental-game-mp.onrender.com` on Vercel. No env
+   change is part of Q17 A; preserve
    `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
-   Code and env must become active in the same release window.
-3. **Local gate:** 327/327 tests, 78 modules, zero `__socket` in the local
-   bundle, soak 7/7, PWA 20/20, applicable E2E and two four-client games are
-   recorded in matrix Lots 14–16. Q11 A/Q12 A and earlier Q3/Q6/Q7 decisions
-   document the accepted residual limitations; no guard was removed.
-4. **Active-game check:** the final read-only `/api/rooms` returned
-   `{"rooms":[]}`. Repeat it immediately before any push. Render restart or
-   sleep loses all in-memory rooms; do not release during an active game.
-5. **Rollback:** frontend = previous Vercel deployment; backend = previous
-   Render deployment **and previous env vars**. Validate rollback with read-only
-   assets/health/CORS/PWA probes and a real Socket.IO connection. Reverting B9
-   code alone does not reopen origins while the allowlist env remains; fix a
-   legitimately blocked origin in Render env instead.
+   Any future code release must coordinate code and env in the same window.
+3. **Completed gates:** local 327/327 tests, 78 modules, zero `__socket`, soak
+   7/7, PWA 20/20, applicable E2E and two four-client games are recorded in Lots
+   14–16. Post-deploy assets/runtime/CORS/PWA/Socket.IO and manual checklist 1–4
+   are recorded in Lot 17. Q11 A/Q12 A and earlier Q3/Q6/Q7 decisions document
+   the accepted residual limitations; no guard was removed.
+4. **Active-game check:** `/api/rooms` returned `{"rooms":[]}` at
+   2027-01-01T21:35:28Z, but later manual tests may have created rooms. Repeat
+   it immediately before any push and stop if rooms are active or the remote
+   changed. Render restart or sleep loses all in-memory rooms.
+5. **Rollback:** no rollback was executed. If separately authorized, frontend =
+   previous Vercel deployment; backend = previous Render deployment **and
+   previous env vars**. Validate with read-only assets/health/CORS/PWA probes and
+   a real Socket.IO connection. Reverting B9 code alone does not reopen origins
+   while the allowlist env remains; fix a legitimately blocked origin in Render
+   env instead.
 6. **Authorization and deploy:** each push to `main` auto-deploys Vercel and
    Render. Push only after the user explicitly authorizes that exact step.
    Afterwards use sparse read-only checks: deployed assets, runtime
    `typeof window.__socket === "undefined"` while the app works, health, allowed
-   and denied HTTP/polling/WebSocket origins, PWA 20/20 and the manual checklist.
-   Do not create rooms, bots or games in production without new authorization.
+   and denied HTTP/polling/WebSocket origins and PWA 20/20. Do not create rooms,
+   bots or games in production without new authorization.
 
-## Historical Phase 9 planning scope (superseded by T01–T10)
+## Historical Phase 9 planning scope (superseded by T01–T11)
 
 See `IMPLEMENTATION_PLAN.md` for the approved 10-phase plan. Phases 0–8 are
 completed and pushed; HEAD is `29a9177`, including the reconnect and joker

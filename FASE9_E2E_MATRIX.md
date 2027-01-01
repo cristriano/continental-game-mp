@@ -19,8 +19,27 @@
 > — 146 `.cjs` + 4 `.mjs` do topo, `SHA256SUMS.txt` com 150/150 OK, amostras
 > `cmp` 6/6 OK, `MANIFEST.md` com instruções de recuperação; originais intactos.
 
-> **Estado T11 — correção Q15 A, 2027-01-01 (prevalece sobre os snapshots
-> abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> **Estado atual T11 — release de código publicada e validada, 2027-01-01
+> (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
+> commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
+> `edad235`; o push `29a9177..edad235` terminou com sucesso e `origin/main` ficou
+> em `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Produção serve
+> `index-CjwTsvy-.js` + `index-PNEeg89d.css`, sem `__socket`; o runtime confirmou
+> `typeof window.__socket === "undefined"` com a app online, Socket.IO real OK,
+> PWA 20/20 e CORS HTTP/polling/WebSocket verde (`POST_PUSH_CORS: ALL OK`).
+> Às 2027-01-01T21:35:28Z, `/health` devolveu 200 e `/api/rooms`
+> `{"rooms":[]}`; o agente não criou salas, bots ou jogos em produção.
+> O utilizador concluiu o checklist manual 1–4, incluindo
+> `window.__socket === undefined` a devolver `true` e a confirmação de que a app
+> continua funcional. **Q17 A autoriza apenas este commit local de documentação**:
+> sem push, deploy ou alteração de env; depois deste commit `origin/main..HEAD`
+> fica em 1, e a publicação documental/fecho formal de T11 aguarda nova decisão.
+> A evidência detalhada está no Lote 17 abaixo; as limitações aceites e os itens
+> diferidos continuam fora do scope. Os registos históricos abaixo preservam o
+> estado da respetiva data.
+
+> **Snapshot histórico — correção Q15 A, 2027-01-01 (pré-push; superado pela
+> nota atual acima):** o utilizador confirmou `NODE_ENV=production` na Render e
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
 > mantendo `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
 > Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
@@ -1121,6 +1140,63 @@ voto unânime de todos em cada `nextRound`.
   `pendingAction` e CI ficaram intocados; não se reintroduziu popup/HTML5 drag;
   não houve push/deploy nem alteração de ambiente externa feita pelo agente.
   O intervalo de seis commits está registado na nota de correção Q15 A no topo.
+
+### Lote 17 — T11: push autorizado, pós-deploy e aceite manual (2027-01-01)
+
+- **Autorização e preflight:** Q16 A autorizou explicitamente o push dos seis
+  commits. Imediatamente antes, o preflight confirmou HEAD `edad235`, intervalo
+  de seis commits, estado tracked limpo, apenas os três PDFs esperados untracked,
+  nenhum PDF/`Zone.Identifier` no intervalo, remote `29a9177` e `/api/rooms`
+  HTTP 200 com `{"rooms":[]}`.
+- **Push executado:** `git push origin main` terminou com exit 0 e
+  `29a9177..edad235 main -> main`. Ficaram publicados `f08dff5`, `6079883` (B7),
+  `535582b` (B9), `fc62fa9` (matriz), `940252e` (documentação) e `edad235`
+  (correção Q15 A). O remote ficou em
+  `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`; HEAD e `origin/main` ficaram
+  iguais, com `origin/main..HEAD` = 0 nesse momento.
+- **Vercel pós-deploy:** após uma espera esparsa de 60 segundos, a app passou a
+  servir `assets/index-CjwTsvy-.js` e `assets/index-PNEeg89d.css`. O JS tem
+  **305 024 bytes**, **0** ocorrências de `__socket` e **1** ocorrência de
+  `https://continental-game-mp.onrender.com`. O hash difere do build local
+  `index-CVTXtH6G.js` porque `VITE_SERVER_URL` é aplicado em build time.
+- **Runtime B7:** a sonda read-only registou `handleType="undefined"`,
+  `handleConnected=null`, `lobbyStatus="● online"` e `errors=[]`; uma ligação
+  Socket.IO WebSocket real devolvou `ok=true`. Log:
+  `C:\\Users\\pcco0\\AppData\\Local\\Temp\\fase9-post-push-runtime.log`.
+- **PWA pós-deploy:** `pwa-test.cjs` passou **20/20**, `PWA TEST: ALL OK`. Log:
+  `C:\\Users\\pcco0\\AppData\\Local\\Temp\\fase9-post-push-pwa.log`.
+- **CORS HTTP pós-deploy:** a origem Vercel permitida devolveu 200 com ACAO
+  correspondente; `https://example.invalid` devolveu **403** com
+  `{"ok":false,"error":"CORS blocked origin","origin":"https://example.invalid"}`;
+  um pedido sem `Origin` devolveu 200 com `{"rooms":[]}`.
+- **CORS Socket.IO pós-deploy:** a sonda segura
+  `C:\\Users\\pcco0\\AppData\\Local\\Temp\\fase9-post-push-cors.cjs` provou
+  polling negado **403** com `{"code":4,"message":"Forbidden"}`, WebSocket negado
+  **400** com `Forbidden`, e ligações reais permitidas em polling e WebSocket com
+  `ok=true` e os transportes esperados. Os sete checks passaram:
+  **`POST_PUSH_CORS: ALL OK`**. Log:
+  `C:\\Users\\pcco0\\AppData\\Local\\Temp\\fase9-post-push-cors.log`.
+- **Leitura final após todas as sondas:** às **2027-01-01T21:35:28Z**, `/health`
+  devolveu 200 `{"ok":true}` e `/api/rooms` devolveu 200 `{"rooms":[]}`. O agente
+  **não criou salas, bots ou jogos em produção**. Este é um resultado com
+  timestamp, não uma garantia atual; repetir `/api/rooms` antes de qualquer novo
+  push, porque os testes manuais posteriores do utilizador podem ter criado salas.
+- **Checklist manual 1–4 concluído pelo utilizador:** os pontos 1, 2 e 3 foram
+  reportados como testados e «tudo ok» (desktop/PWA mobile com três bots;
+  reload/reconnect e rotação; quatro humanos com sincronização e fim de ronda).
+  No ponto 4, a primeira tentativa com `window.socket` foi corretamente rejeitada
+  por usar o identificador errado. O utilizador executou depois
+  `typeof window.__socket`, que devolveu `"undefined"`, e
+  `window.__socket === undefined`, que devolveu `true`, confirmando em seguida:
+  **«Sim, continua a funcionar, testei isso.»** Os quatro pontos estão, portanto,
+  aceites; não repetir o checklist.
+- **Limites desta atualização documental:** Q17 A autoriza apenas um commit local
+  separado, sem push, deploy ou alteração de ambiente. Nenhum rollback foi
+  executado. As limitações aceites Q3/Q6/Q7/Q11/Q12 e a robustez WS
+  RST/`ECONNRESET` pré-existente continuam diferidas; os avisos separados
+  `Permissions-Policy` `private-state-token-*` não foram investigados nem tornam-
+  se scope por omissão. O fecho formal de T11/Paseo aguarda a decisão sobre a
+  publicação deste commit documental.
 
 ## 8. Registo de arquivamentos A0 (Fase 9 — 2027-01-01; SÓ registo)
 

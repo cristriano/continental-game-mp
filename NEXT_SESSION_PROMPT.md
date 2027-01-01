@@ -1,7 +1,26 @@
 # Prompt autónomo — Fase 9
 
-> **Estado T11 — correção Q15 A, 2027-01-01 (prevalece sobre os snapshots
-> abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> **Estado atual T11 — release de código publicada e validada, 2027-01-01
+> (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
+> commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
+> `edad235`; o push `29a9177..edad235` terminou com sucesso e `origin/main` ficou
+> em `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Produção serve
+> `index-CjwTsvy-.js` + `index-PNEeg89d.css`, sem `__socket`; o runtime confirmou
+> `typeof window.__socket === "undefined"` com a app online, Socket.IO real OK,
+> PWA 20/20 e CORS HTTP/polling/WebSocket verde (`POST_PUSH_CORS: ALL OK`).
+> Às 2027-01-01T21:35:28Z, `/health` devolveu 200 e `/api/rooms`
+> `{"rooms":[]}`; o agente não criou salas, bots ou jogos em produção.
+> O utilizador concluiu o checklist manual 1–4, incluindo
+> `window.__socket === undefined` a devolver `true` e a confirmação de que a app
+> continua funcional. **Q17 A autoriza apenas este commit local de documentação**:
+> sem push, deploy ou alteração de env; depois deste commit `origin/main..HEAD`
+> fica em 1, e a publicação documental/fecho formal de T11 aguarda nova decisão.
+> A evidência detalhada está no Lote 17 de `FASE9_E2E_MATRIX.md`; as limitações
+> aceites e os itens diferidos continuam fora do scope. Os registos históricos
+> abaixo preservam o estado da respetiva data.
+
+> **Snapshot histórico — correção Q15 A, 2027-01-01 (pré-push; superado pela
+> nota atual acima):** o utilizador confirmou `NODE_ENV=production` na Render e
 > `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
 > preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
 > Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
@@ -16,15 +35,14 @@
 > validar», «sem commits» ou ao prompt da Fase 8 como atual são snapshots
 > históricos, não o estado deste commit.
 
-> **Estado local em 2027-01-01, após T10 e commits locais:** a matriz foi
-> validada (Q1 A) e a missão foi executada por instruções explícitas: migrações,
-> B7 `6079883`, B9 `535582b` e regressões estão feitos localmente, com Q1–Q12
-> respondidas. A env está confirmada pelo utilizador e production continua
-> pré-B7/B9; não houve push/deploy. Este ficheiro preserva a missão, o scope e
-> os gates; a cláusula de validação abaixo está cumprida e é histórica.
-> **Não repetir migrações ou edições B7/B9 por omissão.** T11 aguarda autorização
-> expressa para push/deploy, seguida de validação read-only, rollback se
-> necessário e checklist manual; o alcance de seis commits está na nota no topo.
+> **Execução concluída em 2027-01-01:** a matriz foi validada (Q1 A) e a missão
+> foi executada por instruções explícitas: migrações, B7 `6079883`, B9 `535582b`
+> e regressões, com Q1–Q12 respondidas. Q16 A autorizou o push dos seis commits
+> até `edad235`; as validações read-only pós-deploy e o checklist manual 1–4
+> também estão concluídos. Este ficheiro preserva a missão, o scope e os gates
+> como registo histórico. **Não repetir migrações, edições B7/B9, push ou
+> checklist por omissão.** Q17 A autoriza apenas o commit documental local atual;
+> a evidência de fecho está no Lote 17 de `FASE9_E2E_MATRIX.md`.
 
 ## Missão
 
@@ -44,9 +62,10 @@ Não passes para além da Fase 9, a última das 10 fases do plano, nem para
 qualquer tema excluído. No fim apresenta o gate, os resultados reais, as
 decisões pendentes, a reestimativa e uma lista curta de testes manuais.
 
-> **Nota de execução atual:** a ordem obrigatória já foi cumprida até às
-> regressões T10. O próximo passo é apenas a paragem T11 de release/rollback;
-> as instruções de baseline e migração abaixo são o registo do trabalho já feito.
+> **Nota de execução atual:** a ordem obrigatória, o release T11, as validações
+> pós-deploy e o checklist manual já foram cumpridos. As instruções de baseline,
+> migração e release abaixo são o registo histórico do trabalho já feito; não
+> executar este prompt como uma nova implementação.
 
 ## 1. Lê primeiro e preserva o estado
 
@@ -309,7 +328,12 @@ de leitura: assets e hashes, ausência de `__socket`, health, CORS, PWA e ligaç
 Socket.IO. **Não cries salas, bots ou jogos em produção** sem nova autorização
 explícita nesse passo.
 
-## 8. Release e rollback — paragem obrigatória
+## 8. Release e rollback — gate histórico executado por Q16 A
+
+> **Registo atual:** o push e as validações pós-deploy já foram executados; ver
+> Lote 17 da matriz. Nenhum rollback foi executado. Qualquer novo push,
+> incluindo o deste commit documental Q17 A, exige nova autorização expressa,
+> preflight de Git/remote e uma nova leitura de `/api/rooms` imediatamente antes.
 
 Antes de qualquer push, deploy ou alteração de ambiente, para e apresenta:
 
@@ -379,7 +403,12 @@ Ficam fora da Fase 9, salvo exceção expressa e documentada do utilizador:
 - zoom/tipografia/`pendingAction` e CI;
 - qualquer outra remoção ou refatorização não referida na matriz validada.
 
-## 11. Gate final e entrega
+## 11. Gate final e entrega — cumprido; evidência no Lote 17
+
+> **Fecho registado:** o gate local, o release, as sondas pós-deploy e o checklist
+> manual 1–4 estão concluídos. A lista abaixo preserva o checklist executado; não
+> o repetir. Q17 A deixa apenas este commit documental local, com a publicação e
+> o fecho formal de T11 sujeitos a nova decisão.
 
 Só considera o trabalho local pronto quando:
 
