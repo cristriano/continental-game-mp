@@ -22,8 +22,8 @@
 > **Estado atual T11 — release de código publicada e validada, 2027-01-01
 > (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
-> `edad235`; o push `29a9177..edad235` terminou com sucesso e `origin/main` ficou
-> em `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Produção serve
+> `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
+> código. Produção serve
 > `index-CjwTsvy-.js` + `index-PNEeg89d.css`, sem `__socket`; o runtime confirmou
 > `typeof window.__socket === "undefined"` com a app online, Socket.IO real OK,
 > PWA 20/20 e CORS HTTP/polling/WebSocket verde (`POST_PUSH_CORS: ALL OK`).
@@ -31,12 +31,21 @@
 > `{"rooms":[]}`; o agente não criou salas, bots ou jogos em produção.
 > O utilizador concluiu o checklist manual 1–4, incluindo
 > `window.__socket === undefined` a devolver `true` e a confirmação de que a app
-> continua funcional. **Q17 A autoriza apenas este commit local de documentação**:
-> sem push, deploy ou alteração de env; depois deste commit `origin/main..HEAD`
-> fica em 1, e a publicação documental/fecho formal de T11 aguarda nova decisão.
-> A evidência detalhada está no Lote 17 abaixo; as limitações aceites e os itens
-> diferidos continuam fora do scope. Os registos históricos abaixo preservam o
-> estado da respetiva data.
+> continua funcional. **Decisões documentais:** Q17 A criou `53233ac` localmente;
+> Q18 B encerrou inicialmente T11 sem push; Q19 A autorizou depois um commit
+> corretor e a publicação de `53233ac` em conjunto com este commit. Antes do
+> commit corretor, HEAD era `53233ac88dc0789aa8f3d20916fedd7530924831` e
+> `origin/main` estava em
+> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`, com ahead = 1. O intervalo
+> autorizado por Q19 A contém dois commits: `53233ac` e este corretor; antes do
+> push, ahead = 2; depois, deve ser 0, confirmado com Git.
+> O push autorizado por Q19 A exige preflight fresco de Git/remote e `/api/rooms`;
+> o hash final e as provas pós-deploy devem ser verificados e registados na
+> sessão/Paseo, não presumidos neste texto. A Fase 9 permanece encerrada, sem
+> novo scope de código.
+> A evidência do código está no Lote 17 e as decisões documentais no Lote 18
+> abaixo; as limitações aceites e os itens diferidos continuam fora do scope.
+> Os registos históricos abaixo preservam o estado da respetiva data.
 
 > **Snapshot histórico — correção Q15 A, 2027-01-01 (pré-push; superado pela
 > nota atual acima):** o utilizador confirmou `NODE_ENV=production` na Render e
@@ -1190,13 +1199,41 @@ voto unânime de todos em cada `nextRound`.
   `window.__socket === undefined`, que devolveu `true`, confirmando em seguida:
   **«Sim, continua a funcionar, testei isso.»** Os quatro pontos estão, portanto,
   aceites; não repetir o checklist.
-- **Limites desta atualização documental:** Q17 A autoriza apenas um commit local
-  separado, sem push, deploy ou alteração de ambiente. Nenhum rollback foi
+- **Limites neste Lote 17 (snapshot Q17 A):** Q17 A autorizou apenas um commit
+  local separado, sem push, deploy ou alteração de ambiente. Nenhum rollback foi
   executado. As limitações aceites Q3/Q6/Q7/Q11/Q12 e a robustez WS
   RST/`ECONNRESET` pré-existente continuam diferidas; os avisos separados
   `Permissions-Policy` `private-state-token-*` não foram investigados nem tornam-
-  se scope por omissão. O fecho formal de T11/Paseo aguarda a decisão sobre a
-  publicação deste commit documental.
+  se scope por omissão. Neste snapshot, o fecho formal de T11/Paseo aguardava
+  decisão; Q18 B e Q19 A estão registados no Lote 18.
+
+### Lote 18 — decisões documentais Q18 B/Q19 A (2027-01-01)
+
+- **Q17 A:** foi criado o commit local `53233ac88dc0789aa8f3d20916fedd7530924831`,
+  apenas com sete Markdown, 442 inserções e 223 deleções, sem código, PDFs ou
+  `Zone.Identifier`. O staged, o diff revisto e o diff commitado foram comparados
+  e são idênticos; os controlos de whitespace e os scans passaram.
+- **Q18 B:** T11 foi marcada como concluída e o run Paseo fechou com 11/11
+  tickets, sem push. Nesse fecho, HEAD era `53233ac`, `origin/main` era
+  `edad235e981999ee42c0a5ae4857f7cadd9b2b3a` e ahead = 1; não houve deploy,
+  alteração de env ou rollback. Apenas os três PDFs esperados ficaram untracked.
+- **Q19 A:** uma instrução posterior do utilizador pediu a publicação e autorizou
+  um commit corretor mais o push de `53233ac` com esse commit. Esta decisão supera
+  Q18 B apenas quanto à publicação documental; não reabre a Fase 9 nem autoriza
+  novas alterações de código, testes destrutivos ou ambiente.
+- **Estado imediatamente antes do commit corretor:** HEAD
+  `53233ac88dc0789aa8f3d20916fedd7530924831`, `origin/main`
+  `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`, ahead = 1, tracked clean e apenas
+  os três PDFs untracked. As notas atualizadas registam esta sequência e não
+  presumem o hash final ou o resultado do push dentro do próprio commit.
+- **Intervalo autorizado:** dois commits, `53233ac` e o commit corretor; antes do
+  push, ahead = 2; depois, ahead = 0 esperado e a confirmar com Git.
+- **Gate de publicação Q19 A:** repetir Git/remote e `/api/rooms` imediatamente
+  antes do push; parar se houver salas ativas ou se o remote tiver mudado. Usar
+  paths explícitos, inspecionar o staged e excluir PDFs/`Zone.Identifier`. Depois,
+  fazer apenas validações read-only de assets, runtime, health, CORS, PWA e
+  Socket.IO, registando HEAD/`origin/main` e as provas na sessão/Paseo. Qualquer
+  push posterior exige nova autorização expressa.
 
 ## 8. Registo de arquivamentos A0 (Fase 9 — 2027-01-01; SÓ registo)
 

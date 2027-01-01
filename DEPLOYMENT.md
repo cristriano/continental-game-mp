@@ -3,8 +3,7 @@
 > **Current T11 state — code release published and validated, 2027-01-01
 > (supersedes the snapshots below):** Q16 A authorized pushing the six commits
 > `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` and `edad235`;
-> `29a9177..edad235` succeeded and `origin/main` is at
-> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Production serves
+> `29a9177..edad235` succeeded for that code release. Production serves
 > `index-CjwTsvy-.js` + `index-PNEeg89d.css`, with zero `__socket` occurrences;
 > runtime confirmed `typeof window.__socket === "undefined"` while the app stayed
 > online, with a real Socket.IO connection, PWA 20/20 and green HTTP/polling/
@@ -12,12 +11,21 @@
 > `/health` returned 200 and `/api/rooms` returned `{"rooms":[]}`; the agent
 > created no rooms, bots or games in production. The user completed manual
 > checklist points 1–4, including `window.__socket === undefined` returning
-> `true` and confirmation that the app still works. **Q17 A authorizes only this
-> local documentation commit**: no push, deploy or env change; after it,
-> `origin/main..HEAD` is 1, and publishing this documentation/formally closing
-> T11 awaits a new decision. Detailed evidence is in matrix Lot 17; accepted
-> limitations and deferred items remain out of scope. Historical records below
-> preserve the state at their respective dates.
+> `true` and confirmation that the app still works. **Documentation decisions:**
+> Q17 A created `53233ac` locally; Q18 B initially closed T11 without push; Q19 A
+> later authorized a corrective commit and publication of `53233ac` together with
+> this commit. Before the corrective commit, HEAD was
+> `53233ac88dc0789aa8f3d20916fedd7530924831` and `origin/main` was
+> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`, with ahead = 1. The interval
+> authorized by Q19 A contains two commits: `53233ac` and this corrective commit;
+> before the push, ahead = 2; afterwards, it must be 0, confirmed with Git. The
+> push authorized by Q19 A requires fresh Git/remote and `/api/rooms` preflight;
+> the final hash and post-deploy evidence must be verified and recorded in the
+> session/Paseo rather than assumed in this text. Phase 9 remains closed, with no
+> new code scope.
+> Code evidence is in matrix Lot 17 and documentation decisions in Lot 18;
+> accepted limitations and deferred items remain out of scope. Historical records
+> below preserve the state at their respective dates.
 
 > **Historical snapshot — Q15 A correction, 2027-01-01 (pre-push; superseded by
 > the current note above):** the user confirmed `NODE_ENV=production` on Render and
@@ -53,9 +61,9 @@ the builds fail with "module not found" on the shared imports.**
   client modules, soak 7/7 (100 games/700 rounds/110,046 steps/0 stalls), PWA
   20/20 and two complete four-client games through `GAME_END`.
 - Q16 A authorized the push of `f08dff5`, B7 `6079883`, B9 `535582b`, matrix
-  `fc62fa9`, documentation `940252e` and Q15 A correction `edad235`. The push
-  `29a9177..edad235` succeeded; `origin/main` is at
-  `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`.
+  `fc62fa9`, documentation `940252e` and Q15 A correction `edad235`. The code push
+  `29a9177..edad235` succeeded; `origin/main` was at
+  `edad235e981999ee42c0a5ae4857f7cadd9b2b3a` for that code release.
 - **Production is post-B7/B9**: Vercel serves `index-CjwTsvy-.js` with zero
   `__socket` occurrences and `index-PNEeg89d.css`. Runtime is `undefined` while
   the app stays online. Render returns clean 403 for denied HTTP/polling and 400
@@ -65,12 +73,12 @@ the builds fail with "module not found" on the shared imports.**
   `/health` returned 200 and `/api/rooms` returned `{"rooms":[]}`; the agent
   created no rooms, bots or games. This is timestamped evidence, not a current
   guarantee; repeat the rooms check before any new push.
-- Q17 A authorizes only this local documentation commit, with no push/deploy/env
-  change. After it, `origin/main..HEAD` is 1; publishing the documentation and
-  formally closing T11 await a new decision. No rollback was executed. Render
-  restart/sleep still loses in-memory rooms.
+- Documentation decisions: Q17 A created `53233ac` locally and Q18 B initially
+  closed T11 without push. Q19 A later authorized a corrective commit and
+  publication of both, subject to fresh Git/remote and `/api/rooms` preflight.
+  No rollback was executed. Render restart/sleep still loses in-memory rooms.
 - Evidence and residual decisions Q11 A/Q12 A are in `FASE9_E2E_MATRIX.md`,
-  Lots 14–17. The sections below preserve setup instructions and historical
+  Lots 14–18. The sections below preserve setup instructions and historical
   scope except where a current block explicitly says otherwise.
 
 ## Frontend: Vercel
@@ -213,27 +221,34 @@ take 30-60 seconds, and in-memory rooms are lost when the instance sleeps.
 
 ## Release execution and future publication/rollback rules
 
-The Q16 A code release has been executed and validated; see matrix Lot 17. Q17 A
-authorizes only the current local documentation commit. **Any new push, deploy
-or external env change requires a new explicit user decision at that step.**
+The Q16 A code release has been executed and validated; see matrix Lot 17. Q18 B
+initially closed T11 without push; Q19 A later authorized a corrective commit and
+the push of `53233ac` with it. **Any later push, deploy or external env change
+requires a new explicit user decision at that step.**
 
-1. **Current Git state:** the code release is published at `edad235`; after this
-   Q17 A documentation commit, `origin/main..HEAD` is 1. Before any new push,
-   verify `git rev-list --count origin/main..HEAD`,
-   `git log --oneline origin/main..HEAD` and the exact staged files. This
-   documentation commit contains only the seven Markdown files listed in its
-   staged diff. External E2E scripts stay outside Git. Never add the three PDFs
-   or `Zone.Identifier` files; use explicit `git add` paths and inspect the list.
+1. **Git state for Q19 A:** before the corrective commit, the code release was at
+   `edad235` and documentation `53233ac` was local with ahead = 1. Q19 A
+   authorizes pushing both after a fresh preflight. The authorized interval has
+   two commits; before the push, ahead = 2, and afterwards it must be 0, verified
+   with Git. Verify
+   `git rev-list --count origin/main..HEAD`,
+   `git log --oneline origin/main..HEAD` and the exact staged files. These
+   documentation commits contain only the seven Markdown files listed in their
+   staged diffs. After pushing, verify HEAD/`origin/main` and record the evidence
+   rather than assuming it from this document. External E2E scripts stay outside
+   Git. Never add the three PDFs or `Zone.Identifier` files; use explicit `git add`
+   paths and inspect the list.
 2. **Env and owner:** the user confirmed `NODE_ENV=production` on Render and
    `VITE_SERVER_URL=https://continental-game-mp.onrender.com` on Vercel. No env
-   change is part of Q17 A; preserve
+   change is part of Q19 A; preserve
    `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
    Any future code release must coordinate code and env in the same window.
 3. **Completed gates:** local 327/327 tests, 78 modules, zero `__socket`, soak
    7/7, PWA 20/20, applicable E2E and two four-client games are recorded in Lots
    14–16. Post-deploy assets/runtime/CORS/PWA/Socket.IO and manual checklist 1–4
-   are recorded in Lot 17. Q11 A/Q12 A and earlier Q3/Q6/Q7 decisions document
-   the accepted residual limitations; no guard was removed.
+   are recorded in Lot 17; Q18 B/Q19 A and the documentation publication gate are
+   in Lot 18. Q11 A/Q12 A and earlier Q3/Q6/Q7 decisions document the accepted
+   residual limitations; no guard was removed.
 4. **Active-game check:** `/api/rooms` returned `{"rooms":[]}` at
    2027-01-01T21:35:28Z, but later manual tests may have created rooms. Repeat
    it immediately before any push and stop if rooms are active or the remote

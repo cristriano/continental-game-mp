@@ -3,8 +3,8 @@
 > **Estado atual T11 — release de código publicada e validada, 2027-01-01
 > (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
-> `edad235`; o push `29a9177..edad235` terminou com sucesso e `origin/main` ficou
-> em `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Produção serve
+> `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
+> código. Produção serve
 > `index-CjwTsvy-.js` + `index-PNEeg89d.css`, sem `__socket`; o runtime confirmou
 > `typeof window.__socket === "undefined"` com a app online, Socket.IO real OK,
 > PWA 20/20 e CORS HTTP/polling/WebSocket verde (`POST_PUSH_CORS: ALL OK`).
@@ -12,11 +12,21 @@
 > `{"rooms":[]}`; o agente não criou salas, bots ou jogos em produção.
 > O utilizador concluiu o checklist manual 1–4, incluindo
 > `window.__socket === undefined` a devolver `true` e a confirmação de que a app
-> continua funcional. **Q17 A autoriza apenas este commit local de documentação**:
-> sem push, deploy ou alteração de env; depois deste commit `origin/main..HEAD`
-> fica em 1, e a publicação documental/fecho formal de T11 aguarda nova decisão.
-> A evidência detalhada está no Lote 17 de `FASE9_E2E_MATRIX.md`; as limitações
-> aceites e os itens diferidos continuam fora do scope. Os registos históricos
+> continua funcional. **Decisões documentais:** Q17 A criou `53233ac` localmente;
+> Q18 B encerrou inicialmente T11 sem push; Q19 A autorizou depois um commit
+> corretor e a publicação de `53233ac` em conjunto com este commit. Antes do
+> commit corretor, HEAD era `53233ac88dc0789aa8f3d20916fedd7530924831` e
+> `origin/main` estava em
+> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`, com ahead = 1. O intervalo
+> autorizado por Q19 A contém dois commits: `53233ac` e este corretor; antes do
+> push, ahead = 2; depois, deve ser 0, confirmado com Git.
+> O push autorizado por Q19 A exige preflight fresco de Git/remote e `/api/rooms`;
+> o hash final e as provas pós-deploy devem ser verificados e registados na
+> sessão/Paseo, não presumidos neste texto. A Fase 9 permanece encerrada, sem
+> novo scope de código.
+> A evidência do código está no Lote 17 e as decisões documentais no Lote 18 de
+> `FASE9_E2E_MATRIX.md`; as limitações aceites e os itens diferidos continuam
+> fora do scope. Os registos históricos
 > abaixo preservam o estado da respetiva data.
 
 > **Snapshot histórico — correção Q15 A, 2027-01-01 (pré-push; superado pela
@@ -41,8 +51,9 @@
 > até `edad235`; as validações read-only pós-deploy e o checklist manual 1–4
 > também estão concluídos. Este ficheiro preserva a missão, o scope e os gates
 > como registo histórico. **Não repetir migrações, edições B7/B9, push ou
-> checklist por omissão.** Q17 A autoriza apenas o commit documental local atual;
-> a evidência de fecho está no Lote 17 de `FASE9_E2E_MATRIX.md`.
+> checklist por omissão.** Q18 B encerrou T11; Q19 A autorizou depois a
+> publicação documental em tarefa separada. A evidência do código está no Lote 17
+> e as decisões documentais no Lote 18 de `FASE9_E2E_MATRIX.md`.
 
 ## Missão
 
@@ -330,10 +341,11 @@ explícita nesse passo.
 
 ## 8. Release e rollback — gate histórico executado por Q16 A
 
-> **Registo atual:** o push e as validações pós-deploy já foram executados; ver
-> Lote 17 da matriz. Nenhum rollback foi executado. Qualquer novo push,
-> incluindo o deste commit documental Q17 A, exige nova autorização expressa,
-> preflight de Git/remote e uma nova leitura de `/api/rooms` imediatamente antes.
+> **Registo atual:** o push de código e as validações pós-deploy estão no Lote 17.
+> Q18 B encerrou T11 sem push; Q19 A autorizou depois a publicação de `53233ac`
+> com um commit corretor, condicionada a preflight fresco de Git/remote e
+> `/api/rooms` imediato. Nenhum rollback foi executado. Qualquer push posterior
+> exige nova autorização expressa.
 
 Antes de qualquer push, deploy ou alteração de ambiente, para e apresenta:
 
@@ -403,12 +415,12 @@ Ficam fora da Fase 9, salvo exceção expressa e documentada do utilizador:
 - zoom/tipografia/`pendingAction` e CI;
 - qualquer outra remoção ou refatorização não referida na matriz validada.
 
-## 11. Gate final e entrega — cumprido; evidência no Lote 17
+## 11. Gate final e entrega — cumprido; evidência nos Lotes 17–18
 
 > **Fecho registado:** o gate local, o release, as sondas pós-deploy e o checklist
 > manual 1–4 estão concluídos. A lista abaixo preserva o checklist executado; não
-> o repetir. Q17 A deixa apenas este commit documental local, com a publicação e
-> o fecho formal de T11 sujeitos a nova decisão.
+> o repetir. Q18 B encerrou T11; Q19 A autorizou depois a publicação documental
+> em tarefa separada, sem reabrir o scope de código.
 
 Só considera o trabalho local pronto quando:
 

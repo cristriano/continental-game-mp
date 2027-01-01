@@ -3,8 +3,8 @@
 > **Estado atual T11 — release de código publicada e validada, 2027-01-01
 > (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
-> `edad235`; o push `29a9177..edad235` terminou com sucesso e `origin/main` ficou
-> em `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Produção serve
+> `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
+> código. Produção serve
 > `index-CjwTsvy-.js` + `index-PNEeg89d.css`, sem `__socket`; o runtime confirmou
 > `typeof window.__socket === "undefined"` com a app online, Socket.IO real OK,
 > PWA 20/20 e CORS HTTP/polling/WebSocket verde (`POST_PUSH_CORS: ALL OK`).
@@ -12,11 +12,21 @@
 > `{"rooms":[]}`; o agente não criou salas, bots ou jogos em produção.
 > O utilizador concluiu o checklist manual 1–4, incluindo
 > `window.__socket === undefined` a devolver `true` e a confirmação de que a app
-> continua funcional. **Q17 A autoriza apenas este commit local de documentação**:
-> sem push, deploy ou alteração de env; depois deste commit `origin/main..HEAD`
-> fica em 1, e a publicação documental/fecho formal de T11 aguarda nova decisão.
-> A evidência detalhada está no Lote 17 de `FASE9_E2E_MATRIX.md`; as limitações
-> aceites e os itens diferidos continuam fora do scope. Os registos históricos
+> continua funcional. **Decisões documentais:** Q17 A criou `53233ac` localmente;
+> Q18 B encerrou inicialmente T11 sem push; Q19 A autorizou depois um commit
+> corretor e a publicação de `53233ac` em conjunto com este commit. Antes do
+> commit corretor, HEAD era `53233ac88dc0789aa8f3d20916fedd7530924831` e
+> `origin/main` estava em
+> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`, com ahead = 1. O intervalo
+> autorizado por Q19 A contém dois commits: `53233ac` e este corretor; antes do
+> push, ahead = 2; depois, deve ser 0, confirmado com Git.
+> O push autorizado por Q19 A exige preflight fresco de Git/remote e `/api/rooms`;
+> o hash final e as provas pós-deploy devem ser verificados e registados na
+> sessão/Paseo, não presumidos neste texto. A Fase 9 permanece encerrada, sem
+> novo scope de código.
+> A evidência do código está no Lote 17 e as decisões documentais no Lote 18 de
+> `FASE9_E2E_MATRIX.md`; as limitações aceites e os itens diferidos continuam
+> fora do scope. Os registos históricos
 > abaixo preservam o estado da respetiva data.
 
 > **Snapshot histórico — correção Q15 A, 2027-01-01 (pré-push; superado pela
@@ -42,11 +52,11 @@ autoritativo e regras partilhadas em `shared/`.
 
 - Frontend: https://continental-game-mp.vercel.app
 - Backend: https://continental-game-mp.onrender.com
-- Repositório: `cristriano/continental-game-mp`, branch `main`; `origin/main`
-  está em `edad235` após o push autorizado Q16 A. A Fase 8, os hotfixes e a
-  implementação da Fase 9 (B7/B9, testes e documentação) estão publicados.
-  Este commit Q17 A é apenas documental e local: HEAD fica um commit à frente
-  do remote, sem push ou deploy desta atualização.
+- Repositório: `cristriano/continental-game-mp`, branch `main`; o código foi
+  publicado até `edad235` após Q16 A. A Fase 8, os hotfixes e o código da Fase 9
+  estão publicados. Antes do commit corretor Q19 A, a documentação `53233ac`
+  estava local com ahead = 1; Q19 A autorizou a sua publicação com o commit
+  corretor. Confirmar o HEAD e o `origin/main` atuais com Git.
 - Web app em Windows, Android e iOS, incluindo PWA; app Android nativa removida
   por decisão do utilizador.
 - Modo espectador, drag unificado por pointer events, contra em modo tap, bots,
@@ -60,8 +70,8 @@ autoritativo e regras partilhadas em `shared/`.
   ambos validados manualmente pelo utilizador. Na Fase 9, T01–T10 foram
   executados com 20 migrações, B7/B9 e regressões completas; Q16 A autorizou o
   push dos seis commits até `edad235`. As validações automatizadas pós-deploy e
-  o checklist manual 1–4 estão concluídos; só o fecho documental/publicação
-  deste commit Q17 A aguarda nova decisão.
+  o checklist manual 1–4 estão concluídos. Q18 B encerrou a Fase 9; Q19 A
+  autorizou depois a publicação documental em tarefa separada.
 - Commits de implementação da Fase 8: `97bcf7e` (seis previews estáticas),
   `a533738` (entrada D1), `5462d3e` (preview geral), `94503d4` (HTML5 legado) e
   `d2cf3b5` (popup/tap), seguidos da documentação `cbbc9ee`, do hotfix
@@ -173,15 +183,17 @@ B9 (allowlist fail-closed em HTTP, polling e WebSocket, 403 limpo e 25 testes
 novos). As decisões residuais Q3/Q6/Q7/Q11/Q12 continuam registadas, sem guards
 ou asserções removidas.
 
-Q16 A autorizou o push dos seis commits até `edad235`; `origin/main` está nesse
-commit. Produção serve `index-CjwTsvy-.js` sem `__socket`, com runtime `undefined`
-e app online, CORS HTTP/polling/WebSocket verde, PWA 20/20 e Socket.IO real OK.
-O utilizador concluiu o checklist manual 1–4, incluindo a consola de produção e a
-confirmação de que a app continua funcional. A evidência está no Lote 17 de
-`FASE9_E2E_MATRIX.md`.
+Q16 A publicou os seis commits de código até `edad235`; nesse release,
+`origin/main` ficou nesse commit. Produção serve `index-CjwTsvy-.js` sem
+`__socket`, com runtime `undefined` e app online, CORS HTTP/polling/WebSocket
+verde, PWA 20/20 e Socket.IO real OK. O utilizador concluiu o checklist manual
+1–4, incluindo a consola de produção e a confirmação de que a app continua
+funcional. A evidência do código está no Lote 17 e as decisões documentais no
+Lote 18 de `FASE9_E2E_MATRIX.md`.
 
-**Q17 A limita esta atualização a um commit local de documentação**, sem push,
-deploy ou alteração de env. Depois deste commit, `origin/main..HEAD` fica em 1;
-a publicação documental e o fecho formal de T11 aguardam nova decisão. Nenhum
-rollback foi executado. A reestimativa Q2 A mantém-se em **6–12 dias úteis** e
-a Abordagem A/A2 do flip, chat e as restantes exclusões continuam fora do scope.
+**Decisões documentais:** Q18 B encerrou T11 sem push; Q19 A autorizou depois a
+publicação de `53233ac` com um commit corretor, após preflight fresco de
+Git/remote e `/api/rooms`. O hash final e as provas pós-deploy devem ser
+confirmados na sessão/Paseo. Nenhum rollback foi executado. A reestimativa Q2 A
+mantém-se em **6–12 dias úteis** e a Abordagem A/A2 do flip, chat e as restantes
+exclusões continuam fora do scope.

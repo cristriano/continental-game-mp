@@ -3,8 +3,8 @@
 > **Estado atual T11 — release de código publicada e validada, 2027-01-01
 > (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
-> `edad235`; o push `29a9177..edad235` terminou com sucesso e `origin/main` ficou
-> em `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`. Produção serve
+> `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
+> código. Produção serve
 > `index-CjwTsvy-.js` + `index-PNEeg89d.css`, sem `__socket`; o runtime confirmou
 > `typeof window.__socket === "undefined"` com a app online, Socket.IO real OK,
 > PWA 20/20 e CORS HTTP/polling/WebSocket verde (`POST_PUSH_CORS: ALL OK`).
@@ -12,11 +12,21 @@
 > `{"rooms":[]}`; o agente não criou salas, bots ou jogos em produção.
 > O utilizador concluiu o checklist manual 1–4, incluindo
 > `window.__socket === undefined` a devolver `true` e a confirmação de que a app
-> continua funcional. **Q17 A autoriza apenas este commit local de documentação**:
-> sem push, deploy ou alteração de env; depois deste commit `origin/main..HEAD`
-> fica em 1, e a publicação documental/fecho formal de T11 aguarda nova decisão.
-> A evidência detalhada está no Lote 17 de `FASE9_E2E_MATRIX.md`; as limitações
-> aceites e os itens diferidos continuam fora do scope. Os registos históricos
+> continua funcional. **Decisões documentais:** Q17 A criou `53233ac` localmente;
+> Q18 B encerrou inicialmente T11 sem push; Q19 A autorizou depois um commit
+> corretor e a publicação de `53233ac` em conjunto com este commit. Antes do
+> commit corretor, HEAD era `53233ac88dc0789aa8f3d20916fedd7530924831` e
+> `origin/main` estava em
+> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`, com ahead = 1. O intervalo
+> autorizado por Q19 A contém dois commits: `53233ac` e este corretor; antes do
+> push, ahead = 2; depois, deve ser 0, confirmado com Git.
+> O push autorizado por Q19 A exige preflight fresco de Git/remote e `/api/rooms`;
+> o hash final e as provas pós-deploy devem ser verificados e registados na
+> sessão/Paseo, não presumidos neste texto. A Fase 9 permanece encerrada, sem
+> novo scope de código.
+> A evidência do código está no Lote 17 e as decisões documentais no Lote 18 de
+> `FASE9_E2E_MATRIX.md`; as limitações aceites e os itens diferidos continuam
+> fora do scope. Os registos históricos
 > abaixo preservam o estado da respetiva data.
 
 > **Snapshot histórico — correção Q15 A, 2027-01-01 (pré-push; superado pela
@@ -41,11 +51,12 @@ O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional
 `IMPLEMENTATION_PLAN.md` contém o backlog completo A1–G8, decisões rejeitadas,
 dependências, riscos, referências de código e gates detalhados.
 
-- **Estado atual (2027-01-01, pós-release):** **Fases 0–8 e implementação da
-  Fase 9 publicadas**; Q16 A autorizou o push dos seis commits até `edad235`, e
-  `origin/main` está nesse commit. T01–T10, as validações automatizadas pós-deploy
-  e o checklist manual 1–4 estão concluídos. Este commit Q17 A é apenas documental
-  e local: HEAD fica um commit à frente, sem push/deploy/env.
+- **Estado atual (2027-01-01, pós-release):** **Fases 0–8 e código da Fase 9
+  publicados** até `edad235` por Q16 A; o estado Git documental mais recente deve
+  ser confirmado com Git. T01–T10, as validações automatizadas pós-deploy
+  e o checklist manual 1–4 estão concluídos. Q18 B encerrou T11; Q19 A autorizou
+  depois a publicação documental em tarefa separada, sem novas alterações de
+  código ou env.
   Última verificação local: **327/327** testes, build de **78 módulos**, soak
   **7/7** (100 jogos/700 rondas/110 046 passos/0 stalls), PWA **20/20**, 20
   migrados + 19 Dev executados e jogo de quatro clientes **2/2** até `GAME_END`.
@@ -56,27 +67,29 @@ dependências, riscos, referências de código e gates detalhados.
   aceita o flake pré-existente do double-click e **Q12 A** aceita os diffs
   visuais documentados como nonce/limitação não bloqueante. Guards e asserções
   intactas; detalhe e logs nos Lotes 16–17 de `FASE9_E2E_MATRIX.md`.
-- **Documentação:** a correção Q15 A foi publicada em `edad235`. Q17 A autoriza
-  apenas o commit local atual, separado da implementação e sem push/deploy. Não
-  misturar documentação com implementação nem com os três PDFs untracked.
+- **Documentação:** Q15 A foi publicada em `edad235`; Q17 A criou `53233ac`
+  localmente e Q18 B encerrou sem push. Q19 A autorizou um commit corretor e a
+  publicação de ambos, separados do código. Não misturar documentação com
+  implementação nem com os três PDFs untracked.
 - **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` preserva a missão da Fase 9, já
   validada e executada. É um registo histórico, **não uma autorização para novo
-  push/deploy**; qualquer publicação deste commit documental exige nova decisão.
-  Não foi preparada nem iniciada qualquer fase posterior.
+  push/deploy**; Q19 A autoriza apenas a publicação documental indicada e qualquer
+  push posterior exige nova decisão. Não foi preparada nem iniciada qualquer fase
+  posterior.
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
   separado) em vez de implementar na mesma sessão.
 - **Plano detalhado:** `IMPLEMENTATION_PLAN.md`, especialmente §§2.14–2.15, 6 e
   o registo de scope validado da Fase 9 abaixo; evidência de release no Lote 17
-  da matriz.
+  e decisões documentais no Lote 18 da matriz.
 - **Estimativa:** a reestimativa **6–12 dias úteis** confirmada em Q2 A mantém-se
   como registo de planeamento, não como promessa de calendário. A execução de T11
-  está concluída; resta apenas a decisão formal sobre a publicação deste commit
-  documental, sem nova estimativa inventada.
+  está concluída; Q18 B encerrou a fase e Q19 A autorizou a publicação documental em
+  tarefa separada, sem nova estimativa inventada.
 - **Nota histórica:** as secções abaixo preservam o estado à data de cada fase.
   Para o estado atual prevalecem este topo e o `FASE9_E2E_MATRIX.md`,
-  nomeadamente os Lotes 14–17; o scope antigo da Fase 9 fica identificado como
+  nomeadamente os Lotes 14–18; o scope antigo da Fase 9 fica identificado como
   histórico.
 
 ### Fase 9 — execução e release (estado atual)
@@ -96,16 +109,16 @@ dependências, riscos, referências de código e gates detalhados.
   flows/home/room-list/AFK/dificuldade/contra 650 ms/drag/ghost/D12/flip gate
   ativo executados. Quatro clientes Socket.IO reais completaram **2/2** jogos de
   sete rondas com `GAME_END`, ranking e zero `INVALID_ORDER`.
-- **Release:** Q16 A autorizou o push dos seis commits até `edad235`;
-  `origin/main` está nesse commit. As provas e logs pós-deploy estão no Lote 17
-  de `FASE9_E2E_MATRIX.md`.
+- **Release de código:** Q16 A publicou os seis commits até `edad235`. As provas
+  e logs pós-deploy estão no Lote 17 e as decisões documentais no Lote 18 de
+  `FASE9_E2E_MATRIX.md`; confirmar o HEAD e o `origin/main` atuais com Git.
 - **Checklist manual:** pontos 1–4 concluídos pelo utilizador, incluindo
   desktop/PWA mobile, reconnect/rotação, quatro humanos e consola de produção;
   confirmou que a app continua funcional.
 - **Decisões e limites:** Q11 A/Q12 A e as limitações Q3/Q6/Q7 ficam documentadas,
-  sem guards removidas. Nenhum rollback foi executado. Q17 A autoriza apenas este
-  commit documental local; a publicação documental/fecho formal de T11 aguarda
-  nova decisão.
+  sem guards removidas. Nenhum rollback foi executado. Q18 B encerrou T11; Q19 A
+  autorizou depois a publicação documental em tarefa separada, sem novo scope de
+  código.
 - **Processos e produção:** servidores locais parados no fim; portas
   3001/5173/4173 sem listener. As sondas de produção foram read-only; às
   2027-01-01T21:35:28Z, `/api/rooms` estava vazio e o agente não criou salas/bots/
@@ -115,7 +128,7 @@ dependências, riscos, referências de código e gates detalhados.
 
 As respostas Q7–Q24 validaram a direção do scope. **O texto e a tabela abaixo
 preservam o estado de planeamento**: foram superados pela execução registada na
-secção anterior e nos Lotes 1–17 da matriz. Expressões como «ainda não feita» ou
+secção anterior e nos Lotes 1–18 da matriz. Expressões como «ainda não feita» ou
 «aguarda validação» nesta tabela são históricas, não o estado atual.
 
 | Resposta | Decisão registada | Estado / limite |
@@ -145,7 +158,7 @@ secção anterior e nos Lotes 1–17 da matriz. Expressões como «ainda não fe
 | 6 — Refactoring e CSS | 4–6 dias | E1/E4/E5/E7, D9/D10; drag por último | Drag e pixel diffs controlados; imports sem side effects |
 | 7 — D1, UX e spectate | 4–7 dias + aprovações | Nova preview D1; depois D2–D8/D11/D13–D15; D12 só regressão | Variante D1 aprovada; axe/WCAG, spectate, PWA, drag/contra |
 | 8 — Memoização e limpeza | 2–3 dias | E11/E6; cleanup de previews | Profiler e regressões verdes; remoções explicitamente aprovadas |
-| 9 — Segurança final e release | Reestimativa Q2 A: 6–12 dias úteis; execução T11 concluída | T01–T10, push Q16 A, pós-deploy e checklist 1–4 concluídos; commit documental Q17 A apenas local | Gate local e pós-deploy verde; `origin/main` em `edad235`; fecho formal aguarda decisão sobre o commit documental |
+| 9 — Segurança final e release | Reestimativa Q2 A: 6–12 dias úteis; execução T11 concluída | T01–T10, push Q16 A, pós-deploy e checklist 1–4 concluídos; Q18 B encerrou T11; Q19 A autorizou a publicação documental | Gate local e pós-deploy verde; código em `edad235`; estado Git documental a confirmar com Git |
 
 ### Fase 0 — execução real (2026-12-29; tudo por commitar, sem deploy)
 
@@ -696,7 +709,7 @@ atualizados. Nada disto autoriza implementação, push ou deploy nesta sessão.
 - **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` foi removida na Fase 8 com aprovação explícita e `preview-d1.html` foi verificado com 404 em produção em 2026-12-31.
 - **D4/D8:** D4 cancelado (sem toasts novos nem announcements `aria-live`); D8 revertido em `a3ec7c7` (`offline.html` apagado e SW sem intercetação de navegações). Não reintroduzir sem nova decisão.
 - **A8:** concluído na Fase 4 (`fb2b045` + `52500ff`); não reintroduzir o cap de 18.
-- **B7/B9:** implementados nos commits `6079883` e `535582b` e publicados pelo push Q16 A até `edad235`. Inventário final: 146 `.cjs` + 4 `.mjs`, 22 handles = 19 Dev + 3 A0. Produção está sem `__socket` e com B9 ativo: 403 limpo, fail-closed e testes HTTP/polling/WebSocket verdes; health checks sem `Origin` continuam permitidos. Env confirmada pelo utilizador: Render `NODE_ENV=production` e `CLIENT_ORIGIN` com três origins; Vercel `VITE_SERVER_URL=https://continental-game-mp.onrender.com`. Q17 A autoriza apenas o commit documental local atual; qualquer novo push exige autorização própria e nova leitura de `/api/rooms`.
+- **B7/B9:** implementados nos commits `6079883` e `535582b` e publicados pelo push Q16 A até `edad235`. Inventário final: 146 `.cjs` + 4 `.mjs`, 22 handles = 19 Dev + 3 A0. Produção está sem `__socket` e com B9 ativo: 403 limpo, fail-closed e testes HTTP/polling/WebSocket verdes; health checks sem `Origin` continuam permitidos. Env confirmada pelo utilizador: Render `NODE_ENV=production` e `CLIENT_ORIGIN` com três origins; Vercel `VITE_SERVER_URL=https://continental-game-mp.onrender.com`. Q18 B encerrou T11; Q19 A autorizou a publicação documental indicada, condicionada a preflight fresco e nova leitura de `/api/rooms`; qualquer push posterior exige autorização própria.
 - **D11:** nunca permitir claim por cima de lugares humanos ligados ou desligados.
 - **D12:** `Ver jogo` na lista do lobby para salas em jogo já existe, incluindo
   password; apenas regressão. Não alargar a salas em lobby sem nova decisão.
