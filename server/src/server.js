@@ -5,36 +5,29 @@ import { Server } from "socket.io";
 import { registerGameSocket } from "./socket/gameSocket.js";
 import { listRooms } from "./rooms/roomManager.js";
 import { startCleanup } from "./cleanup.js";
+import { parseConfiguredOrigins, createOriginChecker } from "./cors.js";
 
 const app = express();
-const configuredOrigins = process.env.CLIENT_ORIGIN
-  ? process.env.CLIENT_ORIGIN.split(",").map(x => x.trim()).filter(Boolean)
-  : null;
+// B9 (Fase 9, 2027-01-01): origin policy lives in ./cors.js (pure, testable).
+const configuredOrigins = parseConfiguredOrigins(process.env.CLIENT_ORIGIN);
 const isProduction = process.env.NODE_ENV === "production";
-const DEV_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/;
+const originChecker = createOriginChecker({ configuredOrigins, isProduction });
+if (isProduction && !configuredOrigins) {
+  // Fail-closed (Q10 A): log loudly at startup so a missing env var is obvious.
+  console.warn("[CORS] PRODUCTION without CLIENT_ORIGIN — fail-closed: all browser origins will be denied. Set CLIENT_ORIGIN to allow specific origins.");
+}
 
-const corsOrigin = (origin, callback) => {
-  // Non-browser requests (curl, health checks, server-to-server) send no Origin.
-  if (!origin) return callback(null, true);
-  // Explicit allowlist always wins (recommended for production).
-  if (configuredOrigins) {
-    if (configuredOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error(`CORS blocked origin: ${origin}`));
-  }
-  // No CLIENT_ORIGIN configured.
-  if (!isProduction) {
-    // Dev: allow localhost/LAN so phones/tablets on the same Wi-Fi can connect.
-    if (DEV_ORIGIN_RE.test(origin)) return callback(null, true);
-    return callback(new Error(`CORS blocked origin: ${origin}`));
-  }
-  // Production without CLIENT_ORIGIN: degrade instead of break. Log loudly and
-  // allow, so a forgotten env var never takes the game down (12/2026 incident).
-  // Set CLIENT_ORIGIN to restore strict allowlist enforcement.
-  console.warn(`[CORS] CLIENT_ORIGIN not set — allowing origin: ${origin}`);
-  return callback(null, true);
-};
-
-app.use(cors({ origin: corsOrigin }));
+// B9: clean 403 for denied browser origins (previously 500 via the cors error
+// callback). Runs BEFORE the cors package; allowed origins and non-browser
+// requests (no Origin header) continue normally.
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin || originChecker.isAllowed(origin)) return next();
+  return res.status(403).json({ ok: false, error: "CORS blocked origin", origin });
+});
+app.use(cors({
+  origin: (origin, callback) => callback(null, !origin || originChecker.isAllowed(origin)),
+}));
 app.use(express.json());
 
 app.get("/", (_req, res) => {
@@ -53,8 +46,15 @@ app.get("/api/rooms", (_req, res) => {
 const server = http.createServer(app);
 
 const io = new Server(server, {
+  // B9: the same allowlist guards the handshake of BOTH transports — engine.io
+  // calls allowRequest for polling and for the WebSocket upgrade, so a denied
+  // origin gets a 403 on the handshake itself (not just missing CORS headers).
+  allowRequest: (req, callback) => {
+    const origin = req.headers.origin;
+    callback(null, !origin || originChecker.isAllowed(origin));
+  },
   cors: {
-    origin: corsOrigin,
+    origin: (origin, callback) => callback(null, !origin || originChecker.isAllowed(origin)),
     methods: ["GET","POST"],
   },
 });
