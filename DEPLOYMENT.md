@@ -1,5 +1,17 @@
 # Deployment Guide
 
+> **T11 update — 2027-01-01T20:41Z (supersedes the status snapshots below):**
+> the user confirmed `NODE_ENV=production` on Render and
+> `VITE_SERVER_URL=https://continental-game-mp.onrender.com` on Vercel, while
+> preserving `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
+> The four authorized local commits are B7 `6079883`, B9 `535582b`, matrix
+> `fc62fa9` and this documentation commit. **No push/deploy has occurred**; the
+> latest read-only probe still showed pre-B7/B9 production and an empty
+> `/api/rooms`. T11 remains open: push/deploy requires new explicit
+> authorization, followed by read-only validation, rollback if needed and the
+> manual checklist. References below to uncommitted changes, missing
+> `NODE_ENV`, unconfirmed `VITE_SERVER_URL` or no commits predate this update.
+
 This is a monorepo with three parts:
 
 ```
@@ -11,6 +23,26 @@ shared/   Game constants and rules imported by BOTH sides
 Because `shared/` lives at the repo root, both providers must be configured
 to include files outside the service root directory. **Without these settings
 the builds fail with "module not found" on the shared imports.**
+
+## Current Phase 9 status (2027-01-01)
+
+- Local T01–T10 are complete: 20 migrated E2E scripts, 19 Dev scripts, B7 and
+  B9 are implemented and proven. Final local checks: **327/327 tests**, 78
+  client modules, soak 7/7 (100 games/700 rounds/110,046 steps/0 stalls), PWA
+  20/20 and two complete four-client games through `GAME_END`.
+- Local uncommitted application files: `client/src/socket.js`,
+  `server/src/server.js`, new `server/src/cors.js` and new
+  `server/tests/cors.test.js`. Documentation and `FASE9_E2E_MATRIX.md` are also
+  local and uncommitted. No commit, push, deploy or external env change was made.
+- **Production is still pre-B7/B9**: Vercel serves `index-CkKVWsjA.js` with
+  `window.__socket` present; Render returns the old 500 for a denied origin.
+  The local post-B7 bundle is `index-CVTXtH6G.js` and has zero `__socket` hits.
+- T11 is a mandatory stop for explicit authorization of separate commits,
+  Render/Vercel env, push/deploy and rollback. Read-only production checks found
+  `/api/rooms` empty; Render restart/sleep still loses in-memory rooms.
+- Evidence and residual decisions Q11 A/Q12 A are in `FASE9_E2E_MATRIX.md`,
+  Lots 14–16. The sections below preserve setup instructions and historical
+  scope; this block and the final release block below describe current state.
 
 ## Frontend: Vercel
 
@@ -52,31 +84,40 @@ NODE_ENV=production
 CLIENT_ORIGIN=https://YOUR-VERCEL-APP.vercel.app
 ```
 
+**Confirmed preflight values (user screenshots, Q8/Q9):** Render currently has
+**no `NODE_ENV` variable**. Its real `CLIENT_ORIGIN` is the comma-separated list
+`https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
+Vercel has `VITE_SERVER_URL` as a write-only Secret for Production and Preview;
+its value is presumed to be `https://continental-game-mp.onrender.com`, but the
+user must confirm it for the release record without exposing the secret in logs.
+The T11 recommendation is to set `NODE_ENV=production` on Render, with explicit
+authorization, while preserving the confirmed three-origin `CLIENT_ORIGIN` list.
+
 `CLIENT_ORIGIN` is the CORS allowlist. With it set, only your frontend origin
-can connect. **Current code:** requests without `Origin` are allowed; development
-uses the localhost/LAN regex; production without `CLIENT_ORIGIN` logs a warning
-and allows the origin (the deliberate degrade-don't-break fallback).
+can connect. **Local Fase 9 B9 code (implemented, not yet deployed):** requests
+without `Origin` and health checks remain allowed; development uses the
+localhost/LAN regex; a strict allowlist is keyed on `CLIENT_ORIGIN` presence and
+production without it fails closed. Denied HTTP origins receive a clean JSON
+403, and Socket.IO `allowRequest` covers both polling and WebSocket upgrades.
+The previous production degrade-and-allow fallback is replaced only in this
+local uncommitted code; production still exhibits the old behavior until T11.
 
-**Validated final security scope, not yet active:** B9 makes CORS fail-closed in
-Phase 9 only. Q18 B records `https://continental-game-mp.vercel.app` as the
-single presumed origin, assumes there is no custom domain, and requires final
-confirmation before deploy; it does not confirm the actual Render values.
-Confirm `NODE_ENV=production` and the exact `CLIENT_ORIGIN` in Render during
-the env-first preflight. Activate B9 in the same release window and keep health
-checks without an `Origin` header allowed. Change the production missing-env
-fallback and add HTTP, polling and WebSocket tests; setting the variable alone
-does not close that code path. Socket.IO's `cors` option does not guarantee
-WebSocket handshake validation, so Q19 A requires evaluating `allowRequest`
-and, if necessary, `io.use` with the same allowlist. Q20 A approves a clean 403,
-extracting `corsOrigin` into a testable module and adding `cors.test.js`.
-The current wrong-origin probe returned 500; the clean 403 is approved scope,
-not an implemented change. Do not enable fail-closed CORS in Phase 1.
+**B9 local proof (Lots 15–16):** new pure `server/src/cors.js`, wiring in
+`server/src/server.js` and 25 tests in `server/tests/cors.test.js`. Real spawned
+servers cover HTTP, OPTIONS preflight, polling and WebSocket upgrade handshakes
+in four env scenarios. Old → new local behavior: denied HTTP 500 → clean JSON
+403; denied polling 400 → 403; denied WebSocket upgrade is refused (400
+`Forbidden` from the `ws` abort path). Allowed origins and requests without
+`Origin` are unchanged. Q10 A deliberately reverses the 12/2026
+degrade-and-allow incident response to strict fail-closed. The complete suite is
+327/327. These changes are local and uncommitted; do not assume they are active
+in production before the authorized T11 release.
 
-Read-only production probe on 2026-12-31: `/health` with Origin
+Read-only production baseline repeated on 2027-01-01: `/health` with Origin
 `https://continental-game-mp.vercel.app` returned 200 with the matching CORS
-header; `https://example.invalid` returned 500. This suggests an HTTP allowlist
-is already configured, but it does not prove the Render env value or the
-Socket.IO behavior; confirm both before the B9 deploy.
+header; `https://example.invalid` returned 500, confirming that production is
+still running the old code. Render env values are now confirmed as above;
+`VITE_SERVER_URL` still requires user confirmation for the release document.
 
 6. Deploy.
 
@@ -89,7 +130,7 @@ cd server && npm install && npm run dev
 # Terminal 2 — frontend (Vite, usually :5173)
 cd client && npm install && npm run dev
 
-# Engine tests (302 tests after the approved Fase 8 cleanup; node:test)
+# Engine tests (327 tests after Fase 9 B9; node:test)
 cd server && npm test
 
 # Client production build
@@ -104,18 +145,22 @@ cleanup: 100 games, 700 rounds, 110,046 steps, 12 cycle-guard endings and 0
 stalls. The client build passed with 78 modules. The current `pwa-test.cjs`
 has **20/20 checks**; the older 18-check handoff count was stale.
 
-The latest post-hotfix verification also passed **302/302**, the 78-module
-build, flows, home, flip gate and PWA 20/20. Production read-only checks passed:
-Render `/health` 200, `/api/rooms` 200 with no rooms created, Socket.IO connected
-without page errors, and production PWA 20/20. Update these counts as suites are
-added; do not present the historical soak as rerun after every hotfix.
+The historical post-hotfix verification passed **302/302**. The current local
+Fase 9 T10 verification passed **327/327**, the 78-module build, zero
+`__socket` bundle hits, soak 7/7 (100 games, 700 rounds, 110,046 steps, 12
+cycle-guard endings and 0 stalls), applicable E2E, PWA 20/20 and two complete
+four-client games. Production read-only checks still show the old pre-B7/B9
+behavior: Render `/health` 200, `/api/rooms` 200 with `{"rooms":[]}`, old
+wrong-origin 500, Socket.IO WebSocket connected and production PWA 20/20.
+No rooms were created. See matrix Lots 15–16 for commands and evidence.
 
 Current production assets after the final deploy: `index-CkKVWsjA.js` and
 `index-PNEeg89d.css`. The deployed CSS has the same SHA-256 as the validated
 local build. A local JS hash can differ because `VITE_SERVER_URL` is applied at
 build time; verify deployed content and behavior rather than expecting identical
 hashes across environments. The Fase 8 deploy and the subsequent reconnect and
-joker hotfixes have been made and verified.
+joker hotfixes have been made and verified. The local post-B7 build is
+`index-CVTXtH6G.js` with zero `__socket` hits; it is **not yet deployed**.
 
 The Vite dev server allows imports from `../shared` via `client/vite.config.js`
 (`server.fs.allow`). A game requires all 4 seats filled — add bots for empty seats.
@@ -135,7 +180,45 @@ versioning without a new explicit decision.
 Render free tier sleeps after inactivity. The first request after sleeping may
 take 30-60 seconds, and in-memory rooms are lost when the instance sleeps.
 
-## Implementation handoff and final release sequence
+## Implementation handoff and final release sequence — current T11 stop
+
+Local T01–T10 are complete and the application changes are uncommitted.
+**No push, deploy or external env change is authorized by this document.** T11
+requires an explicit user decision at each step:
+
+1. **Exact publication units:** separate commits for B7/migrations, B9 and
+   documentation. Application files are `client/src/socket.js`,
+   `server/src/server.js`, new `server/src/cors.js` and new
+   `server/tests/cors.test.js`; docs include `FASE9_E2E_MATRIX.md`, `TODO.md`,
+   `README.md`, `DEPLOYMENT.md`, `AGENTS.md`, `IMPLEMENTATION_PLAN.md` and
+   `NEXT_SESSION_PROMPT.md`. External E2E scripts stay outside Git. Never add
+   the three PDFs or `Zone.Identifier` files; use explicit `git add` paths and
+   inspect the staged list.
+2. **Env and owner:** the user must confirm the write-only Vercel
+   `VITE_SERVER_URL` value for the release record. On Render, the user must
+   explicitly authorize setting `NODE_ENV=production` and preserve
+   `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
+   Code and env must become active in the same release window.
+3. **Local gate:** 327/327 tests, 78 modules, zero `__socket` in the local
+   bundle, soak 7/7, PWA 20/20, applicable E2E and two four-client games are
+   recorded in matrix Lots 14–16. Q11 A/Q12 A and earlier Q3/Q6/Q7 decisions
+   document the accepted residual limitations; no guard was removed.
+4. **Active-game check:** the final read-only `/api/rooms` returned
+   `{"rooms":[]}`. Repeat it immediately before any push. Render restart or
+   sleep loses all in-memory rooms; do not release during an active game.
+5. **Rollback:** frontend = previous Vercel deployment; backend = previous
+   Render deployment **and previous env vars**. Validate rollback with read-only
+   assets/health/CORS/PWA probes and a real Socket.IO connection. Reverting B9
+   code alone does not reopen origins while the allowlist env remains; fix a
+   legitimately blocked origin in Render env instead.
+6. **Authorization and deploy:** each push to `main` auto-deploys Vercel and
+   Render. Push only after the user explicitly authorizes that exact step.
+   Afterwards use sparse read-only checks: deployed assets, runtime
+   `typeof window.__socket === "undefined"` while the app works, health, allowed
+   and denied HTTP/polling/WebSocket origins, PWA 20/20 and the manual checklist.
+   Do not create rooms, bots or games in production without new authorization.
+
+## Historical Phase 9 planning scope (superseded by T01–T10)
 
 See `IMPLEMENTATION_PLAN.md` for the approved 10-phase plan. Phases 0–8 are
 completed and pushed; HEAD is `29a9177`, including the reconnect and joker

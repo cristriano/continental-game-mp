@@ -1,11 +1,23 @@
 # Plano de implementação aprovado — Continental Multiplayer
 
+> **Atualização T11 — 2027-01-01T20:41Z (prevalece sobre os instantâneos de
+> estado abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
+> preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
+> Os quatro commits locais autorizados são B7 `6079883`, B9 `535582b`, matriz
+> `fc62fa9` e este commit de documentação. **Não houve push/deploy**; na última
+> sonda read-only, produção continuava pré-B7/B9 e `/api/rooms` estava vazio.
+> T11 continua aberto: push/deploy exige nova autorização explícita; depois
+> seguem-se validação read-only, rollback se necessário e checklist manual.
+> Referências abaixo a «por commitar», «sem NODE_ENV», «VITE_SERVER_URL por
+> confirmar» ou «sem commits» são anteriores a esta atualização.
+
 ## 1. Estado deste documento
 
 - O utilizador aprovou o plano de 10 fases apresentado nesta sessão de planeamento.
 - Este documento é a referência principal para o backlog aprovado, ordem de implementação, dependências, gates e riscos.
-- **Estado atual (2026-12-31):** Fases 0–8 concluídas, commitadas e pushed. HEAD `29a9177`, incluindo o hotfix de reconexão `8259290` e o fix do joker `29a9177`; a preview temporária `59e8803` foi removida no commit final. O utilizador validou manualmente os dois hotfixes.
-- **Handoff atual:** `NEXT_SESSION_PROMPT.md` está marcado como histórico da Fase 8 e não deve ser reutilizado. A Fase 9 tem o scope validado em 2027-01-01, mas não está iniciada nem autorizada para implementação; o prompt final exige uma instrução explícita separada.
+- **Estado do código da app (2026-12-31):** Fases 0–8 concluídas, commitadas e pushed. HEAD `29a9177`, incluindo o hotfix de reconexão `8259290` e o fix do joker `29a9177`; a preview temporária `59e8803` foi removida no commit final. O utilizador validou manualmente os dois hotfixes.
+- **Estado local atual (2027-01-01, pós-T10):** `NEXT_SESSION_PROMPT.md` e `FASE9_E2E_MATRIX.md` foram validados (Q1 A) e executados por instrução explícita. T01–T10 estão concluídos localmente, com 20 migrações, 19 Dev, B7/B9 e regressões; Q1–Q12 estão respondidas. HEAD local `f08dff5`, `origin/main` em `29a9177`; app e docs estão por commitar. **T11 release aguarda autorização explícita** e production continua pré-B7/B9. Não foi iniciada qualquer fase posterior.
 - A nova sessão só avançará quando o respetivo gate estiver cumprido, com instrução explícita do utilizador e o prompt da fase seguinte preparado para uma sessão nova (regra de transição abaixo).
 - As instruções duradouras continuam em `AGENTS.md`. Este plano não substitui essas instruções nem decisões mais recentes do utilizador.
 - **Regra de transição de fases (decidida pelo utilizador em 2026-12-29):** cada
@@ -13,7 +25,7 @@
   manda avançar, prepara-se o prompt da fase seguinte em `NEXT_SESSION_PROMPT.md`
   (commit de docs separado) em vez de implementar na mesma sessão.
 
-Estimativa total do plano: **35–58 dias de esforço**, excluindo esperas por aprovações externas. A Fase 4 inclui 3–5 dias de spike mais 3–5 dias condicionais de implementação. Reestimar depois da Fase 0.
+Estimativa total **original** do plano: **35–58 dias de esforço**, excluindo esperas por aprovações externas. A Fase 4 inclui 3–5 dias de spike mais 3–5 dias condicionais de implementação. Reestimar depois da Fase 0. A reestimativa da Fase 9 confirmada em Q2 A é de **6–12 dias úteis**; T01–T10 foram executados numa sessão longa e T11 resta com cerca de **0,5–1 dia de esforço**, excluindo autorizações e a janela de deploy.
 
 **Reestimativa após a Fase 0 (2026-12-29):** a Fase 0 foi concluída numa única sessão (abaixo da estimativa de 3–5 dias) porque a baseline estava limpa à escala por omissão. As estimativas das fases 1–9 mantêm-se, com risco adicional agora confirmado nas Fases 2 e 5 pelo achado F6-L1 (livelocks determinísticos em ~0,7% das rondas no soak alargado) — ver secção 2.6. **Decisão do utilizador (2026-12-29):** F6-L1 fica registado e será tratado nas fases planeadas (A3 na Fase 2; A11/A14 na Fase 5), sem antecipação de guarda anti-progresso.
 
@@ -24,12 +36,15 @@ Produção validada com a matriz das 7 rondas e dos melds longos, e `pwa-test.cj
 com **18 checks** depois da correção e novamente depois da limpeza. Os valores
 históricos abaixo são mantidos como registo de cada fase, não como baseline atual.
 
-**Verificação atual registada após a Fase 8 e os hotfixes:** **302/302 testes**,
-build de **78 módulos**, flows/home/flip gate OK e PWA **20/20** local e em
-produção. Assets públicos `index-CkKVWsjA.js` e `index-PNEeg89d.css`; o CSS tem
-o mesmo SHA-256 do build validado. Render `/health` 200, Socket.IO sem erros de
-página e nenhuma sala criada nos testes read-only. O soak 7/7 é o resultado da
-Fase 8; não foi apresentado como repetido depois de cada hotfix.
+**Verificação local atual (Fase 9 T10):** **327/327 testes**, build de **78
+módulos**, bundle sem `__socket`, soak **7/7** (100 jogos/700 rondas/110 046
+passos/12 cycle-guard/0 stalls), PWA **20/20**, 20 migrados + 19 Dev e dois
+jogos de quatro clientes até `GAME_END`, sem `INVALID_ORDER`. Production foi
+apenas lida e continua pré-B7/B9: assets `index-CkKVWsjA.js` +
+`index-PNEeg89d.css`, handle visível e CORS antigo 500 para origem inválida;
+Render `/health` 200, Socket.IO WebSocket OK, PWA 20/20 e `/api/rooms` vazio.
+O valor histórico pós-Fase 8 era 302/302; a evidência atual está nos Lotes 14–16
+da matriz.
 
 ## 2. Estado real do projeto e histórico de execução
 
@@ -681,10 +696,11 @@ apresentado como repetido depois de cada hotfix.
 
 ### Fase 9 — Segurança final e release
 
-**Esforço:** estimativa original de 2–4 dias, a reestimar depois da matriz (Q22 A).
-**Dependência:** Fase 8 e hotfixes publicados; scope validado em 2027-01-01, mas prompt final e implementação aguardam instrução explícita separada.
+**Esforço:** reestimativa Q2 A de **6–12 dias úteis**; T11 resta com cerca de **0,5–1 dia de esforço**, excluindo esperas e janela externa.
+**Estado local (pós-T10):** T01–T10 concluídos, com B7/B9 e regressões provadas; Q11 A/Q12 A registadas. **T11 release pendente de autorização explícita**; production continua pré-B7/B9 e não houve commit/push/deploy nesta sessão.
+**Dependência cumprida:** Fase 8 e hotfixes publicados; matriz validada (Q1 A) e execução autorizada por instruções explícitas.
 
-Scope aprovado original:
+Scope aprovado original (preservado como histórico):
 
 1. Recontar e migrar todos os scripts `window.__socket` (41 no inventário histórico de 2026-12-31; 42 na recontagem read-only desta revisão).
 2. Ativar B7 development-only.
@@ -695,15 +711,21 @@ Scope aprovado original:
 
 **Gate original:** nenhum `window.__socket` em produção; origem errada rejeitada; suite completa verde.
 
-#### Detalhamento validado — implementação não autorizada
+#### Detalhamento de planeamento — histórico (execução real nos Lotes 1–16 da matriz)
 
-1. **Matriz E2E por script.** Recontar os 146 `.cjs` e classificar os 42 com
-   `window.__socket` por uso e ambiente. Nesta revisão há 19 com `.onevent`, 16
-   com `.emit` e 15 com `.on` (categorias por ficheiro/substrings, sobrepostas),
-   além de três com URLs explícitas de produção. O perímetro exclui 4 `.mjs`
-   sem hits e pastas de backup/artefactos; 4 scripts usam alias e exigem revisão
-   manual. Q16 A exige apresentar a matriz dos 42 e a disposição proposta para
-   cada um dos 27 históricos; só migrar depois de o utilizador validar a matriz.
+> As formulações de «não autorizada», «ainda não implementado» e «por validar»
+> abaixo pertencem ao planeamento. O estado atual está no topo desta secção e
+> no Lote 16 de `FASE9_E2E_MATRIX.md`.
+
+1. **Matriz E2E por script.** `FASE9_E2E_MATRIX.md` foi preparada a partir de
+   146 `.cjs` e 42 com `window.__socket`: propõe 20 migrações, 19 testes apenas
+   em `vite dev` e 3 arquivamentos. O núcleo histórico reconciliado tem 27
+   scripts — 23 navegações HTTP + 2 de `offline.html` + 2 popup-only — e os
+   restantes casos ficam num anexo. Há 19 `.onevent`, 16 `.emit` e 15 `.on(`;
+   destes últimos, só 8 são escutas do socket. A matriz deve ser recontada por
+   nomes na implementação e **só migrar depois de o utilizador a validar**. Antes
+   da primeira edição externa, fazer cópia de todos os `.cjs` e `.mjs` do topo,
+   com hashes e manifesto; o backup do repositório não os cobre.
 2. **Limite da migração.** Q17 A mantém a injeção `.onevent` apenas em `vite dev`;
    os testes de produção passam a UI/DOM ou cliente Socket.IO próprio. Não criar
    outro global público nem enfraquecer asserções para fazer o gate passar.
@@ -721,11 +743,12 @@ Scope aprovado original:
    a mesma allowlist. Q20 A aprova resposta 403 limpa, extração de `corsOrigin`
    para um módulo testável e `cors.test.js`; nada disto está implementado ainda.
 5. **Release e rollback.** Q22 A aprova a direção env-primeiro e rollback
-   documentado para Vercel/Render/env, com reestimativa depois da matriz; não
-   prometer 2–4 dias antes dessa medição. Reverter só o código B9 com env
+   documentado para Vercel/Render/env. A proposta atual é **8–16 dias úteis**,
+   a confirmar nos três pilotos; os 2–4 dias originais ficam para o histórico. Reverter só o código B9 com env
    mantida não reabre origens; uma origem legítima bloqueada corrige-se na env.
    Registar a perda de salas no restart/sleep da Render. Q13 A limita testes em
-   produção a verificações read-only, sem criar salas.
+   produção a verificações read-only, sem criar salas. A regressão local inclui
+   um jogo completo de quatro clientes, com sete rondas e `GAME_END`.
 6. **Decisões registadas e exclusões.** Q21 A mantém a Abordagem A/A2 do flip
    fora da Fase 9, para uma sessão própria quando agendada. Q23 A confirma as
    exclusões: chat, D4/D8/SW, room-sweep/timers, expansão D12, privacidade da
@@ -733,9 +756,10 @@ Scope aprovado original:
    salvo exceção expressa. Q24 A autoriza apenas o commit local separado dos
    seis Markdown, sem PDFs, push ou deploy.
 
-O detalhe operacional e os critérios por script estão em `TODO.md`, secção
-«Fase 9 — scope validado; implementação não autorizada». Nada nesta subsecção
-inicia a Fase 9 nem autoriza implementação, push ou deploy.
+Os critérios por script estão em `FASE9_E2E_MATRIX.md` e o detalhe operacional
+em `TODO.md`, secção «Fase 9 — scope validado; implementação não autorizada».
+Nada nesta subsecção inicia a Fase 9 nem autoriza migração, implementação,
+commit, push ou deploy.
 
 ## 7. Notas técnicas e riscos que a implementação deve preservar
 
@@ -768,8 +792,8 @@ As referências de linhas abaixo vêm da auditoria e podem mudar; confirmar com 
 - `server/src/socket/gameSocket.js`: `turnTimers` perto da linha 33; `disconnectTimers` perto da linha 123; rate limit atual por `socket.id`; `reconnect_room` sem limite equivalente; cleanup module-level por `setInterval` perto das linhas 167–173; `runBotsIfNeeded` captura `current` antes de await perto das linhas 254–255; falha de timeout pode rearmar perto das linhas 100–121.
 - `server/src/rooms/roomManager.js`: `createRoom` sem collision check perto da linha 60; password plaintext perto da linha 76; sweep interval module-level perto das linhas 33–44; `spectateRoom` aceita password mas não inviteToken; `listRooms()` expõe metadados públicos.
 - `server/src/engine/gameEngine.js`: `addToMeld` e `addToMeldMany` já rejeitam grupo inexistente perto das linhas 504–505 e 527–528. B6 deve validar tipo/gama antes de `target.meldedGroups?.[groupIndex]`, incluindo chaves herdadas como `__proto__`/`constructor`, e não duplicar a verificação de existência.
-- `server/src/server.js`: `CLIENT_ORIGIN` é lido nas linhas 10–12; o fallback de produção sem env permite a origem nas linhas 30–34. É o estado atual do código, não o estado final aprovado. A sonda read-only de 2026-12-31 aceitou a origem da Vercel com 200 e devolveu 500 para uma origem inválida; confirmar env e Socket.IO antes do B9.
-- `client/src/socket.js`: `window.__socket` está exposto incondicionalmente na linha 29. Estado atual, não o estado final aprovado; B7 fica pendente da matriz de migração da Fase 9.
+- `server/src/server.js` + `server/src/cors.js`: B9 local implementado e por commitar — allowlist estrita, fail-closed sem `CLIENT_ORIGIN` em produção, 403 JSON limpo e `allowRequest` para polling/WebSocket; 25 testes, suite 327/327. Production ainda tem o fallback antigo e devolve 500 para origem inválida até T11. Env real: Render sem `NODE_ENV`, `CLIENT_ORIGIN` com três origins; definir `NODE_ENV=production` só com autorização no release.
+- `client/src/socket.js`: B7 local implementado e por commitar — `window.__socket` só com `import.meta.env.DEV`, sem opt-in; build local sem handle, preview `undefined`, dev positivo. Production ainda expõe o handle até T11; repetir a prova runtime depois de deploy autorizado.
 
 ### 7.4 Cliente, CSS e D1 — estado atual
 
@@ -834,17 +858,19 @@ Cada fase deve:
 7. Implementar apenas o scope aprovado, com testes/regressões e documentação atualizados; remover entradas Vite e referências órfãs em cada cleanup autorizado.
 8. Apresentar profiler antes/depois, gate, decisões pendentes, reestimativa e checklist manual. Não avançar para a Fase 9 sem nova instrução e prompt próprio.
 
-## 9.1 Preparação da Fase 9 — aguarda instrução explícita
+## 9.1 Preparação histórica da Fase 9 — artefactos e validação (estado atual no topo)
 
-1. O scope foi validado pelo utilizador em 2027-01-01 através das respostas
-   Q7–Q24, registadas em `TODO.md` e na secção da Fase 9 acima.
-2. Só depois de uma instrução explícita separada se deve preparar
-   `NEXT_SESSION_PROMPT.md` como prompt autónomo da Fase 9, com baseline
-   **302 + novos**, inventário **146/42 a recontar**, matriz por script,
-   gates HTTP+Socket.IO e regras de commit/deploy.
-3. A implementação só começa noutra sessão, com instrução explícita. Q16 A
-   exige validar a matriz antes de migrar; Q21 A mantém a Abordagem A do flip
-   fora; Q23 A mantém as restantes exclusões. Não incluir estes temas por omissão.
+1. Depois de instrução explícita do utilizador, foram preparados localmente,
+   em 2027-01-01, `FASE9_E2E_MATRIX.md` e o prompt da Fase 9 em
+   `NEXT_SESSION_PROMPT.md`. As alterações estão por commitar.
+2. A matriz propõe 20 migrações, 19 testes em `vite dev` e 3 arquivamentos,
+   com o núcleo histórico de 27 e estimativa inicial de **8–16 dias úteis**.
+   O prompt exige validação antes da baseline, cópia de todos os scripts
+   externos, três pilotos e os gates B7/B9, HTTP, polling e WebSocket.
+3. A implementação só começa noutra sessão, depois de o utilizador validar a
+   matriz e enviar instrução explícita. Q21 A mantém a Abordagem A do flip
+   fora; Q23 A mantém as restantes exclusões. Não incluir estes temas por
+   omissão nem fazer push/deploy sem autorização própria.
 
 ## 10. Validação do handoff original
 

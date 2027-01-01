@@ -1,5 +1,17 @@
 # Continental Multiplayer
 
+> **Atualização T11 — 2027-01-01T20:41Z (prevalece sobre os instantâneos de
+> estado abaixo):** o utilizador confirmou `NODE_ENV=production` na Render e
+> `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
+> preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
+> Os quatro commits locais autorizados são B7 `6079883`, B9 `535582b`, matriz
+> `fc62fa9` e este commit de documentação. **Não houve push/deploy**; na última
+> sonda read-only, produção continuava pré-B7/B9 e `/api/rooms` estava vazio.
+> T11 continua aberto: push/deploy exige nova autorização explícita; depois
+> seguem-se validação read-only, rollback se necessário e checklist manual.
+> Referências abaixo a «por commitar», «sem NODE_ENV», «VITE_SERVER_URL por
+> confirmar» ou «sem commits» são anteriores a esta atualização.
+
 Jogo Continental multiplayer com cliente React/Vite, servidor Node/Socket.IO
 autoritativo e regras partilhadas em `shared/`.
 
@@ -7,8 +19,10 @@ autoritativo e regras partilhadas em `shared/`.
 
 - Frontend: https://continental-game-mp.vercel.app
 - Backend: https://continental-game-mp.onrender.com
-- Repositório: `cristriano/continental-game-mp`, branch `main`; HEAD e
-  `origin/main` em `29a9177`, com a Fase 8 e os hotfixes posteriores pushed.
+- Repositório: `cristriano/continental-game-mp`, branch `main`; HEAD local em
+  `f08dff5` (documentação), à frente de `origin/main` em `29a9177`. A Fase 8 e
+  os hotfixes estão publicados; a implementação local da Fase 9 (B7/B9, testes
+  e documentação) está por commitar e T11 aguarda autorização de release.
 - Web app em Windows, Android e iOS, incluindo PWA; app Android nativa removida
   por decisão do utilizador.
 - Modo espectador, drag unificado por pointer events, contra em modo tap, bots,
@@ -19,8 +33,10 @@ autoritativo e regras partilhadas em `shared/`.
   usa agora as mesmas dimensões e margens das outras cartas.
 - **Fases 0–8 concluídas, commitadas e pushed.** A Fase 8 foi seguida pelos
   hotfixes `8259290` (credenciais na reconexão) e `29a9177` (joker nas melds),
-  ambos validados manualmente pelo utilizador. A Fase 9 tem o scope validado em
-  2027-01-01, mas não está iniciada nem autorizada para implementação.
+  ambos validados manualmente pelo utilizador. Na Fase 9, **T01–T10 estão
+  executados localmente**: 20 migrações, B7/B9 e regressões completas, com
+  Q1–Q12 respondidas. **T11 release está pendente de autorização explícita**;
+  não houve commit, push, deploy ou alteração de ambiente externa nesta sessão.
 - Commits de implementação da Fase 8: `97bcf7e` (seis previews estáticas),
   `a533738` (entrada D1), `5462d3e` (preview geral), `94503d4` (HTML5 legado) e
   `d2cf3b5` (popup/tap), seguidos da documentação `cbbc9ee`, do hotfix
@@ -31,9 +47,10 @@ autoritativo e regras partilhadas em `shared/`.
 - `IMPLEMENTATION_PLAN.md` — plano aprovado de 10 fases, backlog A1–G8,
   decisões, dependências, gates, riscos e estado do repositório.
 - `TODO.md` — índice operacional das fases e histórico de decisões.
-- `NEXT_SESSION_PROMPT.md` — prompt histórico da Fase 8, sinalizado para não ser
-  reutilizado; o scope da Fase 9 está validado, mas o prompt final aguarda uma
-  instrução explícita separada.
+- `NEXT_SESSION_PROMPT.md` — missão e gates da Fase 9, validados e executados
+  por instrução explícita; não autoriza por si só o release T11.
+- `FASE9_E2E_MATRIX.md` — matriz por script validada, com a execução e evidência
+  nos Lotes 1–16, incluindo as decisões Q11 A e Q12 A.
 - `AGENTS.md` — instruções obrigatórias de trabalho, ambiente, testes, commits,
   previews e convenções técnicas.
 - `DEPLOYMENT.md` — configuração Vercel/Render e sequência de release.
@@ -78,16 +95,21 @@ rondas, 110 046 passos, 12 terminações pela cycle guard e **0 stalls**. Depois
 dos cleanups aprovados, a Fase 8 ficou com **302/302 testes** (quatro testes
 exclusivamente popup removidos), build com **78 módulos** e o mesmo soak 7/7.
 
-Última verificação registada após os hotfixes: **302/302 testes**, build de
-**78 módulos**, flows, home, flip gate ativo e PWA **20/20**. Em produção foram
-verificados os assets `index-CkKVWsjA.js` e `index-PNEeg89d.css`, o CSS com o
-mesmo SHA-256 do build validado, Render `/health` 200, Socket.IO sem erros de
-página e PWA 20/20; não foram criadas salas em produção. E2E histórico da Fase
-8: AFK, dificuldade 13/13, contra a 650 ms, drag, ghost e D12 passaram.
+Verificação local final da Fase 9 (T10): **327/327 testes**, build de **78
+módulos**, bundle sem `__socket`, soak **7/7** (100 jogos, 700 rondas, 110 046
+passos, 12 cycle-guard e 0 stalls), PWA **20/20**, 20 migrados + 19 Dev e dois
+jogos completos de quatro clientes até `GAME_END`, sem `INVALID_ORDER`.
+Produção foi apenas lido: continua com `index-CkKVWsjA.js` e
+`index-PNEeg89d.css`, handle `__socket` visível e CORS antigo (500 para origem
+inválida), pois B7/B9 ainda não foram publicados. Render `/health` 200, PWA
+20/20, Socket.IO WebSocket OK e `/api/rooms` vazio; não foram criadas salas.
+O valor histórico pós-hotfixes era 302/302; a evidência atual está no Lote 16
+de `FASE9_E2E_MATRIX.md`.
 
 Scripts E2E e Puppeteer estão em `D:/Pessoal/tools/browser`; correr em
-foreground com timeout. Inventário read-only desta revisão: **146 scripts
-`.cjs`, 42 com `window.__socket`** — recontar e classificar por script na Fase 9.
+primeiro plano com timeout. Inventário final: **146 `.cjs` + 4 `.mjs`**, com
+**22** referências a `window.__socket` = 19 Dev + 3 arquivados A0; os 20
+migrados e os 4 limpos de popup estão a zero e 146/146 passam `node --check`.
 
 ## Controlos atuais
 
@@ -117,14 +139,23 @@ foreground com timeout. Inventário read-only desta revisão: **146 scripts
 Não implementar estas previews como se fossem funcionalidades aprovadas nem
 apagar outras páginas sem o gate de cleanup aplicável.
 
-## Fase 9 — scope validado, implementação pendente
+## Fase 9 — execução local concluída até T10; release T11 pendente
 
-O scope validado em 2027-01-01 mantém B7/B9 e o release final, com as decisões
-Q7–Q24 registadas em `TODO.md` e `IMPLEMENTATION_PLAN.md`. A matriz dos 42
-scripts e a disposição dos 27 históricos devem ser apresentadas para validação
-antes de qualquer migração; a injeção `.onevent` fica apenas em `vite dev`.
-B9 inclui WebSocket, resposta 403, extração de `corsOrigin` e `cors.test.js`.
-Q18 B presupõe apenas a origem Vercel, sem domínio personalizado, e exige
-confirmação final antes do deploy. A Abordagem A/A2 do flip fica numa sessão
-própria e as exclusões de Q23 A mantêm-se. Não há implementação, push ou deploy
-autorizados; o prompt final aguarda uma instrução explícita separada.
+A matriz foi validada (Q1 A) e a execução autorizada por instruções explícitas.
+Estão feitos localmente os 20 scripts migrados, as 4 limpezas popup, os 19 Dev,
+B7 (`window.__socket` só em `import.meta.env.DEV`) e B9 (allowlist fail-closed
+em HTTP, polling e WebSocket, 403 limpo e 25 testes novos). O gate local T10
+ficou satisfeito com as decisões residuais registadas: Q3/Q6/Q7 anteriores, **Q11 A**
+(flake do double-click) e **Q12 A** (diffs visuais documentados).
+
+**Produção ainda está pré-B7/B9.** O release T11 exige paragem obrigatória para
+autorização de commits separados, confirmação de `VITE_SERVER_URL`, definição de
+`NODE_ENV=production` na Render, manutenção da `CLIENT_ORIGIN` real com três
+origens, janela sem salas ativas e rollback Vercel/Render/env. A reestimativa
+Q2 A é **6–12 dias úteis**; para T11 restam cerca de **0,5–1 dia de esforço**,
+excluindo esperas e a janela de deploy.
+
+A Abordagem A/A2 do flip, chat e as restantes exclusões de Q23 A continuam fora
+do scope. Nenhum commit, push, deploy ou alteração de ambiente externa foi feito.
+A evidência por script, logs e limitações está em `FASE9_E2E_MATRIX.md`, Lotes
+1–16; o estado operacional está em `TODO.md`.
