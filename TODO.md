@@ -1,7 +1,18 @@
 # To-do / ideias futuras
 
-> **Estado atual T11 — release de código publicada e validada, 2027-01-01
-> (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
+> **Estado atual — proposta da Fase 10, 2027-01-01 (prevalece sobre os
+> snapshots abaixo):** a Fase 9 está encerrada e publicada em
+> `cb790e5d056f2664edc6269f9316e92be581f5b3`. Foi preparada localmente a
+> proposta `FASE10_PLAN.md`, com F10.0 obrigatório e F10.1–F10.11 condicionais
+> a aprovação expressa por lote; `NEXT_SESSION_PROMPT.md` contém agora o prompt
+> autónomo dessa proposta. **Não foi iniciada qualquer implementação e não foi
+> feito commit, push, deploy ou alteração de ambiente nesta preparação.** No
+> início, HEAD e `origin/main` estavam em `cb790e5`, com ahead = 0; estes
+> documentos ficam localmente modificados até autorização, por isso confirmar
+> sempre o estado Git atual. Os registos abaixo são históricos.
+
+> **Snapshot histórico T11 — release de código publicada e validada, 2027-01-01
+> (registo histórico; superado pela nota da Fase 10 acima):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
 > `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
 > código. Produção serve
@@ -45,13 +56,14 @@
 > validar», «sem commits» ou ao prompt da Fase 8 como atual são snapshots
 > históricos, não o estado deste commit.
 
-## Plano de implementação — APROVADO
+## Plano original das fases 0–9 — APROVADO
 
-O utilizador aprovou o plano de 10 fases. Este ficheiro é o índice operacional;
+O utilizador aprovou o plano original de 10 fases (0–9). A Fase 10 é uma proposta
+separada, ainda não aprovada. Este ficheiro é o índice operacional;
 `IMPLEMENTATION_PLAN.md` contém o backlog completo A1–G8, decisões rejeitadas,
 dependências, riscos, referências de código e gates detalhados.
 
-- **Estado atual (2027-01-01, pós-release):** **Fases 0–8 e código da Fase 9
+- **Estado histórico da Fase 9 (2027-01-01, pós-release):** **Fases 0–8 e código da Fase 9
   publicados** até `edad235` por Q16 A; o estado Git documental mais recente deve
   ser confirmado com Git. T01–T10, as validações automatizadas pós-deploy
   e o checklist manual 1–4 estão concluídos. Q18 B encerrou T11; Q19 A autorizou
@@ -71,28 +83,29 @@ dependências, riscos, referências de código e gates detalhados.
   localmente e Q18 B encerrou sem push. Q19 A autorizou um commit corretor e a
   publicação de ambos, separados do código. Não misturar documentação com
   implementação nem com os três PDFs untracked.
-- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` preserva a missão da Fase 9, já
-  validada e executada. É um registo histórico, **não uma autorização para novo
-  push/deploy**; Q19 A autoriza apenas a publicação documental indicada e qualquer
-  push posterior exige nova decisão. Não foi preparada nem iniciada qualquer fase
-  posterior.
+- **Prompt autónomo:** `NEXT_SESSION_PROMPT.md` contém agora a proposta da Fase 10,
+  começando apenas por F10.0 (triagem e baseline). F10.1–F10.11 exigem aprovação
+  expressa por lote depois do relatório; o prompt não autoriza implementação global,
+  commit, push, deploy ou alterações de ambiente. A missão da Fase 9 fica no
+  histórico Git e em `FASE9_E2E_MATRIX.md`.
 - **Transição de fases (regra do utilizador, 2026-12-29):** fases SEMPRE em
   sessões diferentes; ao terminar uma fase e o utilizador mandar avançar,
   prepara-se o prompt da fase seguinte (`NEXT_SESSION_PROMPT.md`, commit de docs
   separado) em vez de implementar na mesma sessão.
-- **Plano detalhado:** `IMPLEMENTATION_PLAN.md`, especialmente §§2.14–2.15, 6 e
-  o registo de scope validado da Fase 9 abaixo; evidência de release no Lote 17
-  e decisões documentais no Lote 18 da matriz.
+- **Plano detalhado:** `FASE10_PLAN.md` para a proposta atual;
+  `IMPLEMENTATION_PLAN.md`, especialmente §§2.14–2.15, 6 e 12, para o histórico
+  e o resumo da Fase 10; evidência da Fase 9 nos Lotes 17–18 da matriz.
 - **Estimativa:** a reestimativa **6–12 dias úteis** confirmada em Q2 A mantém-se
   como registo de planeamento, não como promessa de calendário. A execução de T11
   está concluída; Q18 B encerrou a fase e Q19 A autorizou a publicação documental em
   tarefa separada, sem nova estimativa inventada.
-- **Nota histórica:** as secções abaixo preservam o estado à data de cada fase.
-  Para o estado atual prevalecem este topo e o `FASE9_E2E_MATRIX.md`,
-  nomeadamente os Lotes 14–18; o scope antigo da Fase 9 fica identificado como
-  histórico.
+- **Nota de leitura:** as secções históricas preservam o estado à data de cada fase.
+  Para a proposta da Fase 10 prevalecem este topo, `FASE10_PLAN.md` e
+  `NEXT_SESSION_PROMPT.md`; para a Fase 9 publicada, os Lotes 14–18 de
+  `FASE9_E2E_MATRIX.md`. Os IDs Q têm séries colidentes; ver o aviso na tabela
+  histórica abaixo.
 
-### Fase 9 — execução e release (estado atual)
+### Fase 9 — execução e release (histórico)
 
 - **Matriz e migrações:** matriz validada (Q1 A), backup externo com 150/150
   hashes, 20/20 scripts migrados, 4 limpezas popup e 19 Dev revalidados. Inventário
@@ -124,12 +137,42 @@ dependências, riscos, referências de código e gates detalhados.
   2027-01-01T21:35:28Z, `/api/rooms` estava vazio e o agente não criou salas/bots/
   jogos. Repetir a leitura antes de qualquer novo push.
 
+### Fase 10 — proposta de tratamento de pendências (local, 2027-01-01)
+
+> **Estado:** proposta não validada nem iniciada. O detalhe está em `FASE10_PLAN.md` e o prompt autónomo em `NEXT_SESSION_PROMPT.md`. Não há autorização de implementação global, commit, push, deploy ou alterações de ambiente.
+
+| Lote | Trabalho proposto | Condição de avanço |
+|---|---|---|
+| F10.0 | Triagem, reprodução e baseline | Primeiro; investigação e testes locais sem correção de código |
+| F10.1 | `inviteToken` (achado novo por confirmar), WebSocket RST e `Permissions-Policy` | Triagem e aprovação expressa por subitem |
+| F10.2 | Timers, room-sweep e imports | Inventário e semântica aprovados antes de editar |
+| F10.3 | Sair + reload versus reconnect | Reprodução local e decisão de produto |
+| F10.4 | Scripts E2E stale, multiroom, `drag-anim` TEST 2 e double-click | Backup e alvos aprovados; multiroom depois de F10.3; A0 continua arquivado |
+| F10.5 | `verify-portrait`, `hand-card×hand-timer`, `repro-melds-overlap`, rank, banner, Passo, zoom/tipografia/`pendingAction` | Reprodução e preview aprovada |
+| F10.6 | Versionamento/atualização do SW | Decisão própria; não reabre D8/offline |
+| F10.7 | Privacidade da room list | Decisão de produto; preserva D12/password |
+| F10.8 | Performance CSS e E11 | Medição, props estáveis e profiler antes/depois |
+| F10.9 | CI | Opcional e por decidir |
+| F10.10 | Previews e E6 | Inventário e aprovação por alvo; 200/404 só em produção; confirmar `preview-dificuldade.html` |
+| F10.11 | Chat G4 | Desenho, decisões de produto e preview aprovados antes de implementação |
+
+Ordem recomendada: `F10.0 → F10.1/F10.2/F10.3 → F10.4 → F10.5 → F10.6–F10.11 independentes`.
+
+Ficam fora do núcleo: flip A/A2, expansão D12, reativação dos 41 A0, toggle PT-PT/EN-US e itens rejeitados/cancelados/revertidos. O chat G4 está incluído como F10.11, lote separado e condicional. Qualquer um destes temas exige decisão e scope próprios. Sem nova estimativa de calendário antes de F10.0, do desenho de F10.11 e dos pilotos; a Fase 9 tem dois registos distintos: **6–12 dias úteis** (confirmado em Q2 A) e **8–16 dias úteis** (reestimativa pós-matriz Q22 A, pendente de confirmação nos pilotos); nenhum deles estima a Fase 10.
+
 ### Decisões de scope da Fase 9 — registo histórico de planeamento (2027-01-01)
 
 As respostas Q7–Q24 validaram a direção do scope. **O texto e a tabela abaixo
 preservam o estado de planeamento**: foram superados pela execução registada na
 secção anterior e nos Lotes 1–18 da matriz. Expressões como «ainda não feita» ou
 «aguarda validação» nesta tabela são históricas, não o estado atual.
+
+**Aviso de colisão de IDs:** esta tabela é a série de planeamento (Q7 A = B7;
+Q16 A = matriz; Q17 A = `.onevent`; Q18 B = origem presumida; Q19 A = B9/WebSocket).
+As notas de execução/publicação usam outros significados (Q16 A = push de código;
+Q17 A = commit `53233ac`; Q18 B = fecho de T11; Q19 A = publicação documental), e
+Q6/Q7 também identificam limitações na matriz. Citar sempre série + Lote + data/commit;
+um Qn isolado não é autorização. Na proposta da Fase 10 usar descritor + Lote.
 
 | Resposta | Decisão registada | Estado / limite |
 |---|---|---|
@@ -703,7 +746,7 @@ atualizados. Nada disto autoriza implementação, push ou deploy nesta sessão.
 
 ### Restrições que não podem ser perdidas
 
-- **Chat G4:** adiado; não implementar. Preview visual apenas em
+- **Chat G4:** incluído no planeamento da Fase 10 como F10.11; não implementar sem desenho, preview e autorizações próprios. Preview visual apenas em
   https://continental-game-mp.vercel.app/preview-chat.html (commit `41655c9`).
 - **D1 desktop:** proposta A, rank + naipe nos dois cantos e pip central.
 - **D1 mobile:** V1 implementada em `0de085b` e aceite pelo utilizador; a proposta B continua rejeitada. A entrada `previewD1` foi removida na Fase 8 com aprovação explícita e `preview-d1.html` foi verificado com 404 em produção em 2026-12-31.
@@ -717,8 +760,8 @@ atualizados. Nada disto autoriza implementação, push ou deploy nesta sessão.
 - **B6:** implementado na Fase 1 (`b75ccbf`); validar inteiro, gama e chaves inválidas antes do acesso, sem duplicar a verificação de existência.
 - **E10/timers:** `startCleanup()` existe, mas `registerCleanupTask("room-sweep")` continua no import de `roomManager.js:67`. Não há cleanup no reap de `turnTimers`, `flipFallbackTimers` e `disconnectTimers`; qualquer alteração destes side effects/mapas continua separada e não aprovada.
 - **E6:** `ContraModal`/popup, `CONTRA_MODE`, `PHASE.BOT` e `preview.jsx` foram removidos na Fase 8 com confirmação explícita; o contra fica apenas em tap. Qualquer reintrodução ou nova remoção exige inventário e aprovação próprios.
-- **Previews:** `b0f310a` removeu as quatro previews autorizadas; a Fase 8 removeu depois `preview.html`/`preview.jsx`, a entrada D1 e as seis previews públicas aprovadas. O deploy final foi verificado em 2026-12-31: todas essas URLs devolvem 404, tal como `preview-joker.html` e `offline.html`; `preview-chat.html` permanece intocável e com 200. Cada outra remoção exige inventário e aprovação.
-- **A15:** teclado fora de scope; toque e rato apenas.
+- **Previews:** `b0f310a` removeu as quatro previews autorizadas; a Fase 8 removeu depois `preview.html`/`preview.jsx`, a entrada D1 e as seis previews públicas aprovadas. O deploy final foi verificado em 2026-12-31: todas essas URLs devolvem 404, tal como `preview-joker.html` e `offline.html`; `preview-chat.html` permanece com 200 e intocável fora de F10.11 aprovado. Cada outra remoção exige inventário e aprovação.
+- **A15:** teclado fora de scope; toque e rato apenas. F10.11 deve decidir se é necessária uma exceção e com que âmbito, sem alterar os controlos do jogo por omissão.
 - Achados não aprovados — timer-map cleanup, SW cache versioning, privacidade da
   room list, performance CSS, zoom/tipografia/`pendingAction` e CI — exigem
   decisão separada; não os adicionar silenciosamente.

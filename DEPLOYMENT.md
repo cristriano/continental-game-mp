@@ -1,7 +1,18 @@
 # Deployment Guide
 
-> **Current T11 state — code release published and validated, 2027-01-01
-> (supersedes the snapshots below):** Q16 A authorized pushing the six commits
+> **Current state — Fase 10 proposal, 2027-01-01 (supersedes the snapshots
+> below):** Phase 9 is closed and published at
+> `cb790e5d056f2664edc6269f9316e92be581f5b3`. Local planning added
+> `FASE10_PLAN.md` and replaced `NEXT_SESSION_PROMPT.md` with the Fase 10
+> prompt. F10.0 is triage/baseline only; F10.1–F10.11 require explicit per-lot
+> approval. **No implementation, commit, push, deploy or environment change was
+> performed for this planning task.** At the start, HEAD and `origin/main` were
+> `cb790e5`, with ahead = 0; these documents are locally modified until separate
+> authorization, so always confirm the current Git state. Records below are
+> historical.
+
+> **Historical T11 state — code release published and validated, 2027-01-01
+> (historical record; superseded by the Fase 10 note above):** Q16 A authorized pushing the six commits
 > `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` and `edad235`;
 > `29a9177..edad235` succeeded for that code release. Production serves
 > `index-CjwTsvy-.js` + `index-PNEeg89d.css`, with zero `__socket` occurrences;
@@ -54,7 +65,7 @@ Because `shared/` lives at the repo root, both providers must be configured
 to include files outside the service root directory. **Without these settings
 the builds fail with "module not found" on the shared imports.**
 
-## Current Phase 9 status (2027-01-01)
+## Historical Phase 9 status (2027-01-01)
 
 - Local T01–T10 are complete: 20 migrated E2E scripts, 19 Dev scripts, B7 and
   B9 are implemented and proven. Final local checks: **327/327 tests**, 78
@@ -164,16 +175,19 @@ confirmed by the user as `https://continental-game-mp.onrender.com`.
 
 ```bash
 # Terminal 1 — backend (port 3001)
-cd server && npm install && npm run dev
+export PATH="$PATH:/c/Program Files/nodejs"
+cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd install
+cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd run dev
 
 # Terminal 2 — frontend (Vite, usually :5173)
-cd client && npm install && npm run dev
+export PATH="$PATH:/c/Program Files/nodejs"
+cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd install
+cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run dev
 
-# Engine tests (327 tests after Fase 9 B9; node:test)
-cd server && npm test
-
-# Client production build
-cd client && npm run build
+# Verification — fresh Git Bash
+export PATH="$PATH:/c/Program Files/nodejs"
+cd /d/Pessoal/projects/continental-game-mp/server && npm.cmd test
+cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run build
 ```
 
 The baseline before Fase 8 was **306 passed / 0 failed** (2026-12-31). After
@@ -224,7 +238,10 @@ take 30-60 seconds, and in-memory rooms are lost when the instance sleeps.
 The Q16 A code release has been executed and validated; see matrix Lot 17. Q18 B
 initially closed T11 without push; Q19 A later authorized a corrective commit and
 the push of `53233ac` with it. **Any later push, deploy or external env change
-requires a new explicit user decision at that step.**
+requires a new explicit user decision at that step.** Fase 10 exists only as a
+local proposal in `FASE10_PLAN.md` and `NEXT_SESSION_PROMPT.md`; it authorizes no
+implementation or publication. F10.0 is triage/baseline and every later lot
+requires separate approval.
 
 1. **Git state for Q19 A:** before the corrective commit, the code release was at
    `edad235` and documentation `53233ac` was local with ahead = 1. Q19 A
@@ -268,20 +285,25 @@ requires a new explicit user decision at that step.**
 
 ## Historical Phase 9 planning scope (superseded by T01–T11)
 
-See `IMPLEMENTATION_PLAN.md` for the approved 10-phase plan. Phases 0–8 are
-completed and pushed; HEAD is `29a9177`, including the reconnect and joker
-hotfixes. In that historical snapshot, `NEXT_SESSION_PROMPT.md` was marked as the
-historical Phase 8 prompt; the current HEAD version is the Fase 9 prompt.
+> **Current-state warning:** everything below is a pre-Fase 9 snapshot. B7/B9 and
+> the migrations are complete and published; references below to "current",
+> "repeat" or "not authorized" are historical and must not be executed.
+
+See `IMPLEMENTATION_PLAN.md` for the approved original plan. In that historical
+snapshot, phases 0–8 were completed and pushed, with HEAD at `29a9177`, including
+the reconnect and joker hotfixes. `NEXT_SESSION_PROMPT.md` then contained the
+Fase 9 prompt; the current local file has since been replaced by the Fase 10
+proposal, as described in the top note and `FASE10_PLAN.md`.
 Phase 9 scope was validated on 2027-01-01, but implementation had not started
 or been authorized at that time; its final prompt required a separate explicit
 instruction.
 
-`window.__socket` is currently exposed unconditionally in
-`client/src/socket.js:29`. B7 makes it development-only in Phase 9, but only
-after the user validates the script matrix and the required migrations are
-completed. The read-only inventory for this review found **146 `.cjs` scripts,
-42 containing `window.__socket`** in `D:/Pessoal/tools/browser`. Repeat the
-inventory in Phase 9 before changing B7; Q16 A does not authorize migration yet.
+In that snapshot, `window.__socket` was exposed unconditionally in
+`client/src/socket.js:29`. B7 later made it development-only after the validated
+matrix and required migrations. The read-only inventory at that time found
+**146 `.cjs` scripts, 42 containing `window.__socket`** in
+`D:/Pessoal/tools/browser`. The Fase 9 inventory and migrations were later
+executed as recorded in the matrix; do not repeat them as new work.
 
 The review also found 19 scripts using `.onevent` state injection, 16 using
 direct `.emit`, and 15 using `.on` listeners (file/substring counts; categories

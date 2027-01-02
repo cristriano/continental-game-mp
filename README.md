@@ -1,7 +1,18 @@
 # Continental Multiplayer
 
-> **Estado atual T11 — release de código publicada e validada, 2027-01-01
-> (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
+> **Estado atual — proposta da Fase 10, 2027-01-01 (prevalece sobre os
+> snapshots abaixo):** a Fase 9 está encerrada e publicada em
+> `cb790e5d056f2664edc6269f9316e92be581f5b3`. Foi preparada localmente a
+> proposta `FASE10_PLAN.md`, com F10.0 obrigatório e F10.1–F10.11 condicionais
+> a aprovação expressa por lote; `NEXT_SESSION_PROMPT.md` contém agora o prompt
+> autónomo dessa proposta. **Não foi iniciada qualquer implementação e não foi
+> feito commit, push, deploy ou alteração de ambiente nesta preparação.** No
+> início, HEAD e `origin/main` estavam em `cb790e5`, com ahead = 0; estes
+> documentos ficam localmente modificados até autorização, por isso confirmar
+> sempre o estado Git atual. Os registos abaixo são históricos.
+
+> **Snapshot histórico T11 — release de código publicada e validada, 2027-01-01
+> (registo histórico; superado pela nota da Fase 10 acima):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
 > `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
 > código. Produção serve
@@ -48,15 +59,14 @@
 Jogo Continental multiplayer com cliente React/Vite, servidor Node/Socket.IO
 autoritativo e regras partilhadas em `shared/`.
 
-## Estado atual
+## Estado da aplicação e histórico de release
 
 - Frontend: https://continental-game-mp.vercel.app
 - Backend: https://continental-game-mp.onrender.com
-- Repositório: `cristriano/continental-game-mp`, branch `main`; o código foi
-  publicado até `edad235` após Q16 A. A Fase 8, os hotfixes e o código da Fase 9
-  estão publicados. Antes do commit corretor Q19 A, a documentação `53233ac`
-  estava local com ahead = 1; Q19 A autorizou a sua publicação com o commit
-  corretor. Confirmar o HEAD e o `origin/main` atuais com Git.
+- Repositório: `cristriano/continental-game-mp`, branch `main`; o código da Fase 9
+  foi publicado até `edad235` após Q16 A e a documentação até `cb790e5` após Q19 A.
+  No início do planeamento da Fase 10, HEAD e `origin/main` estavam em `cb790e5`,
+  com ahead = 0; confirmar o estado atual e as alterações documentais locais com Git.
 - Web app em Windows, Android e iOS, incluindo PWA; app Android nativa removida
   por decisão do utilizador.
 - Modo espectador, drag unificado por pointer events, contra em modo tap, bots,
@@ -79,21 +89,24 @@ autoritativo e regras partilhadas em `shared/`.
 
 ## Documentação de implementação
 
-- `IMPLEMENTATION_PLAN.md` — plano aprovado de 10 fases, backlog A1–G8,
-  decisões, dependências, gates, riscos e estado do repositório.
+- `IMPLEMENTATION_PLAN.md` — plano aprovado original das fases 0–9, backlog A1–G8,
+  decisões, dependências, gates, riscos e histórico do repositório.
+- `FASE10_PLAN.md` — proposta atual de tratamento das pendências, com F10.0
+  obrigatório e F10.1–F10.11 condicionais a aprovação expressa por lote.
 - `TODO.md` — índice operacional das fases e histórico de decisões.
-- `NEXT_SESSION_PROMPT.md` — missão e gates da Fase 9, validados e executados
-  por instrução explícita; não autoriza por si só o release T11.
-- `FASE9_E2E_MATRIX.md` — matriz por script validada, com a execução e evidência
-  nos Lotes 1–16, incluindo as decisões Q11 A e Q12 A.
+- `NEXT_SESSION_PROMPT.md` — prompt autónomo da proposta da Fase 10; autoriza apenas
+  triagem/baseline F10.0 até haver decisões expressas para os lotes seguintes.
+- `FASE9_E2E_MATRIX.md` — matriz histórica por script, com execução e evidência nos
+  Lotes 1–18, incluindo Q11 A/Q12 A e a publicação documental Q19 A.
 - `AGENTS.md` — instruções obrigatórias de trabalho, ambiente, testes, commits,
   previews e convenções técnicas.
 - `DEPLOYMENT.md` — configuração Vercel/Render e sequência de release.
 
-As secções históricas dos documentos preservam o estado à data de cada fase;
-para o estado atual prevalecem o topo destes ficheiros, a secção «Deploy da
-Fase 8 e hotfixes» e o registo de scope validado da Fase 9 em `TODO.md` e
-`IMPLEMENTATION_PLAN.md`.
+As secções históricas dos documentos preservam o estado à data de cada fase.
+Para a proposta atual prevalecem o topo destes ficheiros, `FASE10_PLAN.md` e
+`NEXT_SESSION_PROMPT.md`; o estado publicado da Fase 9 está registado nos Lotes
+17–18 de `FASE9_E2E_MATRIX.md`. Os IDs Q têm séries colidentes: consultar o aviso
+em `TODO.md` e citar descritor + Lote + data/commit, nunca um Qn isolado.
 
 ## Executar localmente
 
@@ -154,7 +167,7 @@ migrados e os 4 limpos de popup estão a zero e 146/146 passam `node --check`.
 - Selecionar uma carta e `Descartar`.
 - Selecionar cartas do contrato e `Abrir` para abrir.
 - Drag de rato e toque usa o mesmo pipeline por pointer events.
-- Sem controlos de teclado: interação por toque e rato apenas.
+- Controlos do jogo por toque e rato; F10.11 deve decidir se é necessária uma exceção de teclado e com que âmbito para o chat.
 
 ## Previews e páginas temporárias
 
@@ -163,7 +176,7 @@ migrados e os 4 limpos de popup estão a zero e 146/146 passam `node --check`.
   `preview-compact-landscape.html`, `preview-d2d3.html`,
   `preview-landscape-fix.html` e `preview-popup.html`, juntamente com as
   entradas Vite associadas. O build final só tem `index.html`.
-- Chat, apenas proposta visual e adiado; **intocável**:
+- Chat G4 incluído no planeamento da Fase 10 como F10.11; preview A/B/C apenas visual e intocável fora do lote aprovado:
   https://continental-game-mp.vercel.app/preview-chat.html
 - Deploy verificado em 2026-12-31: os URLs inventariados nesta revisão,
   incluindo `preview-joker.html` e `offline.html`, devolvem 404;
@@ -175,7 +188,15 @@ migrados e os 4 limpos de popup estão a zero e 146/146 passam `node --check`.
 Não implementar estas previews como se fossem funcionalidades aprovadas nem
 apagar outras páginas sem o gate de cleanup aplicável.
 
-## Fase 9 — release T11 publicada e validada
+## Fase 10 — proposta de tratamento de pendências
+
+A proposta local está em `FASE10_PLAN.md` e o prompt autónomo em `NEXT_SESSION_PROMPT.md`. A nova sessão começa apenas por F10.0 (triagem, reprodução e baseline); F10.1–F10.11 exigem aprovação expressa por lote depois do relatório.
+
+Ordem recomendada: `F10.0 → F10.1/F10.2/F10.3 → F10.4 → F10.5 → F10.6–F10.11 independentes`. Flip A/A2, expansão D12, reativação A0, toggle de idioma e itens rejeitados ficam fora do núcleo. O chat G4 está incluído como F10.11, lote separado e condicional.
+
+**Estado:** proposta não validada nem iniciada. Esta preparação alterou apenas documentação local, sem commit, push, deploy ou alteração de ambiente.
+
+## Fase 9 — release T11 publicada e validada (histórico)
 
 A matriz foi validada (Q1 A) e T01–T10 executaram os 20 scripts migrados, as 4
 limpezas popup, os 19 Dev, B7 (`window.__socket` só em `import.meta.env.DEV`) e

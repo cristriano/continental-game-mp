@@ -1,7 +1,18 @@
 # Plano de implementação aprovado — Continental Multiplayer
 
-> **Estado atual T11 — release de código publicada e validada, 2027-01-01
-> (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
+> **Estado atual — proposta da Fase 10, 2027-01-01 (prevalece sobre os
+> snapshots abaixo):** a Fase 9 está encerrada e publicada em
+> `cb790e5d056f2664edc6269f9316e92be581f5b3`. Foi preparada localmente a
+> proposta `FASE10_PLAN.md`, com F10.0 obrigatório e F10.1–F10.11 condicionais
+> a aprovação expressa por lote; `NEXT_SESSION_PROMPT.md` contém agora o prompt
+> autónomo dessa proposta. **Não foi iniciada qualquer implementação e não foi
+> feito commit, push, deploy ou alteração de ambiente nesta preparação.** No
+> início, HEAD e `origin/main` estavam em `cb790e5`, com ahead = 0; estes
+> documentos ficam localmente modificados até autorização, por isso confirmar
+> sempre o estado Git atual. Os registos abaixo são históricos.
+
+> **Snapshot histórico T11 — release de código publicada e validada, 2027-01-01
+> (registo histórico; superado pela nota da Fase 10 acima):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
 > `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
 > código. Produção serve
@@ -50,7 +61,7 @@
 - O utilizador aprovou o plano de 10 fases apresentado nesta sessão de planeamento.
 - Este documento é a referência principal para o backlog aprovado, ordem de implementação, dependências, gates e riscos.
 - **Estado do código da app (2026-12-31):** Fases 0–8 concluídas, commitadas e pushed. HEAD `29a9177`, incluindo o hotfix de reconexão `8259290` e o fix do joker `29a9177`; a preview temporária `59e8803` foi removida no commit final. O utilizador validou manualmente os dois hotfixes.
-- **Estado atual (2027-01-01, pós-release):** `NEXT_SESSION_PROMPT.md` e `FASE9_E2E_MATRIX.md` foram validados (Q1 A) e executados por instrução explícita. T01–T10 estão concluídos, com 20 migrações, 19 Dev, B7/B9 e regressões; Q1–Q12 estão respondidas. Q16 A publicou o código até `edad235`; as validações pós-deploy e o checklist manual 1–4 estão concluídos. Q18 B encerrou T11 e Q19 A autorizou depois a publicação documental em tarefa separada. Confirmar o HEAD e o `origin/main` atuais com Git. Não foi iniciada qualquer fase posterior.
+- **Estado atual (2027-01-01, planeamento da Fase 10):** a Fase 9 está encerrada; Q16 A publicou o código até `edad235` e Q19 A publicou depois a documentação até `cb790e5`. Foi preparada localmente a proposta `FASE10_PLAN.md` e o respetivo prompt em `NEXT_SESSION_PROMPT.md`. A proposta começa por F10.0 e não está validada nem iniciada; F10.1–F10.11 exigem aprovação expressa por lote. Confirmar o HEAD, o `origin/main` e as alterações documentais locais com Git.
 - A nova sessão só avançará quando o respetivo gate estiver cumprido, com instrução explícita do utilizador e o prompt da fase seguinte preparado para uma sessão nova (regra de transição abaixo).
 - As instruções duradouras continuam em `AGENTS.md`. Este plano não substitui essas instruções nem decisões mais recentes do utilizador.
 - **Regra de transição de fases (decidida pelo utilizador em 2026-12-29):** cada
@@ -157,7 +168,7 @@ Os seguintes PDFs estavam untracked e não devem ser adicionados acidentalmente:
 
 | Preview | Ficheiros | URL | Estado |
 |---|---|---|---|
-| Chat | `client/public/preview-chat.html`; commit `41655c9` | https://continental-game-mp.vercel.app/preview-chat.html | Apenas visual. O utilizador disse **Não faças já o chat**. Não implementar chat. Manter a preview enquanto o chat estiver adiado, salvo decisão de limpeza. |
+| Chat | `client/public/preview-chat.html`; commit `41655c9` | https://continental-game-mp.vercel.app/preview-chat.html | Baseline visual A/B/C; incluído no planeamento da Fase 10 como F10.11, sem implementação até gate de desenho e autorizações próprios. |
 | D1 | `client/preview-d1.html`, `client/src/preview-d1.jsx`, `client/src/styles/preview-d1.css`, input `previewD1` em `client/vite.config.js` | https://continental-game-mp.vercel.app/preview-d1.html | **V1 mobile + proposta A desktop implementados em `0de085b`** e validados pelo utilizador. A proposta B continua rejeitada. A entrada stale foi removida na Fase 8 com aprovação; URL verificado com 404 em produção em 2026-12-31. |
 
 **Inventário à entrada da Fase 8 (histórico, 2026-12-31):** `b0f310a` removeu
@@ -548,7 +559,7 @@ Cobertura de caracterização adicional aprovada no plano: `meldCards`, `reorder
 | G1 | Rejeitado: histórico de partidas. |
 | G2 | Rejeitado: replay. |
 | G3 | Aprovado: níveis de dificuldade de bot. Matriz do plano: Easy = moves legais aleatórios; Medium = heurística melhorada; Hard = modelagem de adversários e timing. |
-| G4 | Chat adiado por decisão expressa do utilizador. Existe apenas preview visual. **Não implementar chat nesta nova sessão.** |
+| G4 | Incluído no planeamento da Fase 10 como F10.11 por decisão expressa em 2027-01-01. A preview `41655c9` é apenas visual; implementar somente depois de desenho, preview e autorizações próprios. |
 | G5 | Rejeitado: quick reactions. |
 | G6 | Rejeitado: perfis. |
 | G7 | Rejeitado: torneios. |
@@ -839,7 +850,7 @@ As referências de linhas abaixo vêm da auditoria e podem mudar; confirmar com 
 - `client/src/main.jsx` já tem ErrorBoundary de produção (E12) e `client/index.html` já tem `lang` e `color-scheme` (D7).
 - `client/public/sw.js`: cache fixo `continental-static-v1`, `skipWaiting()`, `clients.claim()` e cache-first apenas para `/assets/`; sem intercetação de navegações e sem `offline.html` (D8 revertido).
 - Melds: janelas de 5/3 cartas, scroll apenas no `.meld-cards` marcado e hooks `data-meld-type`/`data-meld-scroll`; preservar a legibilidade de valor/naipe e a imobilidade de zonas/vizinhos.
-- A entrada D1 (`preview-d1.html`, `src/preview-d1.jsx`, `styles/preview-d1.css`, input `previewD1`), `preview.html`/`preview.jsx`, as seis previews públicas aprovadas e a preview temporária do joker foram removidas; o build final só tem `index`. Os URLs inventariados nesta revisão foram verificados com 404 em produção em 2026-12-31. Chat (`preview-chat.html`) permanece intocável e com 200.
+- A entrada D1 (`preview-d1.html`, `src/preview-d1.jsx`, `styles/preview-d1.css`, input `previewD1`), `preview.html`/`preview.jsx`, as seis previews públicas aprovadas e a preview temporária do joker foram removidas; o build final só tem `index`. Os URLs inventariados nesta revisão foram verificados com 404 em produção em 2026-12-31. Chat (`preview-chat.html`) permanece com 200 e intocável fora de F10.11 aprovado.
 
 ### 7.5 Ordem de refactoring
 
@@ -923,3 +934,24 @@ Cada fase deve:
 - Revisão independente read-only `fase8-review` concluiu os riscos E6/E11 e as inconsistências documentais; teve shell negado, pelo que a execução de testes e a proveniência de `offline.html` foram fechadas pelo agente principal (`a3ec7c7` apaga o ficheiro e reverte o SW).
 - Inventário direto: **145 `.cjs`, 41 com `window.__socket`**; previews atuais e estado HTTP verificados. D1 V1 implementado, D4 cancelado, D8 revertido e T06 sem fecho documental anterior; o aceite manual posterior do utilizador e a baseline atual ficaram registados sem alegar que todo o batch histórico foi repetido.
 - Nesta transição não foi alterado código do jogo nem implementada a Fase 8. A documentação fica local até autorização de commit separado; não foi feito push/deploy nesta validação.
+
+## 12. Fase 10 — proposta de tratamento de pendências (2027-01-01)
+
+> **Estado:** proposta local, não validada nem iniciada. Não altera o plano aprovado das fases 0–9 nem autoriza código, commit, push, deploy ou alterações de ambiente.
+
+A referência operacional é `FASE10_PLAN.md`; o prompt autónomo está em `NEXT_SESSION_PROMPT.md`.
+
+**Nota de IDs:** as séries Q do planeamento, da execução e da publicação são colidentes; ver o aviso em `TODO.md`. Na Fase 10 usar descritor + Lote + data/commit, nunca um Qn isolado como autorização.
+
+| Lote | Âmbito proposto | Condição de avanço |
+|---|---|---|
+| F10.0 | Triagem, reprodução e baseline | Obrigatório e primeiro; sem correção de código |
+| F10.1–F10.3 | Segurança do DTO, Socket.IO, timers e Sair/reload/reconnect | Triagem e aprovação expressa por subitem/lote |
+| F10.4 | Fiabilidade dos scripts E2E externos | Backup, alvos aprovados e provas antes/depois |
+| F10.5 | Correções visuais e acessibilidade | Reprodução e preview aprovada |
+| F10.6–F10.10 (módulos base) | SW, room list, performance/E11, CI e cleanup E6 | Desenho, evidência e decisão próprios |
+| F10.11 | Chat G4 | Desenho, decisões de produto e preview aprovados antes de implementação |
+
+A ordem recomendada é `F10.0 → F10.1/F10.2/F10.3 → F10.4 → F10.5 → F10.6–F10.11 independentes`. Flip A/A2, expansão D12, reativação A0, toggle de idioma e itens rejeitados ficam fora do núcleo e exigem decisão separada. O chat G4 está incluído como F10.11, lote separado e condicional.
+
+Não há nova estimativa de calendário nesta proposta; reestimar depois de F10.0, do desenho de F10.11 e de pilotos representativos. A Fase 9 tem dois registos distintos: o intervalo de **6–12 dias úteis**, confirmado em Q2 A, e o de **8–16 dias úteis**, registado na reestimativa pós-matriz Q22 A e pendente de confirmação nos pilotos. Nenhum deles estima a Fase 10.

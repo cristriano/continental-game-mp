@@ -1,7 +1,18 @@
 # AGENTS.md — Continental Multiplayer
 
-> **Estado atual T11 — release de código publicada e validada, 2027-01-01
-> (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
+> **Estado atual — proposta da Fase 10, 2027-01-01 (prevalece sobre os
+> snapshots abaixo):** a Fase 9 está encerrada e publicada em
+> `cb790e5d056f2664edc6269f9316e92be581f5b3`. Foi preparada localmente a
+> proposta `FASE10_PLAN.md`, com F10.0 obrigatório e F10.1–F10.11 condicionais
+> a aprovação expressa por lote; `NEXT_SESSION_PROMPT.md` contém agora o prompt
+> autónomo dessa proposta. **Não foi iniciada qualquer implementação e não foi
+> feito commit, push, deploy ou alteração de ambiente nesta preparação.** No
+> início, HEAD e `origin/main` estavam em `cb790e5`, com ahead = 0; estes
+> documentos ficam localmente modificados até autorização, por isso confirmar
+> sempre o estado Git atual. Os registos abaixo são históricos.
+
+> **Snapshot histórico T11 — release de código publicada e validada, 2027-01-01
+> (registo histórico; superado pela nota da Fase 10 acima):** Q16 A autorizou o push dos seis
 > commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
 > `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
 > código. Produção serve
@@ -48,7 +59,17 @@
 Instruções duradouras para qualquer sessão de agente neste projeto.
 **Comunicar com o utilizador em PT-PT, de forma concisa, sem emojis.**
 
-## Estado da Fase 9 (2027-01-01, pós-release)
+## Planeamento da Fase 10 (proposta local, 2027-01-01)
+
+- `FASE10_PLAN.md` é a referência do âmbito proposto; `NEXT_SESSION_PROMPT.md` é o prompt autónomo e `TODO.md` o índice operacional.
+- Nas referências à Fase 9, os IDs Q têm séries colidentes; usar descritor + Lote + data/commit, nunca um Qn isolado como autorização.
+- A nova sessão começa apenas por F10.0 (triagem, reprodução e baseline), sem correção de código.
+- Os lotes F10.1–F10.11 só avançam com aprovação expressa do utilizador, por lote, depois do relatório de triagem.
+- Flip A/A2, expansão D12, reativação A0, toggle de idioma e itens rejeitados ficam fora do núcleo e exigem decisão própria.
+- O chat G4 está incluído como F10.11, lote separado e condicional; primeiro desenho e preview, implementação só com aprovação própria.
+- Esta preparação apenas alterou documentação local; não fez commit, push, deploy nem alteração de ambiente.
+
+## Estado histórico da Fase 9 (2027-01-01, pós-release)
 
 - T01–T10 foram executados: 20 migrações, 4 limpezas popup, 19 Dev, B7, B9 e
   regressões completas. Q1–Q12 estão respondidas; Q11 A e Q12 A aceitam as
@@ -64,7 +85,7 @@ Instruções duradouras para qualquer sessão de agente neste projeto.
   Socket.IO real OK, PWA 20/20, CORS HTTP/polling/WebSocket verde e checklist
   manual 1–4 confirmado pelo utilizador. Às 2027-01-01T21:35:28Z, `/health` 200
   e `/api/rooms` `{"rooms":[]}`; o agente não criou salas, bots ou jogos.
-- **Decisão documental atual:** Q18 B encerrou T11 sem push; Q19 A autorizou
+- **Decisão documental da Fase 9:** Q18 B encerrou T11 sem push; Q19 A autorizou
   subsequentemente um commit corretor e a publicação de `53233ac` com esse commit.
   A evidência do código está no Lote 17 e as decisões documentais no Lote 18 de
   `FASE9_E2E_MATRIX.md`; os planeamentos antigos abaixo são históricos.
@@ -87,18 +108,18 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
 
 ## Plano aprovado e handoff
 
-- `IMPLEMENTATION_PLAN.md` é a referência do backlog aprovado A1–G8, das 10 fases, dependências, gates e riscos. `NEXT_SESSION_PROMPT.md` contém o prompt autónomo para a sessão de implementação. `TODO.md` é o índice operacional.
+- `IMPLEMENTATION_PLAN.md` é a referência do backlog aprovado A1–G8, das fases 0–9, dependências, gates e riscos. `FASE10_PLAN.md` contém a proposta atual de tratamento das pendências, ainda não aprovada. `NEXT_SESSION_PROMPT.md` contém o prompt autónomo dessa proposta, começando por F10.0. `TODO.md` é o índice operacional.
 - **Regra de transição de fases (decidida pelo utilizador em 2026-12-29):** as
   fases são SEMPRE executadas em sessões diferentes. Quando uma fase termina e o
   utilizador diz para avançar para a seguinte, a sessão atual **não implementa**
   a fase seguinte: prepara o `NEXT_SESSION_PROMPT.md` da fase seguinte (prompt
   autónomo para a sessão nova) com commit de docs separado (padrão dos commits
   `ad448e3` e `5bd0360`). A implementação só começa na sessão seguinte, com esse
-  prompt. **Estado atual (2027-01-01, pós-release):** Fases 0–8 e o código da
+  prompt. **Estado histórico da Fase 9 (2027-01-01, pós-release):** Fases 0–8 e o código da
   Fase 9 foram publicados até `edad235`. T01–T10, o push Q16 A, as validações
   pós-deploy e o checklist manual 1–4 estão concluídos. Q18 B encerrou T11; Q19 A
   autorizou depois a publicação documental em tarefa separada. Confirmar o HEAD e
-  o `origin/main` atuais com Git. Não foi iniciada qualquer fase posterior.
+  o `origin/main` atuais com Git. Foi preparada depois uma proposta local da Fase 10, sem implementação; ver secção acima.
 - **Prompt de arranque da sessão seguinte (regra do utilizador, 2026-12-29):**
   sempre que preparas o `NEXT_SESSION_PROMPT.md` de uma fase, envia também ao
   utilizador um prompt pronto a colar na sessão nova, **em mensagem própria e
@@ -117,7 +138,7 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
   (<N> testes do servidor + build do cliente) antes de editar qualquer coisa.
 
   No fim apresenta o gate, os resultados, as decisões pendentes e uma pequena
-  lista de testes manuais para eu fazer na app. Não advances para a Fase N+1
+  lista de testes manuais para eu fazer na app. Não passes para a Fase N+1
   sem instrução explícita minha.
   ```
 - **Handoff e commits de documentação:** a documentação só é commitada com
@@ -125,15 +146,15 @@ No início de cada sessão: `git log --oneline -5` e `git status` para ver o est
   autorização, apresentar o diff e deixar os ficheiros localmente. Preservar
   sempre os três PDFs untracked e nunca os misturar com commits. Não fazer
   resets, reescrita de histórico ou limpeza destrutiva sem autorização própria.
-- **Chat G4 está adiado: não implementar.** A preview `41655c9` é apenas visual.
+- **Chat G4 está incluído no planeamento da Fase 10 como F10.11.** A preview `41655c9` é apenas visual; não implementar nem alterar a preview sem o gate de desenho e autorizações próprias.
 - **D1 está implementado:** V1 mobile + proposta A desktop em `0de085b`, com naipe nos cantos e pip central; a proposta B de `aae3bcd` continua rejeitada. A entrada temporária `previewD1` foi removida na Fase 8 com aprovação explícita; `preview-d1.html` foi verificado com 404 em produção em 2026-12-31 e a app permaneceu intacta.
 - **A8 está concluído** desde a Fase 4 (`fb2b045` + `52500ff`). **B7/B9 foram implementados e publicados na Fase 9**, depois das migrações E2E com `window.__socket` e da confirmação de `CLIENT_ORIGIN`; não repetir esse trabalho.
 - **D12 já está implementado** para salas em jogo (`Ver jogo` no lobby, incluindo password): apenas regressão; não alargar a salas em lobby sem decisão.
 - **B6 está implementado** desde a Fase 1 (`b75ccbf`): inteiro, gama e chaves inválidas de `groupIndex` são validadas antes do acesso.
 - **D4 foi cancelado pelo utilizador:** sem toasts novos nem announcements `aria-live`; mantém-se apenas o toast de link com `role="status"`. **D8 foi revertido em `a3ec7c7`** porque a intercetação de navegações partia o recolher das barras no iOS; `offline.html` foi apagado no mesmo commit. O `sw.js` atual só faz cache-first de `/assets/` e não interceta navegações. Não reintroduzir D4/D8 nem versionamento do SW sem nova decisão explícita.
-- **E10/room-sweep/timers:** `startCleanup()` já existe desde a Fase 0, mas `registerCleanupTask("room-sweep")` continua a ser executado no import em `roomManager.js:67` (e há registo semelhante no socket). Os mapas `turnTimers`, `flipFallbackTimers` e `disconnectTimers` em `socket/timers.js` não têm cleanup no reap. Qualquer alteração destes side effects ou mapas exige scope explicitamente aprovado; não está incluída por omissão na Fase 8.
-- **Previews atuais:** `b0f310a` removeu `preview-rounds`, `preview-rounds-fixed`, `preview-melds-scroll` e `preview-melds-5-3`. Na Fase 8, com aprovação explícita, foram removidos `client/preview.html` + `src/preview.jsx`, a entrada D1 (`preview-d1.html` + `src/preview-d1.jsx` + `styles/preview-d1.css` + input `previewD1`) e `public/diag-viewport.html`, `preview-announcements.html`, `preview-compact-landscape.html`, `preview-d2d3.html`, `preview-landscape-fix.html` e `preview-popup.html`; o build final só tem input `index`. O deploy foi verificado em 2026-12-31: essas URLs, as quatro previews anteriores, `preview-joker.html` e `offline.html` devolvem 404; `preview-chat.html` permanece intocável e com 200. Cada outra remoção exige inventário e aprovação explícita.
-- Achados sem aprovação — timer-map cleanup, SW versioning, privacidade da room list, performance CSS, zoom/tipografia/`pendingAction` e CI — não entram no scope sem decisão explícita.
+- **E10/room-sweep/timers:** `startCleanup()` já existe desde a Fase 0, mas `registerCleanupTask("room-sweep")` continua a ser executado no import de `server/src/rooms/roomManager.js:67`. O registo de `rate-bucket-cleanup` em `server/src/socket/gameSocket.js` ocorre dentro de `initGameSocketModules()`, não no import. Os mapas `turnTimers`, `flipFallbackTimers` e `disconnectTimers` em `server/src/socket/timers.js` não têm cleanup no reap. Qualquer alteração destes side effects ou mapas exige scope explicitamente aprovado; F10.2 é apenas uma proposta sujeita a decisão própria.
+- **Previews atuais:** `b0f310a` removeu `preview-rounds`, `preview-rounds-fixed`, `preview-melds-scroll` e `preview-melds-5-3`. Na Fase 8, com aprovação explícita, foram removidos `client/preview.html` + `src/preview.jsx`, a entrada D1 (`preview-d1.html` + `src/preview-d1.jsx` + `styles/preview-d1.css` + input `previewD1`) e `public/diag-viewport.html`, `preview-announcements.html`, `preview-compact-landscape.html`, `preview-d2d3.html`, `preview-landscape-fix.html` e `preview-popup.html`; o build final só tem input `index`. O deploy foi verificado em 2026-12-31: essas URLs, as quatro previews anteriores, `preview-joker.html` e `offline.html` devolvem 404; `preview-chat.html` permanece com 200 e intocável fora de F10.11 aprovado. Cada outra remoção exige inventário e aprovação explícita.
+- Achados sem aprovação — timer-map cleanup, SW versioning, privacidade da room list, performance CSS, zoom/tipografia/`pendingAction` e CI — não entram no scope sem decisão explícita. A inclusão desses temas em `FASE10_PLAN.md` é apenas uma proposta e não constitui aprovação.
 - **Fase 9 — release publicada e validada:** a matriz foi validada (Q1 A) e estão executados 20 migrados, 4 limpezas popup, 19 Dev, B7 e B9, com evidência nos Lotes 1–18 de `FASE9_E2E_MATRIX.md`. Q11 A e Q12 A registam as limitações residuais; Q21 A mantém o flip A/A2 fora e Q23 A mantém as exclusões. O push Q16 A publicou o código até `edad235`; as provas pós-deploy e o checklist manual 1–4 estão concluídos. Q18 B encerrou T11; Q19 A autorizou depois a publicação documental, sem novas alterações de código.
 
 A Render (free tier) dorme por inatividade: o 1.º pedido após dormir demora 30–60 s e as salas em memória perdem-se.
@@ -206,8 +227,9 @@ Scripts em `D:\Pessoal\tools\browser\` (inventário final pós-T10: **146 `.cjs`
 
 ## Ficheiros de referência
 
-- `IMPLEMENTATION_PLAN.md` — plano aprovado, backlog A1–G8, fases, gates e riscos.
-- `NEXT_SESSION_PROMPT.md` — prompt autónomo para a sessão de implementação.
+- `IMPLEMENTATION_PLAN.md` — plano aprovado original, backlog A1–G8, fases 0–9, gates e riscos.
+- `FASE10_PLAN.md` — proposta local de tratamento das pendências; não está aprovada nem iniciada.
+- `NEXT_SESSION_PROMPT.md` — prompt autónomo da proposta da Fase 10; começa por F10.0 e exige aprovação expressa por lote.
 - `FASE9_E2E_MATRIX.md` — matriz por script validada (Q1 A), executada nos Lotes 1–16 e commitada em `fc62fa9`; o Lote 17 regista o push de código, o pós-deploy e o checklist manual, e o Lote 18 regista as decisões Q18 B/Q19 A e o gate de publicação documental.
 - `TODO.md` — índice operacional do plano e histórico de decisões.
 - `DEPLOYMENT.md` — configuração Vercel/Render em detalhe.

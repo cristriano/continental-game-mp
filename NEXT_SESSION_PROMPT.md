@@ -1,148 +1,49 @@
-# Prompt autónomo — Fase 9
+# Prompt autónomo — Fase 10
 
-> **Estado atual T11 — release de código publicada e validada, 2027-01-01
-> (prevalece sobre os snapshots abaixo):** Q16 A autorizou o push dos seis
-> commits `f08dff5`, `6079883` (B7), `535582b` (B9), `fc62fa9`, `940252e` e
-> `edad235`; o push `29a9177..edad235` terminou com sucesso nesse release de
-> código. Produção serve
-> `index-CjwTsvy-.js` + `index-PNEeg89d.css`, sem `__socket`; o runtime confirmou
-> `typeof window.__socket === "undefined"` com a app online, Socket.IO real OK,
-> PWA 20/20 e CORS HTTP/polling/WebSocket verde (`POST_PUSH_CORS: ALL OK`).
-> Às 2027-01-01T21:35:28Z, `/health` devolveu 200 e `/api/rooms`
-> `{"rooms":[]}`; o agente não criou salas, bots ou jogos em produção.
-> O utilizador concluiu o checklist manual 1–4, incluindo
-> `window.__socket === undefined` a devolver `true` e a confirmação de que a app
-> continua funcional. **Decisões documentais:** Q17 A criou `53233ac` localmente;
-> Q18 B encerrou inicialmente T11 sem push; Q19 A autorizou depois um commit
-> corretor e a publicação de `53233ac` em conjunto com este commit. Antes do
-> commit corretor, HEAD era `53233ac88dc0789aa8f3d20916fedd7530924831` e
-> `origin/main` estava em
-> `edad235e981999ee42c0a5ae4857f7cadd9b2b3a`, com ahead = 1. O intervalo
-> autorizado por Q19 A contém dois commits: `53233ac` e este corretor; antes do
-> push, ahead = 2; depois, deve ser 0, confirmado com Git.
-> O push autorizado por Q19 A exige preflight fresco de Git/remote e `/api/rooms`;
-> o hash final e as provas pós-deploy devem ser verificados e registados na
-> sessão/Paseo, não presumidos neste texto. A Fase 9 permanece encerrada, sem
-> novo scope de código.
-> A evidência do código está no Lote 17 e as decisões documentais no Lote 18 de
-> `FASE9_E2E_MATRIX.md`; as limitações aceites e os itens diferidos continuam
-> fora do scope. Os registos históricos
-> abaixo preservam o estado da respetiva data.
-
-> **Snapshot histórico — correção Q15 A, 2027-01-01 (pré-push; superado pela
-> nota atual acima):** o utilizador confirmou `NODE_ENV=production` na Render e
-> `VITE_SERVER_URL=https://continental-game-mp.onrender.com` na Vercel,
-> preservando `CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`.
-> Neste estado local, `origin/main..HEAD` contém **seis commits**: `f08dff5`
-> (documentação anterior), `6079883` (B7), `535582b` (B9), `fc62fa9` (matriz),
-> `940252e` (documentação) e o commit de correção Q15 A que contém esta nota.
-> **Não houve push/deploy**; na última sonda read-only, produção continuava
-> pré-B7/B9 e `/api/rooms` estava vazio. T11 aguarda autorização explícita para
-> push/deploy, seguida de validação read-only, rollback se necessário e
-> checklist manual. Confirmar com `git rev-list --count origin/main..HEAD`
-> imediatamente antes do push. Referências abaixo a HEAD `f08dff5`, «por
-> commitar», «sem NODE_ENV», «VITE_SERVER_URL por confirmar», «matriz por
-> validar», «sem commits» ou ao prompt da Fase 8 como atual são snapshots
-> históricos, não o estado deste commit.
-
-> **Execução concluída em 2027-01-01:** a matriz foi validada (Q1 A) e a missão
-> foi executada por instruções explícitas: migrações, B7 `6079883`, B9 `535582b`
-> e regressões, com Q1–Q12 respondidas. Q16 A autorizou o push dos seis commits
-> até `edad235`; as validações read-only pós-deploy e o checklist manual 1–4
-> também estão concluídos. Este ficheiro preserva a missão, o scope e os gates
-> como registo histórico. **Não repetir migrações, edições B7/B9, push ou
-> checklist por omissão.** Q18 B encerrou T11; Q19 A autorizou depois a
-> publicação documental em tarefa separada. A evidência do código está no Lote 17
-> e as decisões documentais no Lote 18 de `FASE9_E2E_MATRIX.md`.
+> **Estado: proposta preparada localmente em 2027-01-01.** Este ficheiro substitui o prompt histórico da Fase 9. A Fase 9 está encerrada e publicada; não repetir migrações, B7/B9, release ou checklist manual.
+>
+> A Fase 10 ainda não foi validada nem iniciada. Este prompt autoriza apenas a preparação e a execução de **F10.0 — triagem e baseline**. Os lotes F10.1–F10.11 exigem aprovação explícita do utilizador, por lote, depois do relatório de triagem. Nenhum commit, push, deploy ou alteração de ambiente está autorizado por este ficheiro.
+>
+> Se existirem alterações locais desta proposta por commitar, preserva-as e pergunta antes de as misturar com outros commits.
 
 ## Missão
 
-Trabalha no projeto **Continental Multiplayer**, em
-`D:\Pessoal\projects\continental-game-mp` (`/d/Pessoal/projects/continental-game-mp`
-em Git Bash).
+Trabalha no projeto **Continental Multiplayer**, em `D:\Pessoal\projects\continental-game-mp` (`/d/Pessoal/projects/continental-game-mp` em Git Bash).
 
-Executa apenas a **Fase 9 — Segurança final e release**: migração dos testes
-E2E aprovados, B7 com o socket de debug apenas em desenvolvimento, B9 com CORS
-fail-closed incluindo WebSocket e preparação do release com rollback.
+Executa a **Fase 10 — Robustez, segurança e dívida técnica** conforme `FASE10_PLAN.md`, começando exclusivamente por **F10.0**. Faz a triagem, reproduz os achados em ambiente local seguro e apresenta um relatório com alcance, impacto, correção mínima e testes necessários.
 
-A ordem é obrigatória: **validação da matriz → baseline → pilotos e migrações
-→ B7 → pré-voo de ambiente e B9 → regressões → decisão de release**. Não
-comeces por alterar `client/src/socket.js` ou `server/src/server.js`.
+Depois de F10.0, para no gate de scope e pede aprovação expressa para cada lote. Só implementas F10.1–F10.11 se o utilizador os aprovar nessa sessão; não implementas a fase inteira por omissão. Flip A/A2 e expansão de D12 ficam fora desta missão; o chat G4 é o lote condicional F10.11.
 
-Não passes para além da Fase 9, a última das 10 fases do plano, nem para
-qualquer tema excluído. No fim apresenta o gate, os resultados reais, as
-decisões pendentes, a reestimativa e uma lista curta de testes manuais.
-
-> **Nota de execução atual:** a ordem obrigatória, o release T11, as validações
-> pós-deploy e o checklist manual já foram cumpridos. As instruções de baseline,
-> migração e release abaixo são o registo histórico do trabalho já feito; não
-> executar este prompt como uma nova implementação.
+No fim de cada lote aprovado, apresenta o gate, os resultados reais, as decisões pendentes, o estado exato de commits/deploy e uma lista curta de testes manuais específicos para eu fazer na app.
 
 ## 1. Lê primeiro e preserva o estado
 
 1. Lê integralmente:
    - `AGENTS.md`;
+   - `FASE10_PLAN.md`;
    - `IMPLEMENTATION_PLAN.md`;
    - `TODO.md`;
    - `NEXT_SESSION_PROMPT.md`;
-   - `FASE9_E2E_MATRIX.md`;
    - `README.md`;
    - `DEPLOYMENT.md`.
-2. Antes de editar cada alvo, lê igualmente o ficheiro inteiro, os testes que
-   o exercitam e os scripts E2E mencionados na matriz. Em particular, lê
-   `client/src/socket.js`, `client/package.json`, `client/vite.config.js`,
-   `server/src/server.js`, `server/package.json`, `server/.env.example` e os
-   testes de servidor relevantes.
-3. Executa e regista:
+2. Consulta `FASE9_E2E_MATRIX.md` apenas como registo histórico da Fase 9 e das suas limitações (`verify-portrait` nos Lotes 1 e 16, `hand-card × hand-timer` nos Lotes 12 e 16, `repro-melds-overlap` nos Lotes 13 e 16, double-click e diffs PNG no Lote 16); não reabres essa matriz nem repites as migrações. O inventário de baseline serve apenas para detetar desvios atuais. **Os IDs Q têm séries colidentes: usar descritor + Lote + data/commit, nunca um Qn isolado como autorização.**
+3. Antes de editar cada alvo, lê o ficheiro inteiro, os testes que o exercitam, os consumidores e os scripts E2E aplicáveis.
+4. Executa e regista:
 
    ```bash
    export PATH="$PATH:/c/Program Files/nodejs"
    git -C /d/Pessoal/projects/continental-game-mp status --short
    git -C /d/Pessoal/projects/continental-game-mp log --oneline -8
+   git -C /d/Pessoal/projects/continental-game-mp rev-list --count origin/main..HEAD
    ```
 
-4. No estado de referência deste prompt, o último commit de código da app
-   publicado é `29a9177`; `f08dff5` é um commit documental anterior, e B7/B9
-   estão nos commits locais `6079883`/`535582b`. A matriz e este prompt estão
-   commitados localmente. Não presumas que o repositório está limpo nem que
-   estes hashes continuam a ser o HEAD: confirma `git status` e
-   `git log origin/main..HEAD` antes de qualquer ação.
-5. Preserva sempre estes PDFs por rastrear e nunca os adiciones ao index do Git:
-   `Auditoria-Continental-MP.pdf`, `Avaliacao-Pendente-Completa.pdf` e
-   `Plano-Acao-Pendente.pdf`. Não adiciones ficheiros `Zone.Identifier` ao index.
-6. Se encontrares alterações inesperadas, preserva-as e pergunta antes de as
-   misturar com o trabalho. Não uses `git reset`, `git checkout --`, `git clean`,
-   force push nem reescrita de histórico.
-7. Não dependas de notas ou da área de trabalho de outra sessão. A matriz e os
-   documentos do repositório são a referência; confirma sempre o código e os
-   scripts atuais.
+5. No início do planeamento, HEAD e `origin/main` estavam em `cb790e5d056f2664edc6269f9316e92be581f5b3`. Não presumas que esse hash continua a ser o HEAD nem que o worktree está limpo: confirma com Git.
+6. Preserva sempre estes PDFs não rastreados e nunca os adiciones ao index: `Auditoria-Continental-MP.pdf`, `Avaliacao-Pendente-Completa.pdf` e `Plano-Acao-Pendente.pdf`. Não adiciones ficheiros `Zone.Identifier`.
+7. Se encontrares alterações inesperadas, preserva-as e pergunta antes de as misturar com o trabalho. Não uses `git reset`, `git checkout --`, `git clean`, force push, stash nem reescrita de histórico.
 
-## 2. Estado de referência e baseline obrigatória
+## 2. F10.0 — baseline obrigatória antes de editar
 
-Referências históricas, **não resultados desta sessão**:
-
-- código da app em `29a9177`;
-- última suite registada: **302/302 testes**;
-- último build registado: **78 módulos**;
-- PWA: **20/20** local e em produção;
-- soak da Fase 8: `F6_SOAK_GAMES=100`, **7/7**, 100 jogos, 700 rondas,
-  110 046 passos, 12 terminações pela cycle guard e 0 stalls;
-- inventário estático da preparação: **146 `.cjs`**, **42** com
-  `window.__socket`, 19 com `.onevent`, 16 com `.emit` e 15 com `.on(`;
-- produção: frontend `https://continental-game-mp.vercel.app` e backend
-  `https://continental-game-mp.onrender.com`.
-
-### 2.1 Validação antes da baseline
-
-Confirma nas mensagens e no registo do utilizador que a versão atual de
-`FASE9_E2E_MATRIX.md` foi validada. A preparação ou o envio deste prompt, por si
-sós, não provam essa validação. Se a matriz não estiver validada ou se faltarem
-alterações pedidas, apresenta-a e para; não executes a baseline, não migres
-scripts e não edites ficheiros.
-
-### 2.2 Baseline real
-
-Depois da validação, e antes da primeira edição, executa e regista a baseline:
+Executa e regista os resultados reais:
 
 ```bash
 export PATH="$PATH:/c/Program Files/nodejs"
@@ -151,248 +52,120 @@ cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run build
 cd /d/Pessoal/projects/continental-game-mp/server && F6_SOAK_GAMES=100 node --test tests/simulation.test.js
 ```
 
-Executa também o PWA local contra o build, com o preview em segundo plano e o
-teste em primeiro plano com timeout; para o preview no fim:
+Executa também o PWA local contra o build, nos dois processos separados seguintes.
+
+**Processo A — preview em segundo plano:**
 
 ```bash
 cd /d/Pessoal/projects/continental-game-mp/client && npm.cmd run preview -- --host 127.0.0.1
+```
+
+**Processo B — teste em primeiro plano, noutro processo depois de o preview estar pronto:**
+
+```bash
 timeout 120 node /d/Pessoal/tools/browser/pwa-test.cjs http://127.0.0.1:4173/
 ```
 
-Reconta o inventário E2E e compara **os conjuntos de nomes**, não apenas os
-totais, com `FASE9_E2E_MATRIX.md`. Se houver scripts novos, removidos ou com
-usos diferentes, atualiza a matriz e obtém nova validação antes de migrar.
+Lê a saída do processo A e para-o no fim.
 
-Existe um backup do repositório em
-`D:\Pessoal\projects\continental-game-mp-backups\2027-01-01T130551Z-pre-fase9-final`.
-Ele não preserva ambiente da Render/Vercel, salas em memória ou processos e não
-substitui a cópia dos scripts externos exigida abaixo.
+Reconta o inventário E2E em `D:\Pessoal\tools\browser`, comparando nomes e não apenas totais. Não edites scripts durante a baseline. Os valores **327/327**, **78 módulos**, soak **7/7** e PWA **20/20** são apenas a referência histórica da Fase 9.
 
-## 3. Regras que não podes violar
+Produção pode ser usada apenas para sondas read-only necessárias à triagem. Não cries salas, bots ou jogos em produção.
+
+## 3. F10.0 — triagem obrigatória
+
+Investiga e documenta cada um dos itens seguintes, sem corrigir código:
+
+1. **Achado novo por confirmar — `inviteToken`:** não é um bug confirmado. Parte do comentário em `server/src/engine/gameEngine.js:140`, da condição em `server/src/engine/gameEngine.js:188` e da emissão em `server/src/socket/shared.js:57-63`; lê `publicGameStateFor` e os caminhos de membership/leave/reconnect/takeover. Determina se um socket sem lugar mas não espetador pode receber `inviteToken` e se a fuga é alcançável/explorável. Usa apenas clientes e salas locais para provar comportamento; não uses produção.
+2. **WebSocket RST/`ECONNRESET`:** reproduz localmente com reset TCP abrupto real e compara com fecho gracioso. Identifica o handler em falta, a propagação do erro e o impacto no processo. Não faças testes destrutivos em produção.
+3. **`Permissions-Policy`:** identifica a origem dos avisos `private-state-token-issuance` e `private-state-token-redemption`; distingue header da plataforma de configuração da app. Não os associes a `window.__socket`.
+4. **`preview-dificuldade.html`:** na preparação, a pesquisa em `client/` não encontrou o ficheiro e `client/vite.config.js` só tem o input `index`. Confirma referências e conteúdo de `dist`; faz GET read-only só em produção para 200/404 antes de propor arquivamento ou remoção. Não uses o fallback SPA do `vite preview` como prova de existência.
+5. **Problemas registados:** confirma quais falhas ainda se reproduzem em `verify-portrait` a 390 px (Lotes 1 e 16); `hand-card × hand-timer` (Lotes 12 e 16); `repro-melds-overlap` nos viewports extremos (Lotes 13 e 16); double-click; `drag-anim-test.cjs` TEST 2; classes/ramos stale de `layout-test.cjs`, `melds-e2e.cjs` e `multiroom-test.cjs`; e os problemas de rank/banner. Regista comando, ambiente, viewport, evidência e Lote de origem; não alteres asserções.
+
+No relatório final de F10.0 usa uma tabela por achado com: evidência `ficheiro:linha`, alcançabilidade, impacto, lote proposto, correção mínima, testes de aceitação e decisão necessária. Se um item não se reproduzir, diz isso explicitamente e não o promovas a bug confirmado.
+
+## 4. Gate de scope depois de F10.0
+
+Apresenta o relatório e pede uma decisão concreta por lote:
+
+- F10.1 — `inviteToken`, WebSocket RST e `Permissions-Policy`, com subitens independentes;
+- F10.2 — timers, room-sweep e side effects de import;
+- F10.3 — semântica de Sair + reload versus reload acidental/reconnect;
+- F10.4 — scripts E2E externos e flakes;
+- F10.5 — correções visuais, zoom, tipografia e `pendingAction`;
+- F10.6 — service worker;
+- F10.7 — privacidade da room list;
+- F10.8 — performance CSS/E11;
+- F10.9 — CI;
+- F10.10 — cleanup de previews/E6;
+- F10.11 — chat G4, com desenho, preview e gates próprios.
+
+A ordem recomendada é `F10.0 → F10.1/F10.2/F10.3 → F10.4 → F10.5 → F10.6–F10.11 independentes`. Não consideres este prompt, o plano ou um «avança» genérico como aprovação de todos os lotes; pede os IDs exatos autorizados. As aprovações devem citar o lote F10 e o descritor; IDs Q históricos não são autorização.
+
+## 5. Execução apenas dos lotes aprovados
+
+Segue a secção correspondente de `FASE10_PLAN.md` e o respetivo gate. Em particular:
+
+- **F10.1:** não corrijas `inviteToken` sem prova de alcançabilidade; cobre sentado, espetador, socket sem lugar, leave/reconnect/takeover e rotação. RST é testado apenas localmente. A alteração de headers só avança se a origem for do projeto e tiver aprovação explícita.
+- **F10.2:** o inventário e a semântica de cleanup têm de ser aprovados antes de editar. Distingue o registo no import de `server/src/rooms/roomManager.js` do registo dentro de `initGameSocketModules()` em `server/src/socket/gameSocket.js`; prova ausência de timers após reap e ausência de ações em salas removidas/substituídas.
+- **F10.3:** saída explícita não pode causar auto-rejoin; reload acidental e reconnect legítimo devem continuar a funcionar. A flag em storage é apenas uma opção até decisão.
+- **F10.4:** antes de editar scripts externos, cria cópia datada de todos os `.cjs`/`.mjs` do topo, com SHA-256 e manifesto. Mantém asserções e executa antes/depois no mesmo ambiente. Inclui `drag-anim-test.cjs` TEST 2 e double-click; `multiroom-test.cjs` só depois de F10.3 fixar a semântica.
+- **F10.5:** mudanças visuais só depois de reprodução e preview aprovada; «Passo» a 28 px só se houver falha de toque reproduzida. A limitação de diffs PNG/nonce (Lote 16) não implica correção da app por omissão.
+- **F10.6–F10.10 (módulos base):** cada módulo só avança com desenho, evidência e autorização próprios; a rejeição de um não bloqueia os outros.
+- **F10.11:** lê integralmente `client/public/preview-chat.html` e confirma que `client/dist/preview-chat.html` é artefacto ignorado. Primeiro apresenta decisões de participantes, variante A/B/C, mensagens, retenção/reconnect, abuso e segurança, teclado/acessibilidade e limites G1/G2/G5–G8; obtém aprovação do desenho e da preview antes de qualquer código. Se a implementação for autorizada, segue os testes de membership, texto simples, rate limiting, isolamento, reconnect/reap, B7/B9, PWA e quatro clientes definidos no plano.
+
+Qualquer achado novo ou mudança de semântica não prevista volta ao utilizador antes de entrar no scope.
+
+## 6. Regras que não podes violar
 
 - Comunica em PT-PT, de forma concisa, sem emojis, e segue `AGENTS.md`.
-- Cria um run `paseo-progress` próprio para a Fase 9 e mantém tickets, stages,
-  atividades e ticker atualizados. Fecha-o apenas quando não houver trabalho
-  pendente nem perguntas abertas.
-- Usa `npm.cmd`, nunca `npm`, e exporta o PATH do Node em cada comando Git Bash.
-- Testes E2E correm em primeiro plano com `timeout`. Servidores e previews de
-  longa duração correm em processos em segundo plano, com saída lida e paragem
-  no fim.
+- Cria um run `paseo-progress` novo para a Fase 10; mantém tickets, stages, atividades e ticker atualizados e fecha-o só quando não houver trabalho nem perguntas abertas.
+- Em cada comando Git Bash: `export PATH="$PATH:/c/Program Files/nodejs"`; usa `npm.cmd`, nunca `npm`.
+- Testes E2E em primeiro plano com `timeout`; servidores/previews em processos em segundo plano, com saída lida e paragem no fim.
 - Chrome: `C:\Program Files\Google\Chrome\Application\chrome.exe`.
 - Puppeteer: `D:\Pessoal\tools\browser\node_modules\puppeteer-core`.
-- Scripts E2E: `D:\Pessoal\tools\browser\*.cjs`, fora do repositório.
-- Não reintroduzas HTML5 drag/drop, `ContraModal`, `CONTRA_MODE`, `PHASE.BOT`
-  ou o popup do contra removido. Mantém pointer events e o modo tap.
-- Não cries outro global público, opt-in de produção ou hook de teste na app
-  para contornar B7. Produção usa UI/DOM, eventos de rede/CDP ou cliente
-  Socket.IO próprio.
-- Não enfraqueças asserções, nem removas guardas válidas, para fazer um teste
-  passar. Uma expectativa desatualizada exige prova e decisão registada.
-- Não faças commit, push, deploy, alterações de ambiente ou testes destrutivos
-  sem autorização explícita nesse passo.
+- Scripts E2E: `D:\Pessoal\tools\browser`, fora do repositório.
+- Não reintroduzas HTML5 drag/drop, `ContraModal`, `CONTRA_MODE`, `PHASE.BOT`, o popup do contra, D4/D8 ou offline por omissão.
+- Não cries outro global público, opt-in de produção ou hook de teste para contornar B7.
+- Não enfraqueças asserções nem removas guards válidas para fazer um teste passar.
+- Não faças commit, push, deploy, alterações de ambiente, remoções ou testes destrutivos sem autorização explícita nesse passo.
 
-## 4. Matriz, cópia externa e pilotos
+## 7. Regressões comuns dos lotes aprovados
 
-### 4.1 Registar o âmbito validado
+Regista comandos e resultados reais, sem presumir números:
 
-Regista na matriz e no Paseo a resposta exata e a data da validação exigida na
-secção 2.1. Não a presumas. A proposta de preparação contém:
+- suite completa do servidor e build do cliente;
+- soak `F6_SOAK_GAMES=100` quando motor, bots ou timers forem tocados;
+- E2E afetados em foreground com timeout;
+- PWA local quando cliente ou SW forem tocados;
+- flip gate ativo, AFK, contra a 650 ms, reconnect e quatro clientes quando socket/timers forem tocados;
+- controlos B7/B9 e ligações Socket.IO reais quando essas áreas forem tocadas;
+- testes novos que reproduzam o problema e, quando aplicável, que falhem no comportamento antigo e passem depois da correção.
 
-- **20** scripts do handle para **Migrar**, dois deles também excluídos de
-  produção;
-- **19** scripts de injeção para manter apenas em **Dev**;
-- **3** scripts para **Arquivar**;
-- núcleo histórico reconciliado de **27**: 23 navegações HTTP, 2 de
-  `offline.html` e 2 popup-only;
-- **4** testes ativos com ramos popup para limpar: `flows-test.cjs`,
-  `drag-unified-test.cjs`, `drag-anim-test.cjs` e `ux-fixes-test.cjs`.
+Termina todos os processos que iniciaste. Não apresentes como executado qualquer teste que não tenhas corrido.
 
-Se a validação pelo utilizador alterar estes destinos, segue a versão validada
-e não a contagem acima.
+## 8. Mudanças visuais e previews
 
-### 4.2 Cópia dos scripts externos antes da primeira edição
+Mudanças visuais sujeitas a aprovação exigem preview temporária e autorização própria para a publicar. A resposta ao utilizador deve incluir o URL completo clicável da preview em produção. Só faz o commit final depois da aprovação; remove a preview depois, quando a remoção for autorizada.
 
-Os scripts estão fora do Git do projeto. Antes de os alterar, cria uma cópia
-datada fora do repositório e fora da pasta ativa com **todos** os `.cjs` e
-`.mjs` do topo, incluindo os históricos (146 `.cjs` e 4 `.mjs` na referência),
-mais inventário, hashes SHA-256 e `MANIFEST.md` com o caminho e instruções de
-recuperação. Verifica os hashes e compara uma extração de amostras com os
-originais. Não copies `node_modules`, capturas, segredos ou ficheiros de
-ambiente. Não apagues nem movas os originais como parte do backup.
+Não alteres `preview-chat.html` fora de F10.11 aprovado; qualquer variante do chat exige preview e URL completo para aprovação. Preserva drag por pointer events, melds 5/3, hooks E2E, viewports mainstream já limpos e as guards negativas de PWA/previews.
 
-### 4.3 Três pilotos e reestimativa
+## 9. Commits, documentação e release
 
-Escolhe e regista três pilotos representativos:
-
-1. uma limpeza simples de `leave_room`;
-2. uma migração que precise de cliente Socket.IO próprio ou asserções DTO;
-3. um teste **Dev** com injeção `.onevent`.
-
-Executa cada um antes e depois no mesmo ambiente, com `node --check` e evidência.
-Compara o esforço real com o intervalo inicial de **8–16 dias úteis** da matriz.
-Se for necessário mudar o intervalo ou o âmbito, apresenta o novo cálculo e
-aguarda uma decisão antes do lote restante.
-
-### 4.4 Executar apenas a disposição validada
-
-- **Migrar:** lê o script inteiro e um padrão de cliente próprio existente,
-  faz a menor alteração possível e prova o mesmo comportamento sem o handle da
-  página. Regista comando, ambiente, resultado e limitações.
-- **Dev:** usa `vite dev`, nunca `vite preview` ou produção, para os testes que
-  mantêm `.onevent`. Compara os mesmos estados, geometria e capturas.
-- **Arquivar:** retira do gate ativo e regista a justificação. Não apagues nem
-  movas ficheiros sem autorização própria.
-- **Excluir de produção:** corre apenas a versão local autorizada. Em particular,
-  `check-prod-lobby-pt.cjs` e `prod-hover-check.cjs` criam salas/jogos e não
-  podem ser executados em produção ao abrigo de Q13 A.
-- Nos históricos e anexos, preserva as guardas negativas de `pwa-test.cjs` e
-  `hover-test.cjs`. Não confundas o popup de password atual com o popup do
-  contra removido.
-- Na limpeza popup dos quatro testes ativos, remove apenas ramos mortos e
-  auxiliares dos dois modos; mantém as asserções úteis e o modo tap.
-
-Atualiza `FASE9_E2E_MATRIX.md` com o estado e a evidência de cada script e
-resume os resultados em `TODO.md`. Não marques como executado o que não correu.
-
-## 5. B7 — `window.__socket` apenas em desenvolvimento
-
-Só depois de as migrações exigidas pela matriz estarem concluídas e verdes:
-
-1. Altera `client/src/socket.js` para expor `window.__socket` somente quando
-   `import.meta.env.DEV` é verdadeiro. Não adiciones opt-in nem global
-   substituto. Preserva os exports `socket` e `SOCKET_URL` e atualiza o
-   comentário que atualmente diz que o handle é inofensivo em produção.
-2. Lembra-te de que `import.meta.env.DEV` é falso em `vite preview` e nos builds
-   de produção. Testes que ainda precisarem do handle usam `vite dev`.
-3. Executa build e verifica que `client/dist/assets` não contém `__socket`.
-   Num grep sem correspondências, o código de saída 1 é o resultado esperado;
-   não o confundas com falha do gate.
-4. Prova em runtime:
-   - em `vite dev`, o controlo positivo confirma que o handle existe e que o
-     socket liga;
-   - em `vite preview` e na produção, `typeof window.__socket === "undefined"`;
-   - a app continua a criar uma sala, ligar-se a ela e jogar normalmente nos
-     testes locais.
-5. Corre os E2E migrados e os testes **Dev** antes e depois. Qualquer dependência
-   restante do handle no ambiente previsto bloqueia B7.
-
-Não existe script `test` em `client/package.json`; regista explicitamente os
-controlos de build, bundle e runtime em vez de inventar um comando de suite.
-
-## 6. B9 — CORS fail-closed, HTTP, polling e WebSocket
-
-### 6.1 Pré-voo de ambiente — já executado (registo do gate original)
-
-Antes de alterar B9, pede ao utilizador a confirmação dos valores reais na
-Render:
-
-- `NODE_ENV=production`;
-- `CLIENT_ORIGIN`, incluindo qualquer domínio personalizado;
-- variáveis relevantes na Vercel, sem expor segredos nos logs.
-
-O pré-voo já foi executado: o utilizador confirmou `NODE_ENV=production`,
-`CLIENT_ORIGIN=https://continental-game-mp.vercel.app,https://localhost,capacitor://localhost`
-e `VITE_SERVER_URL=https://continental-game-mp.onrender.com`. Q18 B é apenas o
-registo histórico da origem presumida e não deve ser usado para repetir o
-pré-voo. `npm start` não define `NODE_ENV`; a env já foi definida pelo
-utilizador. Não alteres ambiente sem autorização própria.
-
-### 6.2 Implementação e testes locais
-
-Depois do pré-voo e da autorização para editar:
-
-1. Extrai `corsOrigin` de `server/src/server.js` para um módulo testável, sem
-   executar `listen` no import do módulo extraído.
-2. Mantém health checks e pedidos sem `Origin` permitidos. Em produção com
-   `CLIENT_ORIGIN` em falta, fecha o fallback atual que permite a origem.
-3. Devolve uma resposta **403 limpa** para origem errada; o 500 observado em
-   2026-12-31 é o comportamento antigo, não o objetivo.
-4. Cria `server/tests/cors.test.js` com origem permitida, origem errada, sem
-   `Origin`, env em falta em produção e localhost/LAN em desenvolvimento.
-5. Cobre Express/HTTP e Socket.IO em **polling e WebSocket**. Avalia
-   `allowRequest` e, se necessário, `io.use` com a mesma allowlist. Prova o
-   handshake real: um cabeçalho CORS correto não chega para demonstrar que
-   WebSocket foi validado.
-6. Executa a suite completa e os controlos positivos/negativos antes de
-   considerar B9 pronto para release.
-
-## 7. Regressões obrigatórias
-
-Regista comandos e resultados reais de:
-
-- suite do servidor, **302 + novos**, incluindo `cors.test.js`;
-- build do cliente;
-- soak `F6_SOAK_GAMES=100`;
-- todos os scripts migrados e **Dev** aplicáveis, com evidência por script;
-- flows, home, room-list, flip gate **ativo**, AFK, dificuldade, contra a
-  **650 ms**, drag unificado/anim/ghost, D12/spectate e PWA **20/20**;
-- um jogo local completo de quatro clientes, com as **sete rondas** e
-  `GAME_END`, repetido depois de B7/B9.
-
-No ambiente de teste de quatro clientes, distingue erros reais de rejeições por
-auto-play ou ligações persistentes. Qualquer `INVALID_ORDER` deve ser analisado
-com o histórico de transições e os logs do servidor; não o esconda nem o
-classifiques como esperado sem prova. No fim, termina os processos que iniciaste.
-
-Em produção, antes e depois de qualquer deploy autorizado, faz apenas verificações
-de leitura: assets e hashes, ausência de `__socket`, health, CORS, PWA e ligação
-Socket.IO. **Não cries salas, bots ou jogos em produção** sem nova autorização
-explícita nesse passo.
-
-## 8. Release e rollback — gate histórico executado por Q16 A
-
-> **Registo atual:** o push de código e as validações pós-deploy estão no Lote 17.
-> Q18 B encerrou T11 sem push; Q19 A autorizou depois a publicação de `53233ac`
-> com um commit corretor, condicionada a preflight fresco de Git/remote e
-> `/api/rooms` imediato. Nenhum rollback foi executado. Qualquer push posterior
-> exige nova autorização expressa.
-
-Antes de qualquer push, deploy ou alteração de ambiente, para e apresenta:
-
-1. commits e ficheiros exatos a publicar;
-2. valores de ambiente confirmados e quem os vai alterar;
-3. resultados do gate local;
-4. confirmação de que não existe um jogo ativo que possa perder salas;
-5. plano de rollback e verificações posteriores;
-6. pedido explícito de autorização para esse passo.
-
-A direção aprovada é env-primeiro, com código e ambiente ativos na mesma janela
-de release. As variáveis de ambiente da Render não estão no Git. O reinício ou
-a suspensão por inatividade da Render perde as salas em memória; agenda a
-janela fora de um jogo ativo.
-
-Documenta rollback de:
-
-- frontend: versão anterior publicada na Vercel;
-- backend: versão anterior publicada na Render **e variáveis de ambiente
-  anteriores**;
-- validação pós-rollback com uma ligação Socket.IO real e sondas de leitura.
-
-Reverter só o código B9 com a allowlist mantida nas variáveis de ambiente
-**não reabre origens**. Se uma origem legítima for bloqueada, corrige as
-variáveis de ambiente na Render; não presumas que uma reversão de código
-resolve.
-
-## 9. Commits e documentação
-
-- Commits somente com autorização explícita e separados por alvo: migrações/B7,
-  B9 e documentação não se misturam por omissão.
-- Os scripts externos não pertencem ao repositório; regista os hashes e a
-  evidência na matriz em vez de os adicionares ao Git do projeto.
-- Usa `git add` com caminhos explícitos e verifica:
+- Commits somente com autorização explícita e separados por lote/documentação. Pergunta antes de misturar as alterações locais desta proposta com trabalho novo.
+- Usa `git add` com caminhos explícitos e inspeciona:
 
   ```bash
   git diff --cached --name-only
   git diff --cached --name-only | grep -i zone
   ```
 
-  O grep sem correspondências é o resultado esperado. Nunca adiciones os três
-  PDFs ao index do Git.
+  O grep sem correspondências é o esperado. Verifica também que nenhum PDF entrou no staged.
 - Formato obrigatório:
 
   ```bash
   git commit -m "$(cat <<'EOF'
-  Fase 9: descrição concreta da mudança
+  Fase 10: descrição concreta do lote
 
   Generated by Mistral Vibe.
   Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
@@ -400,65 +173,45 @@ resolve.
   )"
   ```
 
-- Não faças push/deploy sem autorização explícita nesse momento; cada push
-  dispara deploy automático na Vercel e na Render.
+- Cada push para `main` dispara deploy automático na Vercel e na Render. Antes de qualquer push autorizado, verifica o intervalo exato, HEAD/remote, ficheiros staged e `/api/rooms` imediatamente antes; para se o remote mudou ou existirem salas ativas.
+- Depois de deploy autorizado, faz apenas validações read-only de assets, runtime, health, CORS, PWA e ligações Socket.IO reais. Não cries salas, bots ou jogos sem nova autorização.
+- Rollback é uma operação separada: deployment Vercel anterior; deployment Render anterior **e env anterior**; validação read-only e ligação Socket.IO real. Reverter só B9 não reabre origins com a allowlist mantida.
 
 ## 10. Exclusões expressas
 
-Ficam fora da Fase 9, salvo exceção expressa e documentada do utilizador:
+Ficam fora desta missão, salvo nova decisão expressa e prompt/scope próprio:
 
-- chat G4 e qualquer alteração a `preview-chat.html`;
 - Abordagem A/A2 do flip;
-- D4/D8, offline e versionamento do service worker;
-- room-sweep e cleanup dos mapas de timers;
-- expansão de D12, privacidade da room list e performance CSS;
-- zoom/tipografia/`pendingAction` e CI;
-- qualquer outra remoção ou refatorização não referida na matriz validada.
+- expansão de D12 a salas em lobby;
+- reativação dos 41 scripts A0;
+- toggle PT-PT/EN-US;
+- D16–D18, D1 proposta B, D4 e D8;
+- qualquer refactor, remoção ou achado novo não aprovado explicitamente.
 
-## 11. Gate final e entrega — cumprido; evidência nos Lotes 17–18
+A15 e G1/G2/G5–G8 continuam fora do scope genérico. No chat, qualquer exceção a estes IDs — incluindo teclado de escrita ou participantes/espetadores — só pode ser proposta e aprovada no gate de desenho de F10.11, com decisão expressa e scope próprio; este prompt não a concede.
 
-> **Fecho registado:** o gate local, o release, as sondas pós-deploy e o checklist
-> manual 1–4 estão concluídos. A lista abaixo preserva o checklist executado; não
-> o repetir. Q18 B encerrou T11; Q19 A autorizou depois a publicação documental
-> em tarefa separada, sem reabrir o scope de código.
+F10.11 inclui o chat no planeamento, mas só avança com desenho e implementação autorizados separadamente; não alterar `preview-chat.html` por omissão.
 
-Só considera o trabalho local pronto quando:
+F10.6 pode propor versionamento do SW apenas se aprovado; isso não reabre D8/offline nem permite intercetar navegações.
 
-- a baseline real e o inventário foram registados antes das edições;
-- a matriz foi validada e cada script tem disposição, prova e evidência;
-- o bundle e o runtime públicos não expõem `window.__socket`, com controlo
-  positivo em `vite dev`;
-- B9 tem `NODE_ENV` e `CLIENT_ORIGIN` confirmados e testes HTTP, polling e
-  WebSocket verdes;
-- suite, build, soak, E2E, PWA e o jogo local de quatro clientes passaram;
-- release e rollback estão documentados, sem push/deploy não autorizado;
-- a documentação reflete o estado real e não marca trabalho pendente como feito.
+## 11. Entrega e fecho
 
-Qualquer falha por resolver bloqueia o gate. Não a classifica como não
-bloqueante sem prova de pré-existência e uma decisão registada.
-
-Se o release ainda não tiver sido autorizado, diz que a implementação local
-terminou, mas que a Fase 9 **não está fechada nem publicada**.
-
-No fim apresenta:
+No fim de F10.0, apresenta:
 
 1. baseline e inventário reais;
-2. resultado por grupo da matriz e eventuais desvios aprovados;
-3. provas B7 de bundle/runtime e controlos de desenvolvimento e produção;
-4. matriz B9 de origens e ambientes, incluindo WebSocket;
-5. regressões, soak, PWA e quatro clientes com números e limitações;
-6. decisões pendentes, reestimativa e estado exato de commits/deploy;
-7. esta lista de verificação manual para o utilizador:
-   - em desktop e na PWA do telemóvel, abrir a app, criar uma sala com três bots
-     e testar compra de carta, descarte, toque e drag;
-   - recarregar e reconectar à mesma sala/lugar e rodar o telemóvel, sem lugar
-     duplicado nem erros;
-   - com quatro humanos, entrar na mesma sala e jogar pelo menos uma ronda
-     completa, verificando sincronização e fim da ronda;
-   - na consola de produção, confirmar que `typeof window.__socket` devolve
-     `"undefined"` enquanto a app continua a funcionar.
+2. tabela de triagem com evidência e alcançabilidade;
+3. lotes propostos, dependências e decisões necessárias;
+4. estado exato de Git/commit/push/deploy;
+5. pedido concreto de aprovação por IDs de lote.
 
-Declara explicitamente que não passaste para além da Fase 9, não implementaste chat
-nem flip A/A2, não alteraste D4/D8/SW, room-sweep/timers ou D12, não reintroduziste
-o popup, não fizeste limpeza não aprovada e não fizeste commit/push/deploy sem
-autorização.
+Se apenas F10.0 for executado, declara que a triagem terminou mas que **a implementação da Fase 10 não começou e a fase não está fechada**.
+
+No fim de cada lote aprovado, apresenta ainda:
+
+- ficheiros alterados e comportamento corrigido;
+- testes antes/depois e regressões com números reais;
+- limitações e decisões pendentes;
+- commits e deploy efetivamente autorizados/executados;
+- checklist manual curto e específico: o que abrir, o que verificar e em que viewport/dispositivo.
+
+Não passes para a Abordagem A/A2 do flip, para a expansão D12 ou para qualquer fase seguinte sem instrução explícita minha e um prompt próprio. O chat fica apenas em F10.11 aprovado.
