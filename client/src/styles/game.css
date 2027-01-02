@@ -1085,11 +1085,10 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 
 /* ============================================================
    F10.11 — Chat da sala (desenho aprovado, variante A).
-   Desktop largo (min-width 901px E min-height 501px): painel lateral de
-   310px que encolhe a mesa (margin-right na top-bar/felt/bottom).
-   Restantes ecras (mobile, tablet, landscape curto): gaveta inferior de
-   ~58% sobre a mesa. Fechado por omissao; o botao Chat (no lugar do antigo
-   «Regras») mostra o contador de nao lidas. aria-live so na lista (JSX).
+   Landscape (desktop, tablet, telemóvel): painel lateral que encolhe a
+   mesa. Portrait: gaveta inferior de ~58% sobre a mesa. Fechado por
+   omissao; o botao Chat (no lugar do antigo «Regras») mostra o contador
+   de nao lidas. aria-live so na lista (JSX).
    ============================================================ */
 .chat-unread {
   display: inline-grid; place-items: center;
@@ -1099,10 +1098,10 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
   font-size: 11px; font-weight: 900; line-height: 1;
 }
 .chat-panel {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 900;
+  position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 900;
   height: 58%;
   display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-  background: linear-gradient(180deg, var(--wood-0), var(--wood-3));
+  background: linear-gradient(180deg, var(--wood-0), var(--wood-1));
   border-top: 2px solid var(--metal-3);
   border-radius: var(--r-panel) var(--r-panel) 0 0;
   box-shadow: var(--shadow-deep);
@@ -1149,23 +1148,25 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .chat-send { min-width: 66px; min-height: 44px; }
 .chat-counter { padding: 0 12px 8px; text-align: right; font-size: 10px; color: var(--text-2); }
 
-/* Desktop/tablet largo: painel lateral que encolhe a mesa (variante A). */
-@media (min-width: 901px) and (min-height: 501px) {
+/* F10.11 fix (feedback do utilizador com screenshots): em QUALQUER landscape
+   (desktop, tablet, telemóvel) o chat abre na LATERAL, como no desktop; em
+   portrait é a gaveta inferior. A reserva de espaço é padding-right no
+   .game-root (box-sizing: border-box global): os filhos in-flow encolhem e o
+   .table-felt mantém o margin-inline: auto (table.css), centrado no espaço
+   restante. A abordagem anterior (margin-right nos filhos) partia essa
+   centragem e, em ecrãs 1000-1810px, sobrepunha o painel à mesa. */
+.game-root { --chat-w: min(310px, 38vw); }
+@media (orientation: landscape) {
   .chat-panel {
-    left: auto; top: 0; bottom: 0; width: 310px; height: auto; z-index: 30;
+    left: auto; right: env(safe-area-inset-right, 0px); top: 0; bottom: 0;
+    width: var(--chat-w); height: auto; z-index: 30;
     border-top: 0; border-left: 2px solid var(--metal-frame);
     border-radius: var(--r-panel) 0 0 0;
   }
-  .game-root.chat-open .top-bar,
-  .game-root.chat-open .table-felt,
-  .game-root.chat-open .table-bottom { margin-right: 310px; }
-  .game-root .top-bar,
-  .game-root .table-felt,
-  .game-root .table-bottom { transition: margin-right .2s ease; }
+  .game-root.chat-open { padding-right: calc(env(safe-area-inset-right, 0px) + var(--chat-w)); }
+  .game-root { transition: padding-right .2s ease; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-root .top-bar,
-  .game-root .table-felt,
-  .game-root .table-bottom { transition: none; }
+  .game-root { transition: none; }
 }
