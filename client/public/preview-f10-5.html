@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>F10.5 — Preview temporária de correções visuais (para aprovação)</title>
+<style>
+  :root { --bg:#03151a; --panel:#0e0e10; --line:#3d5a66; --text:#e6f4f5; --dim:#b8d4d8; --mut:#5a8a90; --acc:#7fd4d8; --warn:#fca5a5; --ok:#86efac; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 'Segoe UI', system-ui, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 24px; letter-spacing:.06em; color:var(--acc); margin: 0 0 4px; }
+  h2 { font-size: 19px; color:var(--acc); margin: 34px 0 10px; border-top: 1px solid var(--line); padding-top: 22px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; color: var(--text); }
+  p, li { color: var(--dim); }
+  .sub { color: var(--mut); font-size: 13px; }
+  .badge { display:inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing:.05em; text-transform: uppercase; }
+  .b-repro { background: rgba(252,165,165,.15); color: var(--warn); border:1px solid var(--warn); }
+  .b-ok { background: rgba(134,239,172,.12); color: var(--ok); border:1px solid var(--ok); }
+  .b-dec { background: rgba(127,212,216,.12); color: var(--acc); border:1px solid var(--acc); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
+  .evidence { display:flex; gap:14px; flex-wrap: wrap; margin: 10px 0; }
+  .evidence figure { margin:0; flex: 1 1 320px; }
+  .evidence img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; }
+  .evidence figcaption { font-size:12px; color:var(--mut); margin-top:5px; }
+  code, .mono { font-family: Consolas, monospace; font-size: 13px; color: var(--acc); }
+  pre { background:#010809; border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto; font-size:12.5px; color:var(--dim); }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; color: var(--dim); }
+  th { color: var(--text); background: rgba(127,212,216,.07); }
+  .rec { border-left: 4px solid var(--acc); padding: 8px 14px; background: rgba(127,212,216,.06); border-radius: 0 8px 8px 0; margin: 12px 0; }
+  .opt { border-left: 4px solid var(--line); padding: 8px 14px; margin: 8px 0; }
+  .footer { margin-top: 40px; color: var(--mut); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>F10.5 — Preview temporária de correções visuais</h1>
+  <p class="sub">Lote F10.5 (Fase 10) · preparada em 2027-01-02 · <b>para aprovação item a item</b> · esta página e as imagens em <span class="mono">/f10-5/</span> são temporárias e serão removidas no fim do lote, com autorização. Nada na app foi alterado ainda.</p>
+  <p class="sub">Método: cada item foi reproduzido/medido na app atual (pós-chat, HEAD <span class="mono">e54ebe9</span>) com sondas e screenshots; as propostas de CSS serão validadas com medições (flags de overlap → 0) antes de qualquer commit. Regras do lote: preview aprovada antes de editar; sem enfraquecer asserções; regressões drag/melds/contra + PWA 20/20 no fim.</p>
+
+  <h2>A · Lobby a 390px — botões em 2 linhas <span class="badge b-dec">decisão: app ou teste?</span></h2>
+  <div class="card">
+    <p><span class="badge b-repro">reproduzido</span> O <span class="mono">verify-portrait.cjs</span> falha a asserção «todos os botões na mesma linha» (spread &gt; 2px). Medição atual: top-bar com <b>113px de altura</b> (3 linhas), botões de <b>32px</b> em duas filas limpas (top=35 e top=71), <b>sem sobreposição nem corte</b>. Os 5 checks em jogo e os 3 de desktop <b>passam</b>.</p>
+    <div class="evidence">
+      <figure><img src="/f10-5/f10-5-lobby-390.jpg" alt="Lobby a 390px" /><figcaption>Lobby 390×844 atual: wrap limpo em 2 filas de botões (top-bar 113px). Nada cortado.</figcaption></figure>
+    </div>
+    <p>A top-bar tem <span class="mono">flex-wrap: wrap</span> por design. Com 6 botões + estado + título a 390px, «uma só linha» exigiria botões &lt; 24px — o que colidiria com o item D (alvos de toque) e com a legibilidade.</p>
+    <div class="opt"><b>Opção A1 (recomendada):</b> a app fica como está; atualiza-se a <b>asserção do teste</b> para «sem sobreposição/corte entre linhas» (com a prova acima). É uma mudança de expectativa de teste — precisa da tua aprovação explícita por ser uma asserção.</div>
+    <div class="opt"><b>Opção A2:</b> mudar a app para caber tudo numa linha a 390px (botões mais pequenos ou menu «…» para ações secundárias). Impacto: alvos de toque menores ou mais cliques; redesign da top-bar.</div>
+  </div>
+
+  <h2>B · Banner do flip sobre a top-bar <span class="badge b-repro">reproduzido em todos os viewports</span></h2>
+  <div class="card">
+    <p><b>Causa (CSS):</b> <span class="mono">.flip-overlay { position: fixed; top: calc(env(safe-area-inset-top) + 8px); z-index: 1300 }</span> — o banner está pino a 8px do topo do ecrã, <b>por cima</b> da top-bar (z 10–30). Medições: 734×283 → top-bar 40px, título do banner em 17–28px e legenda em 32–47px (dentro/sobre a top-bar); 390×844 → top-bar <b>77px</b>, banner em 17–84px; 640×400 (zoom 200%) → tapa Chat/Link/Sair.</p>
+    <div class="evidence">
+      <figure><img src="/f10-5/f10-5-flip-734x283.jpg" alt="Banner do flip a 734x283" /><figcaption>734×283: o banner tapa o centro da top-bar (Pontos/Log ficam escondidos) e a placa do Bot 3.</figcaption></figure>
+      <figure><img src="/f10-5/f10-5-flip-390x844.jpg" alt="Banner do flip a 390x844" /><figcaption>390×844: top-bar de 77px; o banner sobrepõe as duas filas.</figcaption></figure>
+    </div>
+    <div class="rec"><b>Proposta B (recomendada):</b> posicionar o banner <b>abaixo da top-bar</b> com uma variável CSS <span class="mono">--topbar-h</span> medida por <span class="mono">ResizeObserver</span> na top-bar (1 efeito no App.jsx) + <span class="mono">.flip-overlay { top: calc(var(--topbar-h, 56px) + 8px) }</span>. Robusto em qualquer wrap (40px, 56px, 77px, 113px). Alternativa só-CSS (centrar o banner verticalmente na área do jogo) fica mais longe das cartas animadas — menos clara.</div>
+    <p class="sub">Validação antes de implementar: injeção da variante em runtime + screenshots antes/depois nos 3 viewports + flip-gate-test verde.</p>
+  </div>
+
+  <h2>C · Sobreposiciones de melds em viewports extremos <span class="badge b-repro">reproduzido (igual a F10.0)</span></h2>
+  <div class="card">
+    <p>Flags de sobreposição medidas (estado injetado com melds abertas em todos os lugares):</p>
+    <table>
+      <tr><th>Viewport</th><th>Flags atual</th><th>Nota</th></tr>
+      <tr><td>667×375 (iPhone SE)</td><td class="mono">actionsVsHandCards</td><td>barra de ações cola às cartas da mão</td></tr>
+      <tr><td>734×283 (Android)</td><td class="mono">meVsPiles, pilesVsActions, actionsVsHandCards, pileElsVsMe</td><td>melds do «eu» tapam o monte/descarte; sem altura vertical suficiente</td></tr>
+      <tr><td>1540×668 (desktop)</td><td class="mono">topVsPiles, leftVsSeatLeft, rightVsSeatRight</td><td>stacks dos lugares laterais sobre as próprias melds; hint «Pega numa carta» sobre as melds do topo; mão destacada no fundo com vazio ao meio</td></tr>
+      <tr><td>844×390, 932×430, 852×393, 1280×720</td><td><b>CLEAN</b></td><td>referência — não podem regredir</td></tr>
+    </table>
+    <div class="evidence">
+      <figure><img src="/f10-5/melds-667x375.jpg" alt="Melds a 667x375" /><figcaption>667×375: barra de ações colada às cartas da mão (actionsVsHandCards).</figcaption></figure>
+      <figure><img src="/f10-5/melds-734x283.jpg" alt="Melds a 734x283" /><figcaption>734×283: a SEQ do centro tapa o descarte (o «2» espreita por baixo); ações coladas à mão.</figcaption></figure>
+      <figure><img src="/f10-5/melds-1540x668.jpg" alt="Melds a 1540x668" /><figcaption>1540×668: stack do Bruno sobre o próprio TRIO; hint sobre as melds do topo; mão destacada no fundo.</figcaption></figure>
+      <figure><img src="/f10-5/melds-844x390-clean.jpg" alt="Referência limpa 844x390" /><figcaption>844×390 (referência CLEAN): layout equilibrado — é o padrão a preservar.</figcaption></figure>
+    </div>
+    <div class="rec"><b>Proposta C:</b> iterar variantes de CSS na sonda <span class="mono">repro-melds-overlap.cjs</span> (mecanismo <span class="mono">FIX_VARIANT</span> já existente) até as flags irem a <b>0 nos 3 viewports</b> sem regredir os 4 limpos; só depois transpor o CSS vencedor para a app. Direções prováveis: no modo landscape curto (altura &lt; 500px) compactar a faixa inferior (melds-do-eu + ações + mão) e reposicionar as pilhas; no tier desktop alto, afastas as zonas das melds laterais dos stacks dos lugares e libertar a zona do hint. <b>Pedido de scope:</b> 734×283 é um rácio extremo (2.6:1) — queres que o corrigamos até 0 flags, ou aceitas como limite documentado? O 1540×668 é um desktop comum e deve ficar limpo.</div>
+  </div>
+
+  <h2>D · Alvos de toque &lt; 44px a 390px <span class="badge b-dec">decisão de produto/a11y</span></h2>
+  <div class="card">
+    <p><span class="badge b-repro">medido (axe, F10.4)</span> Alvos &lt; 44px em 390×844: <b>home 7, lobby 8, mesa 10</b> — maioritariamente botões da top-bar e do lobby com <b>25–32px</b> de altura (ex.: <span class="mono">btn.accent 74×25</span>, <span class="mono">bot-difficulty-trigger 72×25</span>).</p>
+    <p><b>Contexto normativo:</b> WCAG 2.2 AA (alvo mínimo 24×24) <b>já é cumprido</b> (mínimo atual 25px). Os 44px são a meta D3 da Fase 7 / WCAG 2.5.5 (AAA). O plano F10.5 só manda avaliar «Passo» a 28px <b>se houver falha de toque reproduzida</b> — não há nenhuma reportada.</p>
+    <div class="opt"><b>Opção D1 (recomendada):</b> garantir <b>44px</b> nos botões de ação principais do jogo (<span class="mono">.hand-actions .btn</span> — há espaço) e no lobby principal; manter a top-bar compacta (≥24px, AA) documentando a opção. Impacto mínimo no layout.</div>
+    <div class="opt"><b>Opção D2:</b> 44px em <b>todos</b> os <span class="mono">.btn</span> — a top-bar a 390px cresceria de 113px para ~150px+ (mais wrap); coherente com A2 se escolheres redesenhar a top-bar.</div>
+    <div class="opt"><b>Opção D3:</b> não alterar (AA já cumprido; sem falhas de toque reportadas) — regista-se a decisão.</div>
+  </div>
+
+  <h2>E · Itens verificados SEM reprodução — proposta de nenhuma ação <span class="badge b-ok">com prova</span></h2>
+  <div class="card">
+    <table>
+      <tr><th>Item</th><th>Evidência atual</th><th>Proposta</th></tr>
+      <tr><td>Rank «10» em tiras de melds</td><td class="mono">stripW 30–32px vs rankW 16.7–20.3px; rankUnderNextCard=false; rankClippedByOverflow=false (3 viewports)</td><td>Sem ação — cabe e não clippe.</td></tr>
+      <tr><td>hand-card × hand-timer</td><td class="mono">verify-portrait em jogo: PASS (timer abaixo da contagem, wrapper em coluna, Abrir na linha de Sequência)</td><td>Sem ação.</td></tr>
+      <tr><td>«Passo» a 24px</td><td>Sem falha de toque reproduzida em dispositivo</td><td>Sem ação (regra do plano).</td></tr>
+      <tr><td>Zoom 200%</td><td class="mono">640×400 (=200% de 1280×800): scrollW=640=vw, scrollH=400=vh, sem overflow horizontal/vertical, em lobby e em jogo</td><td>Sem ação de layout. (O banner do item B também aparece aqui — fica resolvido com B.)</td></tr>
+    </table>
+    <div class="evidence">
+      <figure><img src="/f10-5/f10-5-zoom200-game.jpg" alt="Zoom 200% em jogo" /><figcaption>640×400 (zoom 200%): sem overflow; só o bug do banner (item B) é visível.</figcaption></figure>
+    </div>
+  </div>
+
+  <h2>Como decidires</h2>
+  <div class="card">
+    <p>Responde por item, por exemplo: <span class="mono">«A: A1 · B: aprova · C: aprova só 1540×668 e 667×375, 734×283 fica como limite · D: D1 · E: ok»</span>.</p>
+    <p class="sub">Só implemento os itens aprobados. Para B e C apresento medições antes/depois (flags e screenshots) antes do commit; para A, a mudança é no teste e fica documentada com a prova acima. No fim do lote: regressões completas (suite, build, soak se motor tocado, E2E afetados, PWA 20/20) e remoção desta preview com autorização.</p>
+  </div>
+
+  <p class="footer">F10.5 · preview temporária · imagens servidas de <span class="mono">client/public/f10-5/</span> (untracked, temporárias) · gerar em 2027-01-02 · app intocada (HEAD e54ebe9).</p>
+</div>
+</body>
+</html>
