@@ -123,6 +123,11 @@ export function createEmptyGame(roomCode) {
     botSigCount: 0,
     players: [makeSeat("seat1"), makeSeat("seat2"), makeSeat("seat3"), makeSeat("seat4")],
     spectators: new Set(), // socketIds of non-playing observers
+    // F10.11 (approved design): chat state lives on the game object — monotonic
+    // seq + capped message list (cap enforced in socket/chat.js). Dies with the
+    // room reap; no timers, no separate maps.
+    chatSeq: 0,
+    chatMessages: [],
   };
 }
 
@@ -191,6 +196,11 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     // the token bypasses the room password on join_room, so leaking it to a
     // limbo socket would defeat invite rotation (B5).
     inviteToken: viewer ? game.inviteToken : undefined,
+    // F10.11 (approved design): chat seq + history (cap enforced at append
+    // time) ONLY for seated viewers — same viewer-gating as inviteToken
+    // (F10.1-a). Spectators and seat-less sockets never receive chat.
+    chatSeq: viewer ? (game.chatSeq || 0) : undefined,
+    chatMessages: viewer ? (game.chatMessages || []) : undefined,
     serverNow: Date.now(),
     viewerSeatId: viewer?.id || null,
     spectator,

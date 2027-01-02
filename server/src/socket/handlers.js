@@ -53,6 +53,7 @@ import {
   RL_SPECTATE,
   RL_INVITE,
 } from "./shared.js";
+import { registerChatSocket } from "./chat.js";
 
 // Emit the changed games of the rooms a socket left (see leaveOtherRooms),
 // rescheduling takeover timers and resuming bots there.
@@ -67,6 +68,8 @@ function emitDepartedRooms(io, changed, ctx) {
 export function registerHandlers(io, ctx) {
   io.on("connection", socket => {
     const ip = () => clientIp(socket);
+    // F10.11 (approved design): chat_send handler (seated humans only).
+    registerChatSocket(socket, io);
 
     socket.on("create_room", ({ name, password } = {}, ack) => {
       try {

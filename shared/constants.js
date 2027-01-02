@@ -61,3 +61,9 @@ export const SUIT_ORDER = {"♠":0,"♥":1,"♦":2,"♣":3};
 export const BOT_DIFFICULTIES = ["easy", "medium", "hard"];
 export const BOT_DIFFICULTY_DEFAULT = "medium";
 export const BOT_DIFFICULTY_LABELS = { easy: "Fácil", medium: "Médio", hard: "Difícil" };
+
+// F10.11 (Fase 10, approved design): chat limits — single source of truth for
+// BOTH sides. MAX_LEN per message (after trim), CAP messages kept per room
+// (oldest dropped). The rate limit value lives server-side (RL_CHAT in
+// socket/chat.js) because only the server enforces it.
+export const CHAT_LIMITS = { MAX_LEN: 200, CAP: 50 };

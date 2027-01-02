@@ -14,6 +14,7 @@ import { RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal, ConfirmLeaveMo
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
 import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
+import { ChatPanel } from "./ui/ChatPanel.jsx";
 import { useTimeouts } from "./hooks/useTimeouts.js";
 import { useSession } from "./hooks/useSession.js";
 import { useRoomList } from "./hooks/useRoomList.js";
@@ -22,6 +23,7 @@ import { useFlights } from "./hooks/useFlights.js";
 import { useAnimations } from "./hooks/useAnimations.js";
 import { useSelectors } from "./hooks/useSelectors.js";
 import { useDrag } from "./hooks/useDrag.js";
+import { useChat } from "./hooks/useChat.js";
 import "./styles/theme.css";
 import "./styles/ui.css";
 import "./styles/table.css";
@@ -329,6 +331,11 @@ export default function App() {
   const me = game?.players?.find(p => p.id === viewerSeatId);
   // B5 V2: only seated humans may rotate the invite token (the server enforces this too).
   const canRotateInvite = !!me && me.type === "human" && !game?.spectator;
+  // F10.11 (approved design): chat only for seated humans, in the lobby AND
+  // in-game; spectators never see the button nor receive messages.
+  const canChat = !!me && me.type === "human" && !game?.spectator;
+  const chatButtonRef = useRef(null);
+  const chat = useChat({ code, game, seatId: viewerSeatId, active: canChat && !!code });
   const round = ROUNDS[game?.roundIndex || 0];
   const topDiscard = game?.discardTop;
   const isMyTurn = game?.turn === viewerSeatId;
@@ -486,7 +493,7 @@ export default function App() {
         : waitHint;
 
   return (
-    <div className={`game-root${me?.meldedGroups?.length ? " has-my-melds" : ""}`} data-phase={game?.phase || ""} data-contra-decider={inContraWindow && contraIsDecider ? "true" : "false"} data-contra-role={inContraWindow && contraIsDecider ? (contraIsPending ? "pending" : "other") : ""}>
+    <div className={`game-root${me?.meldedGroups?.length ? " has-my-melds" : ""}${chat.open ? " chat-open" : ""}`} data-phase={game?.phase || ""} data-chat-open={chat.open ? "true" : "false"} data-chat-unread={chat.unread} data-contra-decider={inContraWindow && contraIsDecider ? "true" : "false"} data-contra-role={inContraWindow && contraIsDecider ? (contraIsPending ? "pending" : "other") : ""}>
       <div className="top-bar">
         <span className="title">CONTINENTAL</span>
         <span className="round-info">{inLobby ? `Sala ${game.roomCode}` : `${round.label} · ${round.goalPT} · ${round.cards} cartas`}</span>
@@ -496,7 +503,11 @@ export default function App() {
           <span className="net-status"><span className={connected ? "net-dot ok" : "net-dot bad"} />{connected ? "online" : "offline"}</span>
           {!inLobby && <button className="btn" onClick={() => setShowBoard(v => !v)}>Pontos</button>}
           {!inLobby && <button className="btn" onClick={() => setShowLog(v => !v)}>Log</button>}
-          {!inLobby && <button className="btn" onClick={() => setShowRules(v => !v)}>Regras</button>}
+          {canChat && (
+            <button className="btn" ref={chatButtonRef} onClick={() => chat.setOpen((v) => !v)} aria-expanded={chat.open} aria-controls="chat-panel">
+              Chat{chat.unread > 0 && <span className="chat-unread">{chat.unread}</span>}
+            </button>
+          )}
           <button className="btn" onClick={copyInviteLink}>Link</button>
           {fsSupported && (
             <button
@@ -709,6 +720,16 @@ export default function App() {
       <RoundEndModalNew game={game} meId={viewerSeatId} onNextRound={() => action("nextRound")} />
       {showBoard && <ScoreboardModal game={game} meId={viewerSeatId} onClose={() => setShowBoard(false)} />}
       {showLog && <LogPanel log={game.log || []} onClose={() => setShowLog(false)} />}
+      {chat.open && canChat && (
+        <ChatPanel
+          onClose={() => chat.setOpen(false)}
+          messages={chat.messages}
+          seatId={viewerSeatId}
+          onSend={chat.send}
+          sendError={chat.sendError}
+          openerRef={chatButtonRef}
+        />
+      )}
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
       {confirmLeave && (
         <ConfirmLeaveModal

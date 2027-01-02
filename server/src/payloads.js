@@ -5,6 +5,7 @@
 // engine — schemas here only guard transport shape, not game rules.
 
 import { GameError, ERR } from "./errors.js";
+import { CHAT_LIMITS } from "../../shared/constants.js";
 
 function fail(message) {
   throw new GameError(ERR.INVALID_PAYLOAD, message);
@@ -74,4 +75,15 @@ export function validatePassword(password) {
 export function validateToken(token, label = "Token") {
   if (token !== undefined && token !== null && !isStr(token)) fail(`${label} inválido`);
   if (isStr(token) && token.length > 64) fail(`${label} inválido`);
+}
+
+// F10.11 (Fase 10, approved design): chat text — string, trimmed, 1..MAX_LEN
+// characters. Content is stored and rendered as PLAIN TEXT on both sides (no
+// HTML/Markdown processing anywhere); Unicode is accepted.
+export function validateChatText(text) {
+  if (!isStr(text)) fail("Mensagem inválida");
+  const trimmed = text.trim();
+  if (!trimmed) fail("Mensagem vazia");
+  if (trimmed.length > CHAT_LIMITS.MAX_LEN) fail(`Mensagem demasiado longa (máx. ${CHAT_LIMITS.MAX_LEN} caracteres)`);
+  return trimmed;
 }
