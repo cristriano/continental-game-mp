@@ -91,6 +91,26 @@ describe("F5 — spectator public state", () => {
     assert.ok(bobView.cardCount > 0, "other card counts visible");
   });
 
+  // F10.1-a (Fase 10, approved): a socket that lost its seat (C7 timeout
+  // conversion or reconnect-grace takeover clears seat.socketId) stays in the
+  // Socket.IO room and keeps receiving game_state with spectator=false. The
+  // invite token must NOT reach such seat-less sockets — it bypasses the room
+  // password on join_room, and invite rotation must be able to evict them.
+  test("seat-less non-spectator socket (post-takeover limbo) receives no invite token", () => {
+    const { game, a } = inProgressGame();
+    // Simulate convertHumanToBot: seat becomes a bot and clears socketId,
+    // while the socket remains connected and inside the room (limbo).
+    const seat = game.players.find(p => p.id === a.id);
+    seat.type = "bot";
+    seat.socketId = null;
+    const pub = publicGameStateFor(game, "socket-a", { spectator: false });
+    assert.equal(pub.viewerSeatId, null, "limbo socket has no viewer seat");
+    assert.equal(pub.spectator, false, "limbo socket is not flagged as spectator");
+    assert.equal(pub.inviteToken, undefined, "seat-less sockets never receive the invite token");
+    const serialized = JSON.stringify(pub);
+    assert.ok(!serialized.includes("super-secret-token"), "token absent from the serialized DTO");
+  });
+
   test("spectator count is exposed and tracks the spectators set", () => {
     const { code, game } = createRoom("spec-host-sock", "Host");
     game.phase = PHASE.DRAW; // in-game so spectate is meaningful

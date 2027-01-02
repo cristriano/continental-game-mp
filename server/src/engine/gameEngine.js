@@ -185,7 +185,12 @@ export function publicGameStateFor(game, socketId, { spectator = false } = {}) {
     turnEndsAt: game.turnEndsAt ?? null,
     turnTimeoutMs: game.turnTimeoutMs ?? null,
     botDifficulty: game.botDifficulty || BOT_DIFFICULTY_DEFAULT, // G3: lobby selector state
-    inviteToken: spectator ? undefined : game.inviteToken,
+    // F10.1-a (Fase 10, approved): the token goes ONLY to sockets that
+    // currently hold a seat (viewer), never to spectators and never to
+    // seat-less sockets that remain in the room after a takeover (limbo) —
+    // the token bypasses the room password on join_room, so leaking it to a
+    // limbo socket would defeat invite rotation (B5).
+    inviteToken: viewer ? game.inviteToken : undefined,
     serverNow: Date.now(),
     viewerSeatId: viewer?.id || null,
     spectator,
