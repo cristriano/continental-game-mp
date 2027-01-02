@@ -10,7 +10,7 @@ import { CenterPiles } from "./ui/CenterPiles.jsx";
 import { Hand } from "./ui/Hand.jsx";
 import { Melds } from "./ui/Melds.jsx";
 import { NewLobby } from "./ui/NewLobby.jsx";
-import { RoundEndModalNew, ScoreboardModal, LogPanel, RulesModal, ConfirmLeaveModal } from "./ui/GameModals.jsx";
+import { RoundEndModalNew, ScoreboardModal, LogPanel, ConfirmLeaveModal } from "./ui/GameModals.jsx";
 import { OpeningFlipOverlay } from "./ui/OpeningFlipOverlay.jsx";
 import { SeatTakenOverModal } from "./ui/SeatTakenOverModal.jsx";
 import { BotDifficultySelect } from "./ui/BotDifficultySelect.jsx";
@@ -57,7 +57,6 @@ export default function App() {
   const { rooms, roomsLoading } = useRoomList(game);
   const [showBoard, setShowBoard] = useState(false);
   const [showLog, setShowLog] = useState(false);
-  const [showRules, setShowRules] = useState(false);
   // D13 (Fase 7): confirmação antes de sair a meio do jogo (no lobby e como
   // espetador o «Sair» sai diretamente, sem modal).
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -730,7 +729,6 @@ export default function App() {
           openerRef={chatButtonRef}
         />
       )}
-      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
       {confirmLeave && (
         <ConfirmLeaveModal
           onCancel={() => setConfirmLeave(false)}
