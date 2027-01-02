@@ -1148,13 +1148,20 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
 .chat-send { min-width: 66px; min-height: 44px; }
 .chat-counter { padding: 0 12px 8px; text-align: right; font-size: 10px; color: var(--text-2); }
 
-/* F10.11 fix (feedback do utilizador com screenshots): em QUALQUER landscape
-   (desktop, tablet, telemóvel) o chat abre na LATERAL, como no desktop; em
-   portrait é a gaveta inferior. A reserva de espaço é padding-right no
-   .game-root (box-sizing: border-box global): os filhos in-flow encolhem e o
-   .table-felt mantém o margin-inline: auto (table.css), centrado no espaço
-   restante. A abordagem anterior (margin-right nos filhos) partia essa
-   centragem e, em ecrãs 1000-1810px, sobrepunha o painel à mesa. */
+/* F10.11 fix 2 (feedback do utilizador com screenshots, ecrã ultrawide): em
+   QUALQUER landscape o chat abre na LATERAL; em portrait é a gaveta inferior.
+   A mesa só encolhe (padding-right no .game-root, border-box) quando a margem
+   lateral vazia é MENOR que o painel — senão o painel sobreporia a mesa.
+   Em ecrãs muito largos a margem vazia absorve o painel: a mesa NÃO se mexe
+   e o painel abre por cima do vazio à direita. Limiares por tier:
+   - altura >= 501px: mesa com max-width 1500px (>=1400px) ou 1100px
+     (1000-1399px) ou largura total (<1000px) → margem >= 310px só com
+     largura >= 2120px (1500 + 2*310);
+   - altura < 501px (modo grid): mesa com max-width 720px → margem >= 310px
+     com largura >= 1340px (720 + 2*310); aí a top-bar tem padding fixo e
+     reserva a faixa do painel para os botões não ficarem cobertos (no tier
+     de altura >= 501px a própria top-bar já tem padding-inline calculado
+     que a protege). */
 .game-root { --chat-w: min(310px, 38vw); }
 @media (orientation: landscape) {
   .chat-panel {
@@ -1163,8 +1170,18 @@ body.touch-dragging { cursor: grabbing; user-select: none; }
     border-top: 0; border-left: 2px solid var(--metal-frame);
     border-radius: var(--r-panel) 0 0 0;
   }
-  .game-root.chat-open { padding-right: calc(env(safe-area-inset-right, 0px) + var(--chat-w)); }
   .game-root { transition: padding-right .2s ease; }
+}
+/* Reserva: margem vazia insuficiente para o painel. */
+@media (orientation: landscape) and (min-height: 501px) and (max-width: 2119px) {
+  .game-root.chat-open { padding-right: calc(env(safe-area-inset-right, 0px) + var(--chat-w)); }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1339px) {
+  .game-root.chat-open { padding-right: calc(env(safe-area-inset-right, 0px) + var(--chat-w)); }
+}
+/* Sem reserva: a mesa fica parada; no modo grid a top-bar reserva a faixa. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 1340px) {
+  .game-root.chat-open .top-bar { padding-right: calc(env(safe-area-inset-right, 0px) + var(--chat-w)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
