@@ -12,6 +12,7 @@
 // initGameSocketModules(), called by registerGameSocket() (server.js) or
 // directly by tests that need them (cleanup.test.js).
 import { registerCleanupTask } from "../cleanup.js";
+import { setOnRoomReaped } from "../rooms/roomManager.js";
 import {
   emitRoom,
   leaveOtherRooms,
@@ -70,7 +71,22 @@ export function initGameSocketModules() {
 
 export function registerGameSocket(io) {
   initGameSocketModules();
+  // F10.2 (Fase 10, approved): when a room is reaped, clear its timer maps and
+  // make stale sockets leave the adapter room BEFORE the room is deleted —
+  // otherwise they would keep receiving a future room reusing the same code.
+  setOnRoomReaped((code) => {
+    ctx.cleanupRoomTimers(code);
+    io.in(code).socketsLeave(code);
+  });
   registerHandlers(io, ctx);
+}
+
+// Test hook (F10.2): exposes the shared context so reap-cleanup tests can
+// inspect the per-room timer maps. Builds the context lazily, like
+// setFlipGateForTests.
+export function __getCtxForTests() {
+  if (!ctx) buildContext();
+  return ctx;
 }
 
 // Test hook (kept exported from the entry, as before E7). Builds the context

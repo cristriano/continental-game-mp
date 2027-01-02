@@ -3,6 +3,7 @@
 
 export function makeFakeIo() {
   const rooms = new Map(); // roomCode -> Set(socketId)
+  const socketsById = new Map(); // socketId -> fake socket (for socketsLeave)
   const connectionHandlers = [];
   const emitted = []; // { socketId, event, payload }
   const io = {
@@ -11,9 +12,27 @@ export function makeFakeIo() {
     to(socketId) {
       return { emit: (event, payload) => emitted.push({ socketId, event, payload }) };
     },
+    // F10.2: minimal io.in(code).socketsLeave(code) — mirrors the real
+    // Socket.IO broadcast operator used by the reap hook.
+    in(code) {
+      return {
+        socketsLeave(c) {
+          const set = rooms.get(c);
+          if (!set) return;
+          for (const id of [...set]) {
+            const s = socketsById.get(id);
+            if (s) s.leave(c);
+          }
+          rooms.delete(c);
+        },
+      };
+    },
     _rooms: rooms,
     _emitted: emitted,
-    _connect(socket) { for (const fn of connectionHandlers) fn(socket); },
+    _connect(socket) {
+      socketsById.set(socket.id, socket);
+      for (const fn of connectionHandlers) fn(socket);
+    },
   };
   return io;
 }

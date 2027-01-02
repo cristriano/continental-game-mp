@@ -10,11 +10,13 @@ import assert from "node:assert/strict";
 import {
   registerCleanupTask, startCleanup, stopCleanup, cleanupStatus,
 } from "../src/cleanup.js";
-import { createRoom, getRoom, sweepInactiveRooms } from "../src/rooms/roomManager.js";
-// E7 (Fase 6, gate aprovado): imports sem side effects — o registo do cleanup
-// de rate-buckets faz-se agora por init explicita, nao no import do modulo.
+import { createRoom, getRoom, sweepInactiveRooms, initRoomManagerModules } from "../src/rooms/roomManager.js";
+// E7 (Fase 6) + F10.2 (Fase 10, approved): imports sem side effects — os
+// registos de cleanup (rate-buckets e room-sweep) fazem-se por init explicita,
+// nao no import do modulo.
 const { initGameSocketModules } = await import("../src/socket/gameSocket.js");
 initGameSocketModules();
+initRoomManagerModules();
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 

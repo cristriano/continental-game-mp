@@ -200,6 +200,20 @@ export function createTimers({ runBotsIfNeeded }) {
     await runBotsIfNeeded(io, roomCode);
   }
 
+  // F10.2 (Fase 10, approved): clear EVERY per-room timer entry when the room
+  // is reaped, so no timer or map entry outlives the room (bot-window entries
+  // with timer=null used to persist indefinitely). Only this room's entries
+  // are touched — other rooms keep their timers.
+  function cleanupRoomTimers(roomCode) {
+    clearTurnTimer(roomCode);
+    clearFlipFallback(roomCode);
+    const roomTimers = disconnectTimers.get(roomCode);
+    if (roomTimers) {
+      for (const timer of roomTimers.values()) clearTimeout(timer);
+      disconnectTimers.delete(roomCode);
+    }
+  }
+
   function cancelBotTakeover(roomCode, seatId) {
     const roomTimers = disconnectTimers.get(roomCode);
     const timer = roomTimers?.get(seatId);
@@ -267,6 +281,7 @@ export function createTimers({ runBotsIfNeeded }) {
     initFlipGate,
     clearTurnTimer,
     clearFlipFallback,
+    cleanupRoomTimers,
     syncFlipFallback,
     syncTurnTimer,
     onTurnTimeout,

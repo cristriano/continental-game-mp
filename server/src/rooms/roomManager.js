@@ -53,18 +53,37 @@ function hasConnectedHumans(game) {
 // cleanup registry (E10) instead of a module-level setInterval; server.js
 // calls startCleanup() once at startup. unref()'d by the registry so it never
 // keeps the process alive. Exported so tests can invoke the sweep directly.
+// F10.2 (Fase 10, approved): single reap hook with replace semantics —
+// production has exactly one io; tests re-register per fake io. Registered by
+// registerGameSocket(io) in the socket layer (roomManager must NOT import the
+// socket layer — that would create an import cycle).
+let reapHook = null;
+export function setOnRoomReaped(fn) {
+  reapHook = typeof fn === "function" ? fn : null;
+}
+
 export function sweepInactiveRooms() {
   const now = Date.now();
   for (const [code, game] of rooms) {
     const idle = now - (game.lastActivity || 0);
     const empty = !hasConnectedHumans(game);
     if (idle > ROOM_TTL_MS || (empty && idle > EMPTY_ROOM_TTL_MS)) {
+      // F10.2: notify the reap hook BEFORE deleting, so the socket layer can
+      // clear the room's timer maps and make stale sockets leave the adapter
+      // room (they would otherwise keep receiving a future same-code room).
+      if (reapHook) reapHook(code);
       rooms.delete(code);
       console.log(`[rooms] reaped inactive room ${code} (idle ${Math.round(idle / 60000)}min, empty=${empty})`);
     }
   }
 }
-registerCleanupTask("room-sweep", sweepInactiveRooms, CLEANUP_INTERVAL_MS);
+
+// F10.2 (E7 gate): the room-sweep registration moved OUT of import time into
+// this explicit init, called by server.js before startCleanup(). Idempotent:
+// registerCleanupTask dedupes by name and arms immediately if already started.
+export function initRoomManagerModules() {
+  registerCleanupTask("room-sweep", sweepInactiveRooms, CLEANUP_INTERVAL_MS);
+}
 
 export function createRoom(socketId, name, password = "") {
   const code = generateUniqueRoomCode();

@@ -3,7 +3,7 @@ import http from "http";
 import cors from "cors";
 import { Server } from "socket.io";
 import { registerGameSocket } from "./socket/gameSocket.js";
-import { listRooms } from "./rooms/roomManager.js";
+import { listRooms, initRoomManagerModules } from "./rooms/roomManager.js";
 import { startCleanup } from "./cleanup.js";
 import { parseConfiguredOrigins, createOriginChecker } from "./cors.js";
 
@@ -64,6 +64,9 @@ registerGameSocket(io);
 // E10: start the centralized cleanup intervals (room sweep, rate-bucket
 // cleanup) exactly once. All modules have been imported by now, so every task
 // is registered; startCleanup is idempotent and never duplicates timers.
+// F10.2: the room-sweep registration is explicit (initRoomManagerModules),
+// no longer an import side effect of roomManager.js.
+initRoomManagerModules();
 startCleanup();
 
 const PORT = process.env.PORT || 3001;
