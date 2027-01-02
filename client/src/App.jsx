@@ -44,7 +44,7 @@ export default function App() {
     name, setName, code, setCode, savedRoomCode, setSavedRoomCode,
     seatId, setSeatId, seatToken, setSeatToken,
     connected, error, setError, pendingAction, setPendingAction,
-    joinPwFor, setJoinPwFor, activeRoomRef, reconnectAttemptedRef, voluntaryLeaveRef,
+    joinPwFor, setJoinPwFor, activeRoomRef, reconnectAttemptedRef, markVoluntaryLeave,
     ackHandler, emit, action, armPendingWatchdog,
     joinOrReconnect, joinRoomFromList, reconnectToRoom, createRoomWithPassword,
   } = session;
@@ -255,11 +255,12 @@ export default function App() {
     // room's game_state after joining another room.
     // NOTE: seat info (seatId/seatToken/roomCode) is intentionally KEPT in
     // storage so the lobby can offer "Voltar a entrar" for this room within
-    // the reconnect grace period. A voluntaryLeaveRef flag prevents the
-    // auto-reconnect-on-load from firing after an explicit Sair.
+    // the reconnect grace period. markVoluntaryLeave sets the in-memory ref
+    // AND a per-tab storage flag (F10.3) so the auto-reconnect-on-load does
+    // not fire after an explicit Sair even across a reload.
     const leavingCode = (game?.roomCode || code || "").toUpperCase();
     if (leavingCode) socket.emit("leave_room", { code: leavingCode }, () => {});
-    voluntaryLeaveRef.current = true;
+    markVoluntaryLeave(leavingCode);
     activeRoomRef.current = "";
     setCode("");
     setGame(null);

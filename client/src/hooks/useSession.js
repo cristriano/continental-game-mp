@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { socket } from "../socket.js";
 import { seatStore, globalStore } from "../storage.js";
 
+// F10.3 (Fase 10, approved): explicit «Sair» records the left room code in
+// sessionStorage so tryReconnect can suppress the auto-rejoin after a reload
+// — the in-memory voluntaryLeaveRef alone is lost on reload. Same per-tab
+// scope as the seat credentials (seatStore), so a Sair in one tab never
+// suppresses the legitimate auto-reconnect of another tab.
+const VOLUNTARY_LEAVE_KEY = "continental_voluntaryLeave";
+
 function reconnectErrorKind(res) {
   const code = res?.code || "";
   const msg = String(res?.error || "").toLowerCase();
@@ -140,6 +147,7 @@ export function useSession() {
     }
     setError("");
     voluntaryLeaveRef.current = false; // successful join/reconnect clears the flag
+    seatStore.removeItem(VOLUNTARY_LEAVE_KEY); // F10.3: explicit entry clears the storage flag
 
     // Persist immediately inside the ack. Relying only on useEffect/state can lose
     // the seat token if the user refreshes right after creating/joining a room.
@@ -166,6 +174,11 @@ export function useSession() {
     const tryReconnect = () => {
       if (voluntaryLeaveRef.current) return; // explicit Sair — don't auto-rejoin
       const savedCode = (globalStore.getItem("continental_roomCode") || "").toUpperCase();
+      // F10.3: explicit Sair + reload — the storage flag suppresses the
+      // auto-rejoin for exactly that room. Reload acidental (sem Sair) e
+      // reconnect legítimo continuam a funcionar; «Voltar a entrar» e joins
+      // explícitos limpam a flag.
+      if (savedCode && seatStore.getItem(VOLUNTARY_LEAVE_KEY) === savedCode) return;
       const savedSeatId = seatStore.getItem("continental_seatId");
       const savedToken = seatStore.getItem("continental_seatToken");
       if (!savedCode || !savedSeatId || !savedToken || reconnectAttemptedRef.current) return;
@@ -232,6 +245,7 @@ export function useSession() {
     // same seat, so the room had only one human and Start Game did not wait.
     seatStore.removeItem("continental_seatId");
     seatStore.removeItem("continental_seatToken");
+    seatStore.removeItem(VOLUNTARY_LEAVE_KEY); // F10.3: explicit join intent clears the flag
     setSeatId(null);
     setSeatToken(null);
     reconnectAttemptedRef.current = false;
@@ -267,6 +281,7 @@ export function useSession() {
       return;
     }
     voluntaryLeaveRef.current = false;
+    seatStore.removeItem(VOLUNTARY_LEAVE_KEY); // F10.3: explicit «Voltar a entrar» clears the flag
     reconnectAttemptedRef.current = true;
     setCode(wanted);
     activeRoomRef.current = wanted;
@@ -292,6 +307,14 @@ export function useSession() {
     socket.emit("action", { code, type, payload }, ackHandler);
   };
 
+  // F10.3: explicit «Sair» — set the in-memory ref (same session) and the
+  // per-tab storage flag (survives reload) for the left room.
+  const markVoluntaryLeave = (roomCode) => {
+    voluntaryLeaveRef.current = true;
+    const leftCode = String(roomCode || "").toUpperCase();
+    if (leftCode) seatStore.setItem(VOLUNTARY_LEAVE_KEY, leftCode);
+  };
+
   return {
     name, setName,
     code, setCode,
@@ -306,6 +329,7 @@ export function useSession() {
     activeRoomRef,
     reconnectAttemptedRef,
     voluntaryLeaveRef,
+    markVoluntaryLeave,
     ackHandler,
     emit,
     action,
